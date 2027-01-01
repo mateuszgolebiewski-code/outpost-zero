@@ -217,20 +217,28 @@ func _draw() -> void:
 			var enemy_tex := _get_tex("res://assets/sprites/world/enemy_drone.png")
 			for e in combat_system.enemies:
 				var ep: Vector2 = e["pos"]
+				var er: float = float(e.get("radius", 24.0))
+				var e_rot: float = float(e.get("rot", 0.0))
 				var e_col := Color(1.0, 0.25, 0.22, 0.95)
 				if enemy_tex and cam_zoom >= 0.08:
-					draw_texture_rect(enemy_tex, Rect2(ep.x - 20, ep.y - 20, 40, 40), false)
+					draw_set_transform(ep, e_rot, Vector2.ONE)
+					if bool(e.get("thrusting", false)):
+						draw_line(Vector2(-er, 0), Vector2(-er * 1.9, 0), Color(1.0, 0.65, 0.2, 0.9), 4.0)
+					draw_texture_rect(enemy_tex, Rect2(-er, -er, er * 2.0, er * 2.0), false)
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				else:
-					var esz: float = 7.0 * inv_zoom
+					var esz: float = maxf(6.0 * inv_zoom, er)
+					var dir_e: Vector2 = Vector2.RIGHT.rotated(e_rot)
 					var e_pts := PackedVector2Array([
-						ep + Vector2(0, -esz), ep + Vector2(esz, 0),
-						ep + Vector2(0, esz), ep + Vector2(-esz, 0)
+						ep + dir_e * esz * 1.3,
+						ep + dir_e.rotated(2.3) * esz,
+						ep + dir_e.rotated(-2.3) * esz
 					])
 					draw_colored_polygon(e_pts, e_col)
 				var hp_ratio: float = clampf(float(e["hp"]) / maxf(1.0, float(e["max_hp"])), 0.0, 1.0)
 				var bw: float = 36.0 * inv_zoom
 				draw_rect(Rect2(ep.x - bw * 0.5, ep.y - 16.0 * inv_zoom, bw * hp_ratio, 3.0 * inv_zoom), e_col, true)
-				draw_string(font, ep + Vector2(-bw * 0.5, -22.0 * inv_zoom), e["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), e_col)
+				draw_string(font, ep + Vector2(-bw * 0.5, -22.0 * inv_zoom), "%s [%s]" % [e["name"], e.get("tier_tag", "")], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), e_col)
 
 			var proj_tex := _get_tex("res://assets/sprites/ships/projectile_slug.png")
 			for pr in combat_system.projectiles:

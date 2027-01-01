@@ -7,24 +7,24 @@ const ShipCameraScript = preload("res://scripts/ship/ship_camera.gd")
 const ShipHUDScript = preload("res://scripts/ship/ship_hud.gd")
 const ShipRendererScript = preload("res://scripts/ship/ship_renderer.gd")
 
-@export var thrust_force: float = 360.0
-@export var retro_force: float = 320.0
-@export var torque_force: float = 4500.0
+@export var thrust_force: float = 240.0
+@export var retro_force: float = 200.0
+@export var torque_force: float = 3200.0
 @export var com_torque_factor: float = 0.35
-@export var max_angular_speed: float = 3.2
+@export var max_angular_speed: float = 2.6
 @export var base_mass: float = 8.0
 @export var cargo_mass: float = 0.0
 
 @export var max_fuel: float = 65.0
-@export var fuel_burn_rate: float = 1.2
-@export var rcs_fuel_rate: float = 0.35
+@export var fuel_burn_rate: float = 0.65
+@export var rcs_fuel_rate: float = 0.20
 @export var max_temp: float = 95.0
 @export var heat_rate: float = 20.0
 @export var cool_rate: float = 15.0
 
 @export var fault_frequency: float = 0.40
-@export var fault_interval_min: float = 45.0
-@export var fault_interval_max: float = 110.0
+@export var fault_interval_min: float = 180.0
+@export var fault_interval_max: float = 420.0
 
 @export var show_trajectory: bool = true
 @export var trajectory_length: float = 250000.0
@@ -58,7 +58,7 @@ var jumper_overheat_timer: float = 0.0
 
 var prev_pump_ok: bool = true
 var prev_rcs_ok: bool = true
-var next_fault_timer: float = 65.0
+var next_fault_timer: float = 240.0
 
 var thruster_active: bool = false
 var retro_active: bool = false

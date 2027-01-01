@@ -469,9 +469,10 @@ func update_hud(ship: Node, cam: Node) -> void:
 	var view_mode = "WNĘTRZE" if cam.is_interior_view() else "NAWIGACJA"
 	var g_mag: float = ship.grav_accel.length() if "grav_accel" in ship else 0.0
 	var g_body: String = ship.grav_body_name if "grav_body_name" in ship else "SOL"
+	var spd: float = ship.linear_velocity.length()
 	hud_label.text = (
 		"OUTPOST ZERO | " + view_mode + " | Zoom: " + str(snapped(cam.target_zoom, 0.01)) + "x\n"
-		+ "V: " + str(snapped(ship.linear_velocity.length(), 0.1))
+		+ "V: %.1f (%.0f km/s)" % [spd, spd * UiTheme.KM_PER_UNIT]
 		+ " | Masa: " + str(snapped(ship.mass, 0.1)) + "t"
 		+ " | G: " + str(snapped(g_mag, 0.01)) + " (" + g_body + ")"
 	)

@@ -360,11 +360,14 @@ func _generate_contract_offers(origin_idx: int) -> void:
 		elif c_type == "COMBAT":
 			mass_t = 0.0
 			var ang_c: float = randf_range(0.0, TAU)
-			var c_dist: float = randf_range(10000.0, 22000.0)
+			var c_dist: float = randf_range(18000.0, 34000.0)
 			target_pos = origin_pos + Vector2.RIGHT.rotated(ang_c) * c_dist
 			dist = c_dist
-			base_pay = 420.0 + (dist / 1000.0) * 15.0
-			label_name = "PIRAT / DRON BOJOWY"
+			var cls_idx: int = randi() % 3
+			var cls_names := ["SCOUT-DRONE [NISKI]", "PIRAT-RAIDER [ŚREDNI]", "CORVETTE-MK2 [WYSOKI]"]
+			var cls_mults := [0.9, 1.4, 2.1]
+			base_pay = (450.0 + (dist / 1000.0) * 14.0) * cls_mults[cls_idx]
+			label_name = cls_names[cls_idx]
 
 		var payout: int = int(roundf(base_pay * rep_bonus_mult))
 		contract_offers.append({
@@ -375,7 +378,8 @@ func _generate_contract_offers(origin_idx: int) -> void:
 			"name": label_name,
 			"dist": dist,
 			"mass": mass_t,
-			"payout": payout
+			"payout": payout,
+			"enemy_class": 1 if c_type != "COMBAT" else (0 if "SCOUT" in label_name else (2 if "CORVETTE" in label_name else 1))
 		})
 
 func accept_contract_offer(o: Dictionary, slot: int) -> void:
@@ -394,7 +398,7 @@ func accept_contract_offer(o: Dictionary, slot: int) -> void:
 		active_target_index = -2 # Specjalny cel bojowy poza stacjami
 		var combat = get_tree().root.find_child("CombatSystem", true, false)
 		if combat and combat.has_method("spawn_bounty_enemy"):
-			combat.spawn_bounty_enemy(active_target_pos, active_contract_payout)
+			combat.spawn_bounty_enemy(active_target_pos, active_contract_payout, int(o.get("enemy_class", 1)))
 	if s.has_method("set_cargo_slot"):
 		var m_t: float = float(o["mass"])
 		s.set_cargo_slot(slot if m_t > 0.0 else 0, m_t)

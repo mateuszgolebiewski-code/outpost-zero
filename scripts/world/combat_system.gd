@@ -1,22 +1,50 @@
 extends Node
 
-# CombatSystem: Samoobrona kinetyczna z grawitacją na pociskach, przewidywanym celowaniem wrogów i realistycznymi hitboxami.
+# CombatSystem: Samoobrona kinetyczna z fizyką newtonowską dla wrogów (rotacja, ciąg główny, grawitacja) i klasami statków.
+
+const ENEMY_CLASSES: Array[Dictionary] = [
+	{
+		"id": "scout", "name": "SCOUT-DRONE", "tier_tag": "NISKI",
+		"hp": 80.0, "mass": 6.0, "thrust": 280.0, "turn_speed": 2.4,
+		"radius": 18.0, "damage": 10.0, "fire_cd": 1.5, "proj_speed": 1500.0, "pay_mult": 0.9
+	},
+	{
+		"id": "raider", "name": "PIRAT-RAIDER", "tier_tag": "ŚREDNI",
+		"hp": 150.0, "mass": 11.0, "thrust": 420.0, "turn_speed": 1.7,
+		"radius": 26.0, "damage": 16.0, "fire_cd": 2.0, "proj_speed": 1650.0, "pay_mult": 1.4
+	},
+	{
+		"id": "corvette", "name": "CORVETTE-MK2", "tier_tag": "WYSOKI",
+		"hp": 260.0, "mass": 18.0, "thrust": 560.0, "turn_speed": 1.15,
+		"radius": 36.0, "damage": 22.0, "fire_cd": 2.5, "proj_speed": 1750.0, "pay_mult": 2.1
+	}
+]
 
 var projectiles: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 
-func spawn_bounty_enemy(pos: Vector2, payout: int) -> void:
+func spawn_bounty_enemy(pos: Vector2, payout: int, class_idx: int = 1) -> void:
+	var cls: Dictionary = ENEMY_CLASSES[clampi(class_idx, 0, ENEMY_CLASSES.size() - 1)]
 	enemies.append({
 		"pos": pos,
 		"vel": Vector2.ZERO,
-		"hp": 160.0,
-		"max_hp": 160.0,
+		"rot": randf_range(-PI, PI),
+		"mass": float(cls["mass"]),
+		"thrust": float(cls["thrust"]),
+		"turn_speed": float(cls["turn_speed"]),
+		"hp": float(cls["hp"]),
+		"max_hp": float(cls["hp"]),
+		"radius": float(cls["radius"]),
+		"damage": float(cls["damage"]),
+		"fire_cd_base": float(cls["fire_cd"]),
+		"fire_cd": float(cls["fire_cd"]),
+		"proj_speed": float(cls["proj_speed"]),
 		"payout": payout,
-		"fire_cd": 1.6,
-		"strafe_sign": 1.0 if randf() < 0.5 else -1.0,
-		"strafe_timer": 2.5,
 		"is_bounty": true,
-		"name": "PIRAT-RAIDER"
+		"aggro": false,
+		"thrusting": false,
+		"name": cls["name"],
+		"tier_tag": cls["tier_tag"]
 	})
 
 func spawn_player_projectile(origin: Vector2, vel: Vector2, damage: float = 28.0) -> void:
@@ -39,6 +67,14 @@ func _hits_celestial_body(pos: Vector2, map_data) -> bool:
 			return true
 	for a in map_data.asteroids:
 		if pos.distance_to(a["pos"]) <= float(a["radius"]):
+			return true
+	return false
+
+func _is_near_station(pos: Vector2, map_data, safe_dist: float) -> bool:
+	if not map_data:
+		return false
+	for st in map_data.stations:
+		if pos.distance_to(st["pos"]) <= safe_dist:
 			return true
 	return false
 
@@ -74,8 +110,9 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 			for j in range(enemies.size() - 1, -1, -1):
 				var e: Dictionary = enemies[j]
 				var closest: Vector2 = Geometry2D.get_closest_point_to_segment(e["pos"], prev_pos, next_pos)
-				if closest.distance_to(e["pos"]) <= 24.0:
+				if closest.distance_to(e["pos"]) <= float(e["radius"]):
 					e["hp"] = float(e["hp"]) - float(p["damage"])
+					e["aggro"] = true
 					hit = true
 					if float(e["hp"]) <= 0.0:
 						_on_enemy_destroyed(j, ship, sim, dock)
@@ -84,53 +121,62 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 			var closest_s: Vector2 = Geometry2D.get_closest_point_to_segment(ship.global_position, prev_pos, next_pos)
 			if closest_s.distance_to(ship.global_position) <= 58.0:
 				hit = true
+				var dmg: float = float(p["damage"])
 				if sim:
-					sim.apply_hull_damage(16.0)
+					sim.apply_hull_damage(dmg)
 				if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
-					ship.hud.show_alert("TRAFIENIE W KADŁUB! (-16 HP + USZKODZENIE SYSTEMU)", 4.0)
+					ship.hud.show_alert("TRAFIENIE W KADŁUB! (-%d HP + USZKODZENIE SYSTEMU)" % int(dmg), 4.0)
 
 		if hit or float(p["life"]) <= 0.0:
 			projectiles.remove_at(i)
 
-	# 2. Zachowanie wrogów (grawitacja, uniki, strzał z wyprzedzeniem)
+	# 2. Fizyka newtonowska wrogów (identyczne zasady jak gracz: obrót RCS + ciąg główny w przód)
+	var player_safe: bool = _is_near_station(ship.global_position, map_data, 2000.0)
 	for e in enemies:
+		e["thrusting"] = false
 		if map_data:
 			var g_e: Vector2 = map_data.compute_gravity_at(e["pos"])["accel"]
 			e["vel"] += g_e * dt
 
-		e["strafe_timer"] = float(e["strafe_timer"]) - dt
-		if float(e["strafe_timer"]) <= 0.0:
-			e["strafe_timer"] = randf_range(1.5, 3.2)
-			e["strafe_sign"] = -float(e["strafe_sign"])
-
 		var to_player: Vector2 = ship.global_position - e["pos"]
 		var dist: float = to_player.length()
-		if dist < 24000.0 and dist > 1.0:
-			var dir: Vector2 = to_player / dist
-			var desired_vel: Vector2
-			if dist > 1600.0:
-				desired_vel = dir * 420.0 + dir.rotated(PI * 0.5) * 120.0 * float(e["strafe_sign"])
-			else:
-				desired_vel = dir.rotated(PI * 0.42 * float(e["strafe_sign"])) * 320.0
-			e["vel"] = e["vel"].move_toward(desired_vel, 340.0 * dt)
-			e["pos"] += e["vel"] * dt
+
+		if not bool(e["aggro"]):
+			if dist < 9000.0 and not player_safe:
+				e["aggro"] = true
+		elif dist > 24000.0 or player_safe:
+			e["aggro"] = false
+
+		if bool(e["aggro"]) and dist > 1.0:
+			var dir_to_p: Vector2 = to_player / dist
+			var desired_vel: Vector2 = dir_to_p * 260.0 if dist > 1900.0 else dir_to_p.rotated(PI * 0.45) * 160.0
+			var delta_v: Vector2 = desired_vel - e["vel"]
+			if delta_v.length() > 15.0:
+				var target_ang: float = delta_v.angle()
+				var ang_diff: float = wrapf(target_ang - float(e["rot"]), -PI, PI)
+				var max_turn: float = float(e["turn_speed"]) * dt
+				e["rot"] = wrapf(float(e["rot"]) + clampf(ang_diff, -max_turn, max_turn), -PI, PI)
+				if absf(ang_diff) < 0.45:
+					var accel: float = float(e["thrust"]) / maxf(1.0, float(e["mass"]))
+					e["vel"] += Vector2.RIGHT.rotated(float(e["rot"])) * accel * dt
+					e["thrusting"] = true
 
 			e["fire_cd"] = float(e["fire_cd"]) - dt
-			if dist < 5500.0 and float(e["fire_cd"]) <= 0.0:
-				e["fire_cd"] = randf_range(1.4, 2.0)
-				var enemy_proj_spd: float = 1650.0
-				var lead_dir: Vector2 = _compute_lead_dir(e["pos"], e["vel"], ship.global_position, ship.linear_velocity, enemy_proj_spd)
-				lead_dir = lead_dir.rotated(randf_range(-0.045, 0.045))
-				var shot_vel: Vector2 = e["vel"] + lead_dir * enemy_proj_spd
+			if dist < 5200.0 and float(e["fire_cd"]) <= 0.0:
+				e["fire_cd"] = float(e["fire_cd_base"]) * randf_range(0.85, 1.2)
+				var p_spd: float = float(e["proj_speed"])
+				var lead_dir: Vector2 = _compute_lead_dir(e["pos"], e["vel"], ship.global_position, ship.linear_velocity, p_spd)
+				lead_dir = lead_dir.rotated(randf_range(-0.04, 0.04))
+				var shot_vel: Vector2 = e["vel"] + lead_dir * p_spd
 				projectiles.append({
-					"pos": e["pos"] + lead_dir * 30.0,
+					"pos": e["pos"] + lead_dir * (float(e["radius"]) + 8.0),
 					"vel": shot_vel,
 					"life": 120.0,
 					"from_player": false,
-					"damage": 16.0
+					"damage": float(e["damage"])
 				})
-		else:
-			e["pos"] += e["vel"] * dt
+
+		e["pos"] += e["vel"] * dt
 
 func _on_enemy_destroyed(idx: int, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 	var e: Dictionary = enemies[idx]
