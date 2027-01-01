@@ -161,9 +161,12 @@ func _draw() -> void:
 				draw_circle(ap, ar, Color(a_col.r, a_col.g, a_col.b, 0.05))
 				draw_string(font, ap + Vector2(-120.0 * inv_zoom, -ar - 20.0 * inv_zoom), "STREFA POSZUKIWAŃ (POZA RADAREM)", HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, Color(1.0, 0.68, 0.30, 0.85))
 
-	# 6. Zasięg radaru, wiązka lasera górniczego i statki NPC
+	# 6. Trajektoria orbitalna (KSP-style), zasięg radaru, wiązka lasera górniczego i statki NPC
 	var s = dock_node._find_ship()
 	if s:
+		if "show_trajectory" in s and s.show_trajectory and s.linear_velocity.length() > 1.5:
+			_draw_orbital_trajectory(s, font, inv_zoom, label_font_size)
+
 		var radar_range: float = dock_node.sim.get_radar_range() if (dock_node.sim and dock_node.sim.has_method("get_radar_range")) else 0.0
 		if radar_range > 0.0:
 			draw_arc(s.global_position, radar_range, 0.0, TAU, 96, Color(0.2, 0.9, 0.55, 0.28), 1.6 * inv_zoom)
@@ -266,3 +269,97 @@ func _draw() -> void:
 					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				else:
 					draw_line(pp - p_dir * 18.0 * inv_zoom, pp + p_dir * 18.0 * inv_zoom, p_col, 2.5 * inv_zoom)
+
+func _draw_orbital_trajectory(s: RigidBody2D, font: Font, inv_zoom: float, label_font_size: int) -> void:
+	var sim_pos: Vector2 = s.global_position
+	var sim_vel: Vector2 = s.linear_velocity
+
+	# Znaczniki Prograde (zielony) i Retrograde (bursztynowy) wokół statku
+	var v_dir: Vector2 = sim_vel.normalized()
+	var m_dist: float = 115.0 * clampf(inv_zoom, 1.0, 40.0)
+	var m_rad: float = 7.0 * clampf(inv_zoom, 1.0, 40.0)
+	var pro_pt: Vector2 = sim_pos + v_dir * m_dist
+	var ret_pt: Vector2 = sim_pos - v_dir * m_dist
+	draw_arc(pro_pt, m_rad, 0.0, TAU, 16, Color(0.28, 0.95, 0.45, 0.9), 1.8 * inv_zoom)
+	draw_line(pro_pt, pro_pt + v_dir * m_rad * 1.4, Color(0.28, 0.95, 0.45, 0.9), 1.6 * inv_zoom)
+	draw_arc(ret_pt, m_rad, 0.0, TAU, 16, Color(0.95, 0.68, 0.18, 0.9), 1.8 * inv_zoom)
+	draw_line(ret_pt + Vector2(-m_rad, -m_rad) * 0.65, ret_pt + Vector2(m_rad, m_rad) * 0.65, Color(0.95, 0.68, 0.18, 0.9), 1.6 * inv_zoom)
+	draw_line(ret_pt + Vector2(-m_rad, m_rad) * 0.65, ret_pt + Vector2(m_rad, -m_rad) * 0.65, Color(0.95, 0.68, 0.18, 0.9), 1.6 * inv_zoom)
+
+	# Wybierz ciało dominujące do obliczania PE/AP
+	var dom_pos: Vector2 = map_data.star_pos
+	var dom_radius: float = map_data.star_radius
+	var dom_name: String = "SOL"
+	for b in map_data.bodies:
+		var bp: Vector2 = map_data.get_body_pos(b)
+		if sim_pos.distance_to(bp) <= map_data.get_body_soi(b):
+			dom_pos = bp
+			dom_radius = float(b["radius"])
+			dom_name = str(b["name"])
+			break
+
+	var pts := PackedVector2Array([sim_pos])
+	var dists: Array[float] = [sim_pos.distance_to(dom_pos)]
+	var angle_accum: float = 0.0
+	var prev_ang: float = (sim_pos - dom_pos).angle()
+	var impact_pos: Vector2 = Vector2.ZERO
+	var has_impact: bool = false
+
+	var max_steps: int = 180
+	for i in range(max_steps):
+		var d_dom: float = sim_pos.distance_to(dom_pos)
+		var spd: float = maxf(sim_vel.length(), 12.0)
+		var dt: float = clampf((d_dom / spd) * 0.045, 0.35, 12.0)
+		var g_acc: Vector2 = map_data.compute_gravity_at(sim_pos)["accel"]
+		sim_vel += g_acc * dt
+		sim_pos += sim_vel * dt
+		pts.append(sim_pos)
+		dists.append(sim_pos.distance_to(dom_pos))
+
+		var cur_ang: float = (sim_pos - dom_pos).angle()
+		angle_accum += absf(wrapf(cur_ang - prev_ang, -PI, PI))
+		prev_ang = cur_ang
+
+		if sim_pos.distance_to(map_data.star_pos) <= map_data.star_radius:
+			impact_pos = sim_pos
+			has_impact = true
+			break
+		var hit_body: bool = false
+		for b in map_data.bodies:
+			if sim_pos.distance_to(map_data.get_body_pos(b)) <= float(b["radius"]):
+				impact_pos = sim_pos
+				has_impact = true
+				hit_body = true
+				break
+		if hit_body:
+			break
+		if angle_accum >= TAU * 1.02 and i > 16:
+			break
+		if sim_pos.length() > 480000.0:
+			break
+
+	if pts.size() >= 2:
+		draw_polyline(pts, Color(0.35, 0.90, 1.0, 0.62), 1.5 * inv_zoom)
+
+	# Znajdź pierwsze Periapsis (PE) i Apoapsis (AP)
+	var pe_found: bool = false
+	var ap_found: bool = false
+	for i in range(1, dists.size() - 1):
+		if not pe_found and dists[i] < dists[i - 1] and dists[i] <= dists[i + 1]:
+			pe_found = true
+			var pe_alt: float = maxf(0.0, dists[i] - dom_radius)
+			var pe_pt: Vector2 = pts[i]
+			draw_circle(pe_pt, 5.5 * inv_zoom, Color(0.35, 0.92, 1.0, 0.95))
+			draw_string(font, pe_pt + Vector2(10.0 * inv_zoom, -6.0 * inv_zoom), "PE %s (%s)" % [UiTheme.format_distance(pe_alt), dom_name], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.85), Color(0.45, 0.95, 1.0))
+		elif not ap_found and dists[i] > dists[i - 1] and dists[i] >= dists[i + 1]:
+			ap_found = true
+			var ap_alt: float = maxf(0.0, dists[i] - dom_radius)
+			var ap_pt: Vector2 = pts[i]
+			draw_circle(ap_pt, 5.5 * inv_zoom, Color(0.95, 0.72, 0.22, 0.95))
+			draw_string(font, ap_pt + Vector2(10.0 * inv_zoom, -6.0 * inv_zoom), "AP %s (%s)" % [UiTheme.format_distance(ap_alt), dom_name], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.85), Color(1.0, 0.80, 0.35))
+		if pe_found and ap_found:
+			break
+
+	if has_impact:
+		draw_circle(impact_pos, 6.5 * inv_zoom, Color(1.0, 0.25, 0.20, 0.95))
+		draw_string(font, impact_pos + Vector2(10.0 * inv_zoom, 4.0 * inv_zoom), "[!] KOLIZJA", HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.85), Color(1.0, 0.35, 0.30))

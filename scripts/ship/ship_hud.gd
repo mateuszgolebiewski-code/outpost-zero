@@ -258,6 +258,7 @@ func _build_help_panel() -> void:
 		+ "• Zarobione kredyty (CR) przeznaczaj na ulepszenia modułów, większe statki oraz części zamienne.\n\n"
 		+ "[b][color=#eab028]2. STEROWANIE LOTEM[/color][/b]\n"
 		+ "• [b]W / S[/b] — Ciąg główny / wsteczny | [b]A / D[/b] — Obrót RCS | [b]SPACJA[/b] — Hamulec bezwładnościowy.\n"
+		+ "• [b]V[/b] — Autopilot SAS (WYŁ / PROGRADE / RETROGRADE) do manewrów orbitalnych (PE/AP).\n"
 		+ "• [b]Scroll[/b] — Zoom kamery (mocne zbliżenie włącza [b]WIDOK WNĘTRZA[/b] z klikalnymi systemami!).\n"
 		+ "• [b]ŚPM / PPM[/b] — Przesuwanie kamery | [b][F][/b] — Powrót blokady kamery na statek.\n"
 		+ "• [b][ , ] / [ . ][/b] — Time Warp (1x do 3000x). Każda awaria lub ruch zrzuca czas do 1x.\n\n"

@@ -62,6 +62,7 @@ var next_fault_timer: float = 240.0
 
 var thruster_active: bool = false
 var retro_active: bool = false
+var sas_mode: int = 0 # 0=OFF, 1=PROGRADE, 2=RETROGRADE
 var weapon_armed: bool = false
 var aim_world_pos: Vector2 = Vector2.ZERO
 var weapon_cooldown: float = 0.0
@@ -210,6 +211,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.open_component_panel("mining")
 		elif event.keycode == KEY_X:
 			_toggle_weapon_armed()
+		elif event.keycode == KEY_V:
+			sas_mode = (sas_mode + 1) % 3
+			var sas_names := ["SAS: WYŁ", "SAS: PROGRADE", "SAS: RETROGRADE"]
+			if hud and hud.has_method("show_alert"):
+				hud.show_alert(sas_names[sas_mode], 2.0)
 		elif event.keycode == KEY_T:
 			_toggle_trajectory()
 		elif event.keycode == KEY_PERIOD or event.keycode == KEY_BRACKETRIGHT or event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
@@ -395,7 +401,7 @@ func _physics_process(delta: float) -> void:
 		linear_velocity = Vector2.ZERO
 		angular_velocity = 0.0
 	elif warp_factor > 1.0:
-		var steps: int = 8
+		var steps: int = clampi(int(ceil(warp_factor * 0.2)), 8, 32)
 		var sub_dt: float = sim_dt / float(steps)
 		for _i in range(steps):
 			if dock:
@@ -544,8 +550,16 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 			if hud and hud.has_method("show_alert"):
 				hud.show_alert("ALERT: PRZEGRZANIE SILNIKA — SPALONY BEZPIECZNIK! CZAS 1x", 5.0)
 
-	if rcs_ok and fuel > 0.0 and abs(turn_input) > 0.01:
-		apply_torque(turn_input * torque_force)
+	if rcs_ok and fuel > 0.0:
+		if abs(turn_input) > 0.01:
+			apply_torque(turn_input * torque_force)
+		elif sas_mode > 0 and linear_velocity.length() > 1.5:
+			var target_ang: float = linear_velocity.angle() if sas_mode == 1 else (-linear_velocity).angle()
+			var ang_diff: float = wrapf(target_ang - rotation, -PI, PI)
+			var cmd: float = clampf(ang_diff * 2.2 - angular_velocity * 0.9, -1.0, 1.0)
+			if absf(ang_diff) > 0.02 or absf(angular_velocity) > 0.05:
+				apply_torque(cmd * torque_force)
+				fuel = max(0.0, fuel - absf(cmd) * rcs_fuel_rate * 0.35 * delta)
 
 	angular_velocity = clamp(angular_velocity, -max_angular_speed, max_angular_speed)
 

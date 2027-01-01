@@ -46,12 +46,6 @@ func _draw() -> void:
 	var speed: float = ship.linear_velocity.length()
 	var target_zoom: float = ship.cam.target_zoom if ship.cam else 0.45
 
-	if ship.show_trajectory and speed > 1.5:
-		var local_dir = ship.linear_velocity.normalized().rotated(-ship.rotation)
-		var end_pt = local_dir * ship.trajectory_length
-		var inv_zoom = clamp(1.0 / max(target_zoom, 0.0022), 1.0, 120.0)
-		draw_line(Vector2.ZERO, end_pt, Color(0.35, 0.9, 1.0, 0.55), 1.3 * inv_zoom)
-
 	if "grav_accel" in ship and ship.grav_accel.length() > 0.05:
 		var g_dir = ship.grav_accel.normalized().rotated(-ship.rotation)
 		var g_inv = clamp(1.0 / max(target_zoom, 0.0022), 1.0, 40.0)

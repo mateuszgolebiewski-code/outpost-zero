@@ -10,10 +10,11 @@ var cut_btn: Button
 var left_btn: Button
 var right_btn: Button
 var brake_btn: Button
+var sas_btn: Button
 var telemetry_label: Label
 
 func _build_ui() -> void:
-	_setup_frame("KOKPIT - STEROWANIE LOTEM (MYSZ)", Vector2(360, 320))
+	_setup_frame("KOKPIT - STEROWANIE LOTEM (MYSZ)", Vector2(360, 356))
 
 	throttle_label = Label.new()
 	throttle_label.text = "PRZEPUSTNICA CIĄGU: 0%"
@@ -60,9 +61,21 @@ func _build_ui() -> void:
 	brake_btn.size = Vector2(328, 36)
 	add_child(brake_btn)
 
+	sas_btn = Button.new()
+	sas_btn.text = "[V] SAS: WYŁ"
+	sas_btn.position = Vector2(16, 246)
+	sas_btn.size = Vector2(328, 28)
+	sas_btn.pressed.connect(func():
+		if ship and "sas_mode" in ship:
+			ship.sas_mode = (ship.sas_mode + 1) % 3
+			_play_click()
+			_refresh_ui()
+	)
+	add_child(sas_btn)
+
 	telemetry_label = Label.new()
 	telemetry_label.text = "PRĘDKOŚĆ: -- | KURS: --"
-	telemetry_label.position = Vector2(16, 246)
+	telemetry_label.position = Vector2(16, 284)
 	add_child(telemetry_label)
 
 func _process(_delta: float) -> void:
@@ -84,6 +97,9 @@ func _refresh_ui() -> void:
 		throttle_slider.set_value_no_signal(ship.ui_throttle)
 	var deg: int = int(round(rad_to_deg(ship.rotation))) % 360
 	telemetry_label.text = "PRĘDKOŚĆ: %.1f | KURS: %d°" % [ship.linear_velocity.length(), deg]
+	if sas_btn and "sas_mode" in ship:
+		var sas_names := ["[V] SAS: WYŁ", "[V] SAS: PROGRADE", "[V] SAS: RETROGRADE"]
+		sas_btn.text = sas_names[clampi(ship.sas_mode, 0, 2)]
 
 func _on_throttle_changed(val: float) -> void:
 	if ship:

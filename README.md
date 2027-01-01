@@ -24,6 +24,7 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `W` / `S` (lub `↑` / `↓`) — ciąg główny / wsteczny
 * `A` / `D` (lub `←` / `→`) — obrót (RCS)
 * `Spacja` — automatyczne hamowanie (RCS)
+* `V` — tryb SAS (`WYŁ` / `PROGRADE` / `RETROGRADE`) do wejścia na orbitę (`PE`/`AP`)
 * `Kółko myszy` — zoom (`< 0.08x` widok radarowy, `>= 1.2x` tryb wnętrza i klikalne hotspoty systemów)
 * `Środkowy przycisk myszy (MMB)` — przesuwanie kamery
 * `F` — wyśrodkowanie i zablokowanie kamery na statku
