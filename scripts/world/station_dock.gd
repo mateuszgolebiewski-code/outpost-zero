@@ -1,11 +1,11 @@
 extends Node2D
 
-# StationDock: Dokowanie, kontrakty A->B, serwis statku i koordynacja modułów świata.
-# Dane mapy, edytor F2 oraz rysowanie są wydzielone do MapData, MapEditor i WorldRenderer.
+# StationDock: Dokowanie, tablica kontraktów, serwis statku, terminal stacji i koordynacja modułów świata.
 
 const MapDataScript = preload("res://scripts/world/map_data.gd")
 const MapEditorScript = preload("res://scripts/world/map_editor.gd")
 const WorldRendererScript = preload("res://scripts/world/world_renderer.gd")
+const PanelStationScene = preload("res://scenes/panels/panel_station.tscn")
 
 @export var dock_radius: float = 160.0
 @export var safe_dock_speed: float = 40.0
@@ -20,6 +20,9 @@ var sim: Node
 var ship: RigidBody2D
 var docked_index: int = -1
 var active_target_index: int = -1
+var active_contract_payout: int = 500
+var contract_offers: Array[Dictionary] = []
+
 var credits: int = 0
 var deliveries: int = 0
 var hard_impact_cooldown: float = 0.0
@@ -28,8 +31,8 @@ var pulse_time: float = 0.0
 var ui_layer: CanvasLayer
 var status_panel: Panel
 var status_label: Label
-var buy_fuse_btn: Button
-var buy_scrap_btn: Button
+var terminal_btn: Button
+var station_panel: Panel
 
 func _ready() -> void:
 	position = Vector2.ZERO
@@ -70,23 +73,33 @@ func _build_hud() -> void:
 	status_label.text = ""
 	status_panel.add_child(status_label)
 
-	buy_fuse_btn = Button.new()
-	buy_fuse_btn.text = "KUP BEZPIECZNIK (150 CR)"
-	buy_fuse_btn.position = Vector2(10, 66)
-	buy_fuse_btn.size = Vector2(178, 24)
-	buy_fuse_btn.add_theme_font_size_override("font_size", 10)
-	buy_fuse_btn.visible = false
-	buy_fuse_btn.pressed.connect(_on_buy_fuse_pressed)
-	status_panel.add_child(buy_fuse_btn)
+	terminal_btn = Button.new()
+	terminal_btn.text = "[B] TERMINAL STACJI (ZLECENIA / MODUŁY / SERWIS)"
+	terminal_btn.position = Vector2(10, 66)
+	terminal_btn.size = Vector2(360, 24)
+	terminal_btn.add_theme_font_size_override("font_size", 10)
+	terminal_btn.visible = false
+	terminal_btn.pressed.connect(_toggle_station_terminal)
+	status_panel.add_child(terminal_btn)
 
-	buy_scrap_btn = Button.new()
-	buy_scrap_btn.text = "KUP ZŁOM x2 (60 CR)"
-	buy_scrap_btn.position = Vector2(192, 66)
-	buy_scrap_btn.size = Vector2(178, 24)
-	buy_scrap_btn.add_theme_font_size_override("font_size", 10)
-	buy_scrap_btn.visible = false
-	buy_scrap_btn.pressed.connect(_on_buy_scrap_pressed)
-	status_panel.add_child(buy_scrap_btn)
+	station_panel = PanelStationScene.instantiate()
+	station_panel.dock_node = self
+	station_panel.position = Vector2(404, 16)
+	station_panel.visible = false
+	station_panel.contract_accepted.connect(_on_contract_accepted)
+	ui_layer.add_child(station_panel)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_B and docked_index != -1 and not map_editor.editor_mode:
+			_toggle_station_terminal()
+
+func _toggle_station_terminal() -> void:
+	if not station_panel:
+		return
+	station_panel.visible = not station_panel.visible
+	if station_panel.visible:
+		station_panel.move_to_front()
 
 func _on_editor_remove_requested(world_pos: Vector2) -> void:
 	active_target_index = map_data.remove_object_near(world_pos, active_target_index)
@@ -146,6 +159,8 @@ func _physics_process(delta: float) -> void:
 		elif speed >= hard_impact_speed and hard_impact_cooldown <= 0.0:
 			_on_hard_impact()
 	else:
+		if docked_index != -1 and station_panel:
+			station_panel.visible = false
 		docked_index = -1
 
 	_update_status(s, current_zone, nearest_idx, nearest_dist, speed)
@@ -159,18 +174,65 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 	if active_target_index == station_idx:
 		if "cargo_slot" in s and s.cargo_slot > 0:
 			if sim:
-				sim.add_credits(contract_payout)
+				sim.add_credits(active_contract_payout)
 			else:
-				credits += contract_payout
+				credits += active_contract_payout
 			deliveries += 1
 			if s.has_method("set_cargo_slot"):
-				s.set_cargo_slot(0)
+				s.set_cargo_slot(0, 0.0)
 		active_target_index = -1
 
-	if active_target_index == -1 and map_data.stations.size() >= 2:
-		active_target_index = (station_idx + 1) % map_data.stations.size()
-		if s.has_method("set_cargo_slot"):
-			s.set_cargo_slot(2)
+	_generate_contract_offers(station_idx)
+
+func _generate_contract_offers(origin_idx: int) -> void:
+	contract_offers.clear()
+	if map_data.stations.size() < 2:
+		return
+
+	var origin_pos: Vector2 = map_data.stations[origin_idx]["pos"]
+	var candidates: Array[Dictionary] = []
+	for i in range(map_data.stations.size()):
+		if i == origin_idx:
+			continue
+		var dist: float = origin_pos.distance_to(map_data.stations[i]["pos"])
+		candidates.append({"idx": i, "name": map_data.stations[i]["name"], "dist": dist})
+
+	candidates.sort_custom(func(a, b): return a["dist"] < b["dist"])
+
+	# Wybierz max 4 zróżnicowane trasy (najbliższa, dwie średnie, najdalsza)
+	var pick_indices: Array[int] = [0]
+	if candidates.size() > 2:
+		pick_indices.append(candidates.size() / 3)
+	if candidates.size() > 3:
+		pick_indices.append((candidates.size() * 2) / 3)
+	if candidates.size() > 1:
+		pick_indices.append(candidates.size() - 1)
+
+	var seen: Dictionary = {}
+	for p_idx in pick_indices:
+		if seen.has(p_idx):
+			continue
+		seen[p_idx] = true
+		var c: Dictionary = candidates[p_idx]
+		var dist: float = c["dist"]
+		var mass_t: float = clampf(roundf(4.0 + dist / 3500.0 + randf_range(0.0, 4.0)), 4.0, 32.0)
+		var payout: int = int(roundf(220.0 + dist * 0.025 + mass_t * 20.0))
+		contract_offers.append({
+			"target_idx": c["idx"],
+			"name": c["name"],
+			"dist": dist,
+			"mass": mass_t,
+			"payout": payout
+		})
+
+func _on_contract_accepted(target_idx: int, cargo_mass_t: float, payout: int, slot: int) -> void:
+	var s = _find_ship()
+	if not s:
+		return
+	active_target_index = target_idx
+	active_contract_payout = payout
+	if s.has_method("set_cargo_slot"):
+		s.set_cargo_slot(slot, cargo_mass_t)
 
 func _service_ship(s: RigidBody2D, delta: float) -> void:
 	if "fuel" in s and "max_fuel" in s:
@@ -185,52 +247,34 @@ func _on_hard_impact() -> void:
 	if sim:
 		sim.blow_fuse("fuse_01")
 
-func _on_buy_fuse_pressed() -> void:
-	if sim:
-		sim.buy_spare_fuse()
-
-func _on_buy_scrap_pressed() -> void:
-	if sim:
-		sim.buy_scrap_pack()
-
 func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest_dist: float, speed: float) -> void:
 	var current_credits: int = sim.credits if sim else credits
 	var spare_fuses: int = sim.spare_fuses if sim else 0
-	var fuse_price: int = sim.fuse_price if sim else 150
 	var scrap_parts: int = sim.scrap_parts if sim else 0
-	var scrap_price: int = sim.scrap_pack_price if sim else 60
 
-	var show_shop: bool = (docked_index != -1 and not map_editor.editor_mode)
+	var show_terminal_btn: bool = (docked_index != -1 and not map_editor.editor_mode)
 	if status_panel:
-		status_panel.size.y = 98 if show_shop else 66
-
-	if buy_fuse_btn:
-		buy_fuse_btn.visible = show_shop
-		buy_fuse_btn.text = "KUP BEZPIECZNIK (%d CR)" % fuse_price
-		buy_fuse_btn.disabled = current_credits < fuse_price
-
-	if buy_scrap_btn:
-		buy_scrap_btn.visible = show_shop
-		buy_scrap_btn.text = "KUP ZŁOM x2 (%d CR)" % scrap_price
-		buy_scrap_btn.disabled = current_credits < scrap_price
+		status_panel.size.y = 98 if show_terminal_btn else 66
+	if terminal_btn:
+		terminal_btn.visible = show_terminal_btn
 
 	var contract_line = ""
 	if active_target_index == -1 or active_target_index >= map_data.stations.size():
-		contract_line = "ZLECENIE: Brak — zadokuj na dowolnej stacji, aby pobrać ładunek"
+		contract_line = "ZLECENIE: Brak — zadokuj i otwórz [B] Terminal Stacji"
 	else:
 		var tgt_pos: Vector2 = map_data.stations[active_target_index]["pos"]
 		var tgt_dist = s.global_position.distance_to(tgt_pos)
-		contract_line = "CEL: %s | DYSTANS: %.0f m (+%d CR)" % [map_data.stations[active_target_index]["name"], tgt_dist, contract_payout]
+		contract_line = "CEL: %s | DYST: %.0f m (+%d CR)" % [map_data.stations[active_target_index]["name"], tgt_dist, active_contract_payout]
 
 	var dock_line = ""
 	if map_editor.editor_mode:
 		dock_line = "TRYB EDYTORA AKTYWNY [F2 aby wrócić do gry]"
 	elif docked_index != -1 and docked_index < map_data.stations.size():
-		dock_line = "DOCK: ZADOKOWANO NA %s (TANKOWANIE + CHŁODZENIE)" % map_data.stations[docked_index]["name"]
+		dock_line = "DOCK: %s (TANKOWANIE + [B] TERMINAL)" % map_data.stations[docked_index]["name"]
 	elif current_zone != -1 and speed > safe_dock_speed:
 		dock_line = "DOCK: ZA SZYBKO! ZWOLNIJ PONIŻEJ %.0f (TERAZ: %.0f)" % [safe_dock_speed, speed]
 	else:
-		dock_line = "DOCK: Najbliższa %s (DYSTANS: %.0f m)" % [map_data.stations[nearest_idx]["name"], nearest_dist]
+		dock_line = "DOCK: Najbliższa %s (DYST: %.0f m)" % [map_data.stations[nearest_idx]["name"], nearest_dist]
 
 	status_label.text = (
 		"KONTRAKTY: %d | CR: %d | BEZP: %d | ZŁOM: %d | [F2] Edytor\n" % [deliveries, current_credits, spare_fuses, scrap_parts]

@@ -38,7 +38,14 @@ func _draw() -> void:
 				draw_arc(local_dir * dist, 6.0 * inv_zoom, 0.0, TAU, 16, Color(0.35, 0.9, 1.0, 0.85), 1.5 * inv_zoom)
 				dist += tick_dist
 
-	draw_rect(Rect2(-90, -45, 180, 90), Color(0.24, 0.27, 0.28), true)
+	var hull_color := Color(0.24, 0.27, 0.28)
+	if ship.sim and "ship_tier" in ship.sim:
+		if ship.sim.ship_tier == 1:
+			hull_color = Color(0.22, 0.28, 0.34)
+		elif ship.sim.ship_tier >= 2:
+			hull_color = Color(0.32, 0.25, 0.20)
+
+	draw_rect(Rect2(-90, -45, 180, 90), hull_color, true)
 	draw_rect(Rect2(-90, -45, 180, 90), Color(0.65, 0.72, 0.74), false, 2.0)
 
 	draw_rect(Rect2(55, -28, 28, 56), Color(0.18, 0.38, 0.48), true)

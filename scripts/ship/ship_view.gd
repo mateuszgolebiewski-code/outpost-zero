@@ -7,17 +7,18 @@ const ShipCameraScript = preload("res://scripts/ship/ship_camera.gd")
 const ShipHUDScript = preload("res://scripts/ship/ship_hud.gd")
 const ShipRendererScript = preload("res://scripts/ship/ship_renderer.gd")
 
-@export var thrust_force: float = 420.0
+@export var thrust_force: float = 360.0
 @export var retro_force: float = 320.0
 @export var torque_force: float = 4500.0
+@export var com_torque_factor: float = 0.35
 @export var max_angular_speed: float = 3.2
-@export var base_mass: float = 10.0
+@export var base_mass: float = 8.0
 @export var cargo_mass: float = 8.0
 
-@export var max_fuel: float = 100.0
+@export var max_fuel: float = 65.0
 @export var fuel_burn_rate: float = 5.0
 @export var rcs_fuel_rate: float = 1.2
-@export var max_temp: float = 100.0
+@export var max_temp: float = 95.0
 @export var heat_rate: float = 20.0
 @export var cool_rate: float = 15.0
 
@@ -117,6 +118,8 @@ func _ready() -> void:
 	hud.set_ship_reference(self)
 	_connect_hud_signals()
 
+	sync_ship_stats()
+	fuel = max_fuel
 	_update_mass_and_com()
 	prev_pump_ok = is_pump_powered()
 	prev_rcs_ok = is_rcs_powered()
@@ -187,14 +190,31 @@ func _toggle_trajectory() -> void:
 	hud.set_trajectory_text(show_trajectory)
 	renderer.queue_redraw()
 
-func set_cargo_slot(slot: int) -> void:
+func sync_ship_stats() -> void:
+	if not sim or not sim.has_method("get_ship_stats"):
+		return
+	var stats: Dictionary = sim.get_ship_stats()
+	base_mass = stats["base_mass"]
+	max_fuel = stats["max_fuel"]
+	fuel = min(fuel, max_fuel)
+	thrust_force = stats["thrust_force"]
+	max_temp = stats["max_temp"]
+	if renderer:
+		var sc: float = stats["hull_scale"]
+		renderer.scale = Vector2(sc, sc)
+	_update_mass_and_com()
+
+func set_cargo_slot(slot: int, new_cargo_mass: float = 8.0) -> void:
 	cargo_slot = clampi(slot, 0, cargo_slot_names.size() - 1)
+	cargo_mass = new_cargo_mass if cargo_slot > 0 else 0.0
 	_update_mass_and_com()
 	hud.set_cargo_text(cargo_slot_names[cargo_slot])
 	renderer.queue_redraw()
 
 func _cycle_cargo_slot() -> void:
-	set_cargo_slot((cargo_slot + 1) % cargo_slot_names.size())
+	var next_slot: int = (cargo_slot + 1) % cargo_slot_names.size()
+	var next_mass: float = cargo_mass if (cargo_slot > 0 and cargo_mass > 0.0) else 8.0
+	set_cargo_slot(next_slot, next_mass)
 
 func _refuel() -> void:
 	fuel = max_fuel
@@ -204,12 +224,14 @@ func _refuel() -> void:
 		sim.refuel_ship_systems()
 
 func _update_mass_and_com() -> void:
-	if cargo_slot == 0:
+	if cargo_slot == 0 or cargo_mass <= 0.0:
 		mass = base_mass
 		center_of_mass = Vector2.ZERO
 	else:
 		mass = base_mass + cargo_mass
-		center_of_mass = cargo_slot_com[cargo_slot]
+		# Środek ciężkości przesuwa się proporcjonalnie do stosunku masy ładunku do całkowitej masy
+		var ratio: float = cargo_mass / mass
+		center_of_mass = cargo_slot_com[cargo_slot] * ratio * 2.0
 
 func is_pump_powered() -> bool:
 	return sim != null and sim.is_pump_powered()
@@ -218,6 +240,7 @@ func is_rcs_powered() -> bool:
 	return sim != null and sim.is_rcs_powered()
 
 func _physics_process(delta: float) -> void:
+	sync_ship_stats()
 	cam.update_follow(global_position)
 
 	hovered_hotspot_id = ""
@@ -284,6 +307,8 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 	if pump_ok and fuel > 0.0 and abs(forward_input) > 0.01:
 		var force_dir = Vector2.RIGHT.rotated(rotation) * forward_input * thrust_force
 		apply_central_force(force_dir)
+		if abs(center_of_mass.y) > 0.2:
+			apply_torque(forward_input * thrust_force * center_of_mass.y * com_torque_factor)
 		fuel = max(0.0, fuel - abs(forward_input) * fuel_burn_rate * delta)
 		engine_temp = min(max_temp, engine_temp + abs(forward_input) * effective_heat_rate * delta)
 		thruster_active = forward_input > 0.0

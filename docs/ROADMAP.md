@@ -52,13 +52,13 @@
 - [x] Zworki/kable do tymczasowego mostkowania uszkodzonych linii (z ryzykiem przegrzania).
 - [x] Prosty warsztat pokładowy: crafting podstawowych/prowizorycznych komponentów naprawczych ze złomu/części (np. prowizoryczny bezpiecznik, łata uszczelniająca).
 
-## Faza 7: Fizyka ładunku, moduły statku i progresja (ACTIVE)
-- [ ] Realny wpływ przesuniętego `center_of_mass` na moment obrotowy podczas pracy silnika głównego.
-- [ ] Tablica wyboru zleceń na stacji (bliskie i dalekie trasy, różne masy i stawki) + rozbudowany serwis/sklep.
-- [ ] Modułowość statku: możliwość dokupowania i modyfikowania modułów (zbiorniki paliwa / zasięg, reaktor, chłodnica, ładownia).
-- [ ] Progresja floty: start małą jednostką o ograniczonym zasięgu i możliwość zakupu większego statku po zarobieniu kredytów.
+## Faza 7: Fizyka ładunku, moduły statku i progresja (DONE)
+- [x] Realny wpływ przesuniętego `center_of_mass` na moment obrotowy podczas pracy silnika głównego.
+- [x] Tablica wyboru zleceń na stacji (bliskie i dalekie trasy, różne masy i stawki) + rozbudowany serwis/sklep.
+- [x] Modułowość statku: możliwość dokupowania i modyfikowania modułów (zbiorniki paliwa / zasięg, reaktor, chłodnica, ładownia).
+- [x] Progresja floty: start małą jednostką o ograniczonym zasięgu i możliwość zakupu większego statku po zarobieniu kredytów.
 
-## Faza 8: Radar, ruch NPC, ekonomia i automatyzacja
+## Faza 8: Radar, ruch NPC, ekonomia i automatyzacja (ACTIVE)
 - [ ] Radar jako moduł `SystemNode` (zależny od zasilania, ulepszeń i awarii) — wykrywanie obiektów/statków w zasięgu.
 - [ ] Proste statki NPC przemieszczające się między stacjami, widoczne zgodnie z zasięgiem i stanem radaru.
 - [ ] Giełda surowców między stacjami (popyt/podaż, wykresy cen).
@@ -87,3 +87,4 @@
 - `[ARCHITEKTURA + ROADMAPA]` Utworzono `docs/ARCHITECTURE.md` i włączono pomysły z `docs/IDEAS.md` do Faz 5–9 w `docs/ROADMAP.md`.
 - `[FAZA 5]` Przeniesiono podsystemy (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`) do `ShipSimulation`, utworzono wspólną bazę `panel_base.gd` oraz 6 dedykowanych scen/skryptów kart (`panel_cooling`, `panel_reactor`, `panel_rcs`, `panel_life_support`, `panel_engine`, `panel_cockpit`) ze sterowaniem myszką (`[K]`).
 - `[FAZA 6]` Dodano multimetr z sondami i warsztat awaryjny (`panel_workshop.tscn/.gd`, `[M]`), zworkę mostkującą w `panel_breaker_box.gd` (z dodatkowym grzaniem), crafting prowizorycznych bezpieczników/zworek/łat ze złomu oraz zakup złomu na stacji w `station_dock.gd`. Zaktualizowano `README.md` i `ARCHITECTURE.md`.
+- `[FAZA 7]` Dodano moment obrotowy od `center_of_mass` w `ship_view.gd`, klasy statków (`SKIFF-1`, `HAULER-MK2`, `BEHEMOTH-IX`) i ulepszenia 4 modułów w `ship_simulation.gd` oraz `panel_station.tscn/.gd` (`[B]` Terminal Stacji: tablica zleceń, ulepszenia, zakup statku, serwis). Zaktualizowano `README.md` i `ARCHITECTURE.md`.

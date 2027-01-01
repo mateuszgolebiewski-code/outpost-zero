@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/panels/panel_station.gd" id="1_station"]
+
+[node name="PanelStation" type="Panel"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 430.0
+offset_bottom = 410.0
+script = ExtResource("1_station")

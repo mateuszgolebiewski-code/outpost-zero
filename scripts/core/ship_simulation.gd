@@ -1,6 +1,7 @@
 extends Node
 
-# ShipSimulation: Core simulation system for the ship's electrical, thermal, RCS, reactor, and life support graphs.
+# ShipSimulation: Core simulation system for the ship's electrical, thermal, RCS, reactor,
+# life support graphs, inventory, ship progression, and modular upgrades.
 
 const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 
@@ -8,12 +9,56 @@ const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 @export var fuse_price: int = 150
 @export var scrap_pack_price: int = 60
 
+const SHIP_CLASSES: Array[Dictionary] = [
+	{
+		"id": "skiff",
+		"name": "SKIFF-1 (Holownik)",
+		"price": 0,
+		"base_mass": 8.0,
+		"base_fuel": 65.0,
+		"base_thrust": 360.0,
+		"base_temp": 95.0,
+		"base_cargo_cap": 10.0,
+		"hull_scale": 1.0
+	},
+	{
+		"id": "hauler",
+		"name": "HAULER-MK2 (Frachtowiec)",
+		"price": 1800,
+		"base_mass": 12.0,
+		"base_fuel": 115.0,
+		"base_thrust": 540.0,
+		"base_temp": 115.0,
+		"base_cargo_cap": 22.0,
+		"hull_scale": 1.18
+	},
+	{
+		"id": "behemoth",
+		"name": "BEHEMOTH-IX (Ciężki Rig)",
+		"price": 4200,
+		"base_mass": 18.0,
+		"base_fuel": 180.0,
+		"base_thrust": 760.0,
+		"base_temp": 135.0,
+		"base_cargo_cap": 36.0,
+		"hull_scale": 1.35
+	}
+]
+
 var credits: int = 0
 var spare_fuses: int = 2
 var improvised_fuses: int = 0
 var spare_jumpers: int = 1
 var seal_patches: int = 1
 var scrap_parts: int = 3
+
+var ship_tier: int = 0
+var module_levels: Dictionary = {
+	"fuel_tank": 1,
+	"reactor_core": 1,
+	"cooling_unit": 1,
+	"cargo_bay": 1
+}
 
 var fuse_jumper_active: bool = false
 var fuse_is_improvised: bool = false
@@ -53,6 +98,60 @@ func _ensure_node(node_id: String, n_type: int, init_voltage: float, init_pressu
 	n.health = 100.0
 	add_child(n)
 	return n
+
+func get_ship_stats() -> Dictionary:
+	var cls: Dictionary = SHIP_CLASSES[clampi(ship_tier, 0, SHIP_CLASSES.size() - 1)]
+	var fuel_lvl: int = module_levels.get("fuel_tank", 1)
+	var react_lvl: int = module_levels.get("reactor_core", 1)
+	var cool_lvl: int = module_levels.get("cooling_unit", 1)
+	var cargo_lvl: int = module_levels.get("cargo_bay", 1)
+
+	return {
+		"id": cls["id"],
+		"name": cls["name"],
+		"base_mass": float(cls["base_mass"]),
+		"max_fuel": float(cls["base_fuel"]) + float(fuel_lvl - 1) * 30.0,
+		"thrust_force": float(cls["base_thrust"]) * (1.0 + float(react_lvl - 1) * 0.15),
+		"max_temp": float(cls["base_temp"]) + float(cool_lvl - 1) * 10.0,
+		"cool_bonus": 1.0 + float(cool_lvl - 1) * 0.25,
+		"cargo_capacity": float(cls["base_cargo_cap"]) + float(cargo_lvl - 1) * 6.0,
+		"hull_scale": float(cls["hull_scale"])
+	}
+
+func get_module_upgrade_cost(mod_id: String) -> int:
+	var lvl: int = module_levels.get(mod_id, 1)
+	if lvl >= 3:
+		return -1
+	return 350 * lvl
+
+func upgrade_module(mod_id: String) -> bool:
+	if not module_levels.has(mod_id):
+		return false
+	var lvl: int = module_levels[mod_id]
+	if lvl >= 3:
+		return false
+	var cost: int = get_module_upgrade_cost(mod_id)
+	if credits < cost:
+		return false
+	credits -= cost
+	module_levels[mod_id] = lvl + 1
+	return true
+
+func get_next_ship_info() -> Dictionary:
+	if ship_tier + 1 >= SHIP_CLASSES.size():
+		return {}
+	return SHIP_CLASSES[ship_tier + 1]
+
+func buy_next_ship() -> bool:
+	var next_cls := get_next_ship_info()
+	if next_cls.is_empty():
+		return false
+	var price: int = int(next_cls["price"])
+	if credits < price:
+		return false
+	credits -= price
+	ship_tier += 1
+	return true
 
 func _on_Timer_timeout() -> void:
 	propagate_voltage()
@@ -161,10 +260,12 @@ func get_heat_multiplier() -> float:
 	return mult
 
 func get_cool_multiplier() -> float:
+	var cool_lvl: int = module_levels.get("cooling_unit", 1)
+	var lvl_bonus: float = 1.0 + float(cool_lvl - 1) * 0.25
 	var cooling = get_node_or_null("cooling_01")
 	if not cooling or not cooling.is_enabled or cooling.voltage_in <= 0.0 or cooling.fault_state != SystemNodeScript.FaultState.OK:
-		return 0.25
-	return clamp(cooling.pressure_in / 100.0, 0.25, 1.0)
+		return 0.25 * lvl_bonus
+	return clamp(cooling.pressure_in / 100.0, 0.25, 1.0) * lvl_bonus
 
 func toggle_breaker(node_name: String = "breaker_01") -> bool:
 	var breaker = get_node_or_null(node_name)

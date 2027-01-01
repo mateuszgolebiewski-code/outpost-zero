@@ -2,18 +2,16 @@
 
 Symulator inżynieryjny i logistyczny 2D (Hard Sci-Fi / *Cassette Futurism*) tworzony w **Godot 4.8 (GDScript)**.
 
-Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Układu Słonecznego: zarządzasz bezwładnością statku i środkiem ciężkości ładunku, diagnozujesz oraz ręcznie naprawiasz awarie na panelach systemów, a także realizujesz kontrakty transportowe między stacjami.
+Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Układu Słonecznego: zarządzasz bezwładnością statku i środkiem ciężkości ładunku, diagnozujesz oraz ręcznie naprawiasz awarie na panelach systemów, rozbudowujesz jednostkę i realizujesz kontrakty transportowe między stacjami.
 
 ---
 
-## Aktualny stan projektu (Fazy 0–6 ukończone)
+## Aktualny stan projektu (Fazy 0–7 ukończone)
 
-* **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i 6 systemów statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), kredyty, zapasowe bezpieczniki, zworki i złom.
-* **Karty systemów (Tactile UI):** Dedykowane panele dla rozdzielni (`panel_breaker_box`), chłodzenia (`panel_cooling`), reaktora (`panel_reactor`), RCS (`panel_rcs`), O2 (`panel_life_support`) i silnika (`panel_engine`) z proceduralnym dźwiękiem kliknięcia.
-* **Kokpit sterowany myszką (`[K]`):** Panel `panel_cockpit` z przepustnicą ciągu i przyciskami RCS działający równolegle z klawiaturą `WASD`.
-* **Diagnostyka i warsztat awaryjny (`[M]`):** Multimetr (`VDC` / `CIĄGŁOŚĆ`) z 8 sondami pomiarowymi, zworka mostkująca spalony bezpiecznik (z dodatkowym ryzykiem przegrzania) oraz crafting prowizorycznych bezpieczników, zworek i łat ze złomu.
-* **Statek 2D (`ship_view.tscn`):** Fizyka `RigidBody2D` (Newtonian Lite), dynamiczny `center_of_mass`, predykcja toru lotu, Time Warp do `500x` (automatyczny zrzut do `1x` przy awarii), 6 klikalnych hotspotów po przybliżeniu (`>= 1.2x`), dolny pasek telemetrii i losowe awarie.
-* **Układ planetarny i kontrakty (`station_dock.gd` + `data/system_map.json`):** 8 planet, 10 stacji, pas asteroid, kontrakty A→B, zakup bezpieczników (`150 CR`) i złomu (`60 CR`) na stacji oraz edytor mapy (`F2`).
+* **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i 6 systemów statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), kredyty, zapasy naprawcze, klasy statków i poziomy modułów.
+* **Przeciągane okna (Tactile UI, natywne `1920×1080`):** Dedykowane panele dla rozdzielni (`panel_breaker_box`), chłodzenia (`panel_cooling`), reaktora (`panel_reactor`), RCS (`panel_rcs`), O2 (`panel_life_support`), silnika (`panel_engine`), kokpitu (`[K]`), multimetru/warsztatu (`[M]`) i terminala stacji (`[B]`) — wszystkie można otwierać równocześnie, przesuwać myszką i zamykać przyciskiem `×`.
+* **Fizyka statku (`ship_view.tscn`):** `RigidBody2D` (Newtonian Lite), dynamiczny `center_of_mass` generujący realny moment obrotowy podczas pracy silnika głównego przy niesymetrycznym załadunku, predykcja toru lotu, Time Warp do `500x` oraz losowe awarie.
+* **Progresja, moduły i terminal stacji (`panel_station.tscn` + `station_dock.gd`):** Start małym holownikiem `SKIFF-1`, 4 ulepszane moduły (`ZBIORNIK PALIWA`, `RDZEŃ REAKTORA`, `CHŁODNICA`, `ŁADOWNIA`), zakup większych statków (`HAULER-MK2`, `BEHEMOTH-IX`), tablica zróżnicowanych zleceń z wyborem slotu załadunku oraz sklep serwisowy (bezpieczniki, złom).
 
 ---
 
@@ -27,11 +25,12 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `Środkowy przycisk myszy (MMB)` — przesuwanie kamery
 * `F` — wyśrodkowanie i zablokowanie kamery na statku
 
-### Panele, systemy i narzędzia
+### Panele, systemy i stacja
 * `LPM` (na podświetlonym module przy zoomie `>= 1.2x`) — otwarcie karty systemu
 * `K` — otwarcie/zamknięcie karty kokpitu (sterowanie lotem myszką)
 * `M` — otwarcie/zamknięcie multimetru i warsztatu awaryjnego
-* `E` — zamknięcie otwartego panelu
+* `B` (po zadokowaniu) — otwarcie/zamknięcie Terminala Stacji (zlecenia, moduły, flota, serwis)
+* `E` — zamknięcie otwartych paneli systemowych
 * `C` — zmiana slotu ładunku (`BRAK` / `PRZÓD` / `TYŁ LEWO` / `TYŁ PRAWO`) i przeliczenie `CoM`
 * `T` — włączenie / wyłączenie linii predykcji toru lotu
 * `,` / `.` (lub `[` / `]`) — zmniejszenie / zwiększenie Time Warp (`1x`–`500x`)
