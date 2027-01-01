@@ -83,18 +83,6 @@ func _draw() -> void:
 		draw_rect(Rect2(55, -28, 28, 56), Color(0.18, 0.38, 0.48), true)
 		draw_rect(Rect2(-50, -32, 95, 64), Color(0.15, 0.16, 0.17), true)
 
-	for i in range(1, ship.cargo_slot_rects.size()):
-		draw_rect(ship.cargo_slot_rects[i], Color(0.35, 0.38, 0.4, 0.45), false, 1.0)
-
-	if ship.cargo_slot > 0:
-		var r: Rect2 = ship.cargo_slot_rects[ship.cargo_slot]
-		var cargo_tex := _get_tex("res://assets/sprites/ships/cargo_container_std.png")
-		if cargo_tex:
-			draw_texture_rect(cargo_tex, r, false)
-		else:
-			draw_rect(r, Color(0.82, 0.52, 0.18), true)
-			draw_rect(r, Color(1.0, 0.85, 0.5), false, 1.5)
-
 	var mining_tex := _get_tex("res://assets/sprites/ships/module_mining_laser.png")
 	if mining_tex:
 		draw_texture_rect(mining_tex, Rect2(-50, 21, 24, 24), false)

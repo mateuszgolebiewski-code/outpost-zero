@@ -13,11 +13,11 @@ const ShipRendererScript = preload("res://scripts/ship/ship_renderer.gd")
 @export var com_torque_factor: float = 0.35
 @export var max_angular_speed: float = 3.2
 @export var base_mass: float = 8.0
-@export var cargo_mass: float = 8.0
+@export var cargo_mass: float = 0.0
 
 @export var max_fuel: float = 65.0
-@export var fuel_burn_rate: float = 5.0
-@export var rcs_fuel_rate: float = 1.2
+@export var fuel_burn_rate: float = 1.2
+@export var rcs_fuel_rate: float = 0.35
 @export var max_temp: float = 95.0
 @export var heat_rate: float = 20.0
 @export var cool_rate: float = 15.0
@@ -67,7 +67,7 @@ var ui_throttle: float = 0.0
 var ui_turn_input: float = 0.0
 var ui_brake_active: bool = false
 
-var cargo_slot: int = 0
+var cargo_slot: int = 1
 var cargo_slot_names: Array[String] = ["BRAK", "PRZÓD", "TYŁ LEWO", "TYŁ PRAWO"]
 var cargo_slot_rects: Array[Rect2] = [
 	Rect2(),
@@ -146,11 +146,11 @@ func _exit_tree() -> void:
 
 func _connect_hud_signals() -> void:
 	cam.lock_changed.connect(hud.set_camera_locked_text)
-	hud.cargo_cycle_requested.connect(_cycle_cargo_slot)
+	hud.cargo_panel_requested.connect(func(): hud.open_component_panel("cargo"))
 	hud.trajectory_toggle_requested.connect(_toggle_trajectory)
 	hud.time_warp_cycle_requested.connect(_cycle_time_warp)
 	hud.camera_lock_requested.connect(func(): cam.lock_to_ship(global_position))
-	hud.refuel_requested.connect(_refuel)
+	hud.sos_requested.connect(_on_sos_requested)
 	hud.cockpit_toggle_requested.connect(func(): hud.open_component_panel("cockpit"))
 	hud.workshop_toggle_requested.connect(func(): hud.open_component_panel("workshop"))
 	hud.automation_toggle_requested.connect(func(): hud.open_component_panel("automation"))
@@ -187,22 +187,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			cam.lock_to_ship(global_position)
 		elif event.keycode == KEY_E:
 			hud.close_all_panels()
-		elif event.keycode == KEY_ESCAPE:
-			hud.toggle_pause_menu()
 		elif event.keycode == KEY_K:
 			hud.open_component_panel("cockpit")
+		elif event.keycode == KEY_L:
+			hud.open_component_panel("cargo")
 		elif event.keycode == KEY_M:
 			hud.open_component_panel("workshop")
 		elif event.keycode == KEY_U:
 			hud.open_component_panel("automation")
 		elif event.keycode == KEY_G:
 			hud.open_component_panel("mining")
-		elif event.keycode == KEY_C:
-			_cycle_cargo_slot()
 		elif event.keycode == KEY_T:
 			_toggle_trajectory()
-		elif event.keycode == KEY_R:
-			_refuel()
 		elif event.keycode == KEY_PERIOD or event.keycode == KEY_BRACKETRIGHT or event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
 			_set_time_warp_idx(min(time_scales.size() - 1, time_scale_idx + 1))
 		elif event.keycode == KEY_COMMA or event.keycode == KEY_BRACKETLEFT or event.keycode == KEY_MINUS or event.keycode == KEY_KP_SUBTRACT:
@@ -250,34 +246,32 @@ func sync_ship_stats() -> void:
 		renderer.scale = Vector2(sc, sc)
 	_update_mass_and_com()
 
-func set_cargo_slot(slot: int, new_cargo_mass: float = 8.0) -> void:
+func set_cargo_slot(slot: int, new_cargo_mass: float = 0.0) -> void:
 	cargo_slot = clampi(slot, 0, cargo_slot_names.size() - 1)
 	cargo_mass = new_cargo_mass if cargo_slot > 0 else 0.0
 	_update_mass_and_com()
-	hud.set_cargo_text(cargo_slot_names[cargo_slot])
 	renderer.queue_redraw()
 
-func _cycle_cargo_slot() -> void:
-	var next_slot: int = (cargo_slot + 1) % cargo_slot_names.size()
-	var next_mass: float = cargo_mass if (cargo_slot > 0 and cargo_mass > 0.0) else 8.0
-	set_cargo_slot(next_slot, next_mass)
+func add_fuel(amount: float) -> void:
+	fuel = clampf(fuel + amount, 0.0, max_fuel)
 
-func _refuel() -> void:
-	fuel = max_fuel
-	engine_temp = 22.0
-	overheat_triggered = false
-	if sim:
-		sim.refuel_ship_systems()
+func _on_sos_requested() -> void:
+	if fuel > 0.01:
+		return
+	fuel = clampf(max_fuel * 0.25, 1.0, max_fuel)
+	if sim and sim.has_method("charge_sos_fee"):
+		sim.charge_sos_fee(300)
+	if hud and hud.has_method("show_alert"):
+		hud.show_alert("HOLOWNIK SOS: DOSTARCZONO +25% PALIWA (-300 CR)", 5.0)
 
 func _update_mass_and_com() -> void:
 	var trade_m: float = sim.get_trade_cargo_mass() if (sim and sim.has_method("get_trade_cargo_mass")) else 0.0
-	if cargo_slot == 0 or cargo_mass <= 0.0:
-		mass = base_mass + trade_m
+	var payload_m: float = (cargo_mass if cargo_slot > 0 else 0.0) + trade_m
+	mass = base_mass + payload_m
+	if payload_m <= 0.01 or cargo_slot == 0:
 		center_of_mass = Vector2.ZERO
 	else:
-		mass = base_mass + cargo_mass + trade_m
-		# Środek ciężkości przesuwa się proporcjonalnie do stosunku masy ładunku do całkowitej masy
-		var ratio: float = cargo_mass / mass
+		var ratio: float = payload_m / mass
 		center_of_mass = cargo_slot_com[cargo_slot] * ratio * 2.0
 
 func is_pump_powered() -> bool:
@@ -303,8 +297,22 @@ func _physics_process(delta: float) -> void:
 		next_fault_timer -= sim_dt * fault_frequency
 		if next_fault_timer <= 0.0:
 			var fault_id = sim.trigger_random_fault()
-			if fault_id != "none" and time_scale_idx > 0:
-				_set_time_warp_idx(0)
+			if fault_id != "none":
+				var was_warping: bool = time_scale_idx > 0
+				if was_warping:
+					_set_time_warp_idx(0)
+				if hud and hud.has_method("show_alert"):
+					var names := {
+						"cooling": "WYCIEK CHŁODZENIA",
+						"life_support": "WYCIEK TLENU (O2)",
+						"reactor": "ZACIĘCIE REAKTORA",
+						"rcs": "AWARIA SILNIKÓW RCS",
+						"fuse": "SPALONY BEZPIECZNIK GŁÓWNY",
+						"radar": "AWARIA ANTENY RADARU"
+					}
+					var fname: String = names.get(fault_id, "AWARIA SYSTEMU")
+					var suffix: String = " — ZWOLNIONO CZAS DO 1x!" if was_warping else " — SPRAWDŹ SYSTEMY!"
+					hud.show_alert("ALERT: " + fname + suffix, 4.5)
 			next_fault_timer = randf_range(fault_interval_min, fault_interval_max)
 
 	var pump_ok = is_pump_powered()
@@ -326,7 +334,7 @@ func _physics_process(delta: float) -> void:
 	_process_flight_controls(delta, pump_ok, rcs_ok)
 	_process_mining(delta, dock)
 
-	if is_docked and not thruster_active and not retro_active:
+	if is_docked:
 		linear_velocity = Vector2.ZERO
 		angular_velocity = 0.0
 	elif warp_factor > 1.0:
@@ -445,6 +453,8 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 			_set_time_warp_idx(0)
 		if sim:
 			sim.blow_fuse("fuse_01")
+		if hud and hud.has_method("show_alert"):
+			hud.show_alert("ALERT: PRZEGRZANIE SILNIKA — SPALONY BEZPIECZNIK! CZAS 1x", 5.0)
 
 	if rcs_ok and fuel > 0.0 and abs(turn_input) > 0.01:
 		apply_torque(turn_input * torque_force)

@@ -23,6 +23,8 @@
 - [x] **Większa skala układu, masa/grawitacja obiektów oraz Time Warp do `3000x`** -> Dodano do **Fazy 11**.
 - [x] **HP kadłuba i każdego modułu z zależnościami + górnictwo na proceduralnych polach asteroid/szczątków** -> Dodano do **Fazy 12**.
 - [x] **Pauza przy ESC, optymalizacja linii trajektorii, unieruchomienie podczas dokowania, blokada lasera przy pełnej ładowni, suwak częstotliwości awarii, odświeżanie zleceń, widok radarowy przy oddaleniu** -> Dodano do **Fazy 12.5**.
+- [x] **Blokada Spacji na przyciskach, ręczne Zadokuj/Oddokuj, przetasowanie zleceń, jednostki w km, usunięcie testowego [C] i nowy panel Ładownia** -> Dodano do **Fazy 12.6**.
+- [x] **Realistyczna skala wyświetlana (km/mln km), znikający baner awarii, okno Pomocy [?], wolniejsze zużycie paliwa, usunięcie [R] TANKUJ, przelewanie H2 i ratunek [SOS]** -> Dodano do **Fazy 12.7**.
 - [x] **Specjalizacje stacji, nowe pętle rozgrywki, reputacja, warunki przegranej i działka kinetyczne celowane myszką** -> Dodano do **Fazy 13**.
 - [x] **Złożone, wieloetapowe procedury naprawcze systemów** -> Dodano do **Fazy 14**.
 

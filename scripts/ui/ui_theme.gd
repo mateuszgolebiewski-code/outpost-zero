@@ -8,6 +8,15 @@ const BORDER_STEEL: Color = Color(0.32, 0.40, 0.42, 0.95)
 const AMBER: Color = Color(0.92, 0.68, 0.16, 1.0)
 const CRT_GREEN: Color = Color(0.28, 0.88, 0.45, 1.0)
 const ALERT_RED: Color = Color(0.95, 0.28, 0.22, 1.0)
+const KM_PER_UNIT: float = 100.0
+
+static func format_distance(dist_units: float) -> String:
+	var d_km: float = dist_units * KM_PER_UNIT
+	if d_km >= 1000000.0:
+		return "%.2f mln km" % (d_km / 1000000.0)
+	elif d_km >= 10000.0:
+		return "%.0f tys. km" % (d_km / 1000.0)
+	return "%.0f km" % d_km
 
 static func apply_panel_style(panel: Panel, border_col: Color = BORDER_STEEL, bg_col: Color = BG_DARK) -> void:
 	if not panel:
@@ -22,6 +31,7 @@ static func apply_panel_style(panel: Panel, border_col: Color = BORDER_STEEL, bg
 static func apply_button_style(btn: Button) -> void:
 	if not btn:
 		return
+	btn.focus_mode = Control.FOCUS_NONE
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.14, 0.17, 0.18, 1.0)
 	normal.border_color = Color(0.28, 0.35, 0.37, 0.9)

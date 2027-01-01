@@ -557,7 +557,10 @@ func refuel_ship_systems() -> void:
 		cooling.pressure_in = 100.0
 
 func add_credits(amount: int) -> void:
-	credits = max(0, credits + amount)
+	credits = credits + amount
+
+func charge_sos_fee(amount: int = 300) -> void:
+	credits -= amount
 
 func buy_spare_fuse() -> bool:
 	if credits < fuse_price:

@@ -4,11 +4,11 @@ extends CanvasLayer
 
 const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
-signal cargo_cycle_requested
+signal cargo_panel_requested
 signal trajectory_toggle_requested
 signal time_warp_cycle_requested
 signal camera_lock_requested
-signal refuel_requested
+signal sos_requested
 signal cockpit_toggle_requested
 signal workshop_toggle_requested
 signal automation_toggle_requested
@@ -25,6 +25,7 @@ var cam_btn: Button
 var cockpit_btn: Button
 var workshop_btn: Button
 var auto_btn: Button
+var sos_btn: Button
 
 var sys_bar: Panel
 var sys_indicators: Dictionary = {}
@@ -34,6 +35,10 @@ var panels: Dictionary = {}
 var _ship_ref: Node
 var pause_panel: Panel
 var pause_status_lbl: Label
+var help_panel: Panel
+var toast_panel: Panel
+var toast_label: Label
+var toast_timer: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -41,6 +46,8 @@ func _ready() -> void:
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
 	_build_pause_panel()
+	_build_help_panel()
+	_build_toast_banner()
 
 func _exit_tree() -> void:
 	if is_inside_tree():
@@ -48,7 +55,7 @@ func _exit_tree() -> void:
 
 func set_ship_reference(ship_node: Node) -> void:
 	_ship_ref = ship_node
-	for id in ["engine", "cockpit", "radar", "mining"]:
+	for id in ["engine", "cockpit", "radar", "mining", "cargo"]:
 		var p = panels.get(id)
 		if p and "ship" in p:
 			p.ship = ship_node
@@ -117,15 +124,16 @@ func _build_hud() -> void:
 	UiTheme.apply_progress_style(temp_bar, UiTheme.AMBER)
 	hud_panel.add_child(temp_bar)
 
-	# Rząd 1: Ładunek | Tor | Tankuj
-	cargo_btn = _make_compact_button(hud_panel, "[C] ŁADUNEK: BRAK", Vector2(10, 138), Vector2(178, 24))
-	cargo_btn.pressed.connect(func(): cargo_cycle_requested.emit())
+	# Rząd 1: Ładownia | Tor | SOS
+	cargo_btn = _make_compact_button(hud_panel, "[L] ŁADOWNIA", Vector2(10, 138), Vector2(178, 24))
+	cargo_btn.pressed.connect(func(): cargo_panel_requested.emit())
 
 	traj_btn = _make_compact_button(hud_panel, "[T] TOR: WŁ", Vector2(194, 138), Vector2(86, 24))
 	traj_btn.pressed.connect(func(): trajectory_toggle_requested.emit())
 
-	var refuel_btn = _make_compact_button(hud_panel, "[R] TANKUJ", Vector2(286, 138), Vector2(84, 24))
-	refuel_btn.pressed.connect(func(): refuel_requested.emit())
+	sos_btn = _make_compact_button(hud_panel, "[!] SOS", Vector2(286, 138), Vector2(84, 24))
+	sos_btn.disabled = true
+	sos_btn.pressed.connect(func(): sos_requested.emit())
 
 	# Rząd 2: Czas | Kamera | Kokpit
 	warp_btn = _make_compact_button(hud_panel, "[,/.] CZAS: 1x", Vector2(10, 168), Vector2(116, 24))
@@ -143,6 +151,9 @@ func _build_hud() -> void:
 
 	auto_btn = _make_compact_button(hud_panel, "[U] AUTOMAT.", Vector2(252, 198), Vector2(118, 24))
 	auto_btn.pressed.connect(func(): automation_toggle_requested.emit())
+
+	var help_btn = _make_compact_button(hud_panel, "[?]", Vector2(292, 6), Vector2(28, 20))
+	help_btn.pressed.connect(toggle_help_panel)
 
 	var esc_btn = _make_compact_button(hud_panel, "[ESC]", Vector2(326, 6), Vector2(44, 20))
 	esc_btn.pressed.connect(toggle_pause_menu)
@@ -180,10 +191,97 @@ func _build_pause_panel() -> void:
 	pause_status_lbl.size = Vector2(260, 24)
 	pause_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+func _process(delta: float) -> void:
+	if toast_panel and toast_panel.visible and not get_tree().paused:
+		toast_timer -= delta
+		if toast_timer <= 0.0:
+			toast_panel.visible = false
+
+func _build_toast_banner() -> void:
+	toast_panel = Panel.new()
+	toast_panel.position = Vector2(610, 14)
+	toast_panel.size = Vector2(700, 42)
+	toast_panel.visible = false
+	UiTheme.apply_panel_style(toast_panel, UiTheme.ALERT_RED, Color(0.20, 0.05, 0.05, 0.94))
+	add_child(toast_panel)
+
+	toast_label = _make_compact_label(toast_panel, "", Vector2(12, 11), 13)
+	toast_label.size = Vector2(676, 22)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.modulate = Color(1.0, 0.85, 0.65)
+
+func show_alert(msg: String, duration: float = 4.5) -> void:
+	if not toast_panel or not toast_label:
+		return
+	toast_label.text = msg
+	toast_timer = duration
+	toast_panel.visible = true
+	toast_panel.move_to_front()
+
+func _build_help_panel() -> void:
+	help_panel = Panel.new()
+	help_panel.position = Vector2(620, 160)
+	help_panel.size = Vector2(680, 560)
+	help_panel.visible = false
+	UiTheme.apply_panel_style(help_panel, UiTheme.AMBER, Color(0.08, 0.10, 0.12, 0.97))
+	add_child(help_panel)
+
+	var header = ColorRect.new()
+	header.color = UiTheme.BG_HEADER
+	header.position = Vector2(1, 1)
+	header.size = Vector2(678, 30)
+	help_panel.add_child(header)
+
+	var title = _make_compact_label(help_panel, "INSTRUKCJA PILOTA OUTPOST ZERO [F1]", Vector2(14, 7), 13)
+	title.modulate = UiTheme.AMBER
+
+	var close_btn = _make_compact_button(help_panel, "ZAMKNIJ [X]", Vector2(582, 4), Vector2(90, 24))
+	close_btn.pressed.connect(toggle_help_panel)
+
+	var body = RichTextLabel.new()
+	body.position = Vector2(16, 44)
+	body.size = Vector2(648, 500)
+	body.bbcode_enabled = true
+	body.add_theme_font_size_override("normal_font_size", 13)
+	body.text = (
+		"[b][color=#eab028]1. CEL GRY I PĘTLA[/color][/b]\n"
+		+ "• Wykonuj zlecenia frachtowe między stacjami, handluj surowcami i wydobywaj rudę z asteroid.\n"
+		+ "• Zbliż się do stacji z małą prędkością (< 40) i kliknij [b]ZADOKUJ[/b], a potem [b][B] TERMINAL STACJI[/b].\n"
+		+ "• Zarobione kredyty (CR) przeznaczaj na ulepszenia modułów, większe statki oraz części zamienne.\n\n"
+		+ "[b][color=#eab028]2. STEROWANIE LOTEM[/color][/b]\n"
+		+ "• [b]W / S[/b] — Ciąg główny / wsteczny | [b]A / D[/b] — Obrót RCS | [b]SPACJA[/b] — Hamulec bezwładnościowy.\n"
+		+ "• [b]Scroll[/b] — Zoom kamery (mocne zbliżenie włącza [b]WIDOK WNĘTRZA[/b] z klikalnymi systemami!).\n"
+		+ "• [b]ŚPM / PPM[/b] — Przesuwanie kamery | [b][F][/b] — Powrót blokady kamery na statek.\n"
+		+ "• [b][ , ] / [ . ][/b] — Time Warp (1x do 3000x). Każda awaria lub ruch zrzuca czas do 1x.\n\n"
+		+ "[b][color=#eab028]3. KARTY SYSTEMÓW I NAPRAWY[/color][/b]\n"
+		+ "• [b][L] ŁADOWNIA[/b] — Podgląd ładunku, zmiana rozkładu masy (CoM) i przelewanie zapasowego [b]H2[/b] do baku.\n"
+		+ "• [b][G] GÓRNICTWO[/b] — Włącz laser w pobliżu złoża rudy (MET) lub wraku (ZŁOM).\n"
+		+ "• [b][M] MULTIMETR / WARSZTAT[/b] — Diagnostyka napięć, tworzenie prowizorycznych bezpieczników i łat ze złomu.\n"
+		+ "• [b][K] KOKPIT[/b] / [b][U] AUTOMATYZACJA[/b] — Sterowanie myszką oraz reguły alarmowe (IF/THEN).\n\n"
+		+ "[b][color=#eab028]4. AWARIE I BRAK PALIWA[/color][/b]\n"
+		+ "• Gdy wybuchnie awaria (np. spalony bezpiecznik, wyciek chłodzenia), przybliż kamerę na statek i kliknij migający moduł.\n"
+		+ "• Jeśli skończy się paliwo (0%), użyj zapasu [b]H2[/b] z Ładowni [L] albo kliknij [b][!] SOS[/b] w HUD (holownik: +25% paliwa za 300 CR, możliwy kredyt/dług)."
+	)
+	help_panel.add_child(body)
+
+func toggle_help_panel() -> void:
+	if not help_panel:
+		return
+	help_panel.visible = not help_panel.visible
+	if help_panel.visible:
+		help_panel.move_to_front()
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		toggle_pause_menu()
-		get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if help_panel and help_panel.visible:
+				help_panel.visible = false
+			else:
+				toggle_pause_menu()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_F1:
+			toggle_help_panel()
+			get_viewport().set_input_as_handled()
 
 func toggle_pause_menu() -> void:
 	if not pause_panel:
@@ -258,7 +356,8 @@ func _build_component_panels() -> void:
 		"workshop":     ["res://scenes/panels/panel_workshop.tscn",     Vector2(1540, 16)],
 		"radar":        ["res://scenes/panels/panel_radar.tscn",        Vector2(780, 560)],
 		"automation":   ["res://scenes/panels/panel_automation.tscn",   Vector2(380, 460)],
-		"mining":       ["res://scenes/panels/panel_mining.tscn",       Vector2(1160, 340)]
+		"mining":       ["res://scenes/panels/panel_mining.tscn",       Vector2(1160, 340)],
+		"cargo":        ["res://scenes/panels/panel_cargo.tscn",        Vector2(404, 16)]
 	}
 
 	for id in panel_defs.keys():
@@ -285,9 +384,8 @@ func open_component_panel(id: String) -> void:
 	if target.visible:
 		target.move_to_front()
 
-func set_cargo_text(slot_name: String) -> void:
-	if cargo_btn:
-		cargo_btn.text = "[C] ŁAD: " + slot_name
+func set_cargo_text(_slot_name: String) -> void:
+	pass
 
 func set_trajectory_text(enabled: bool) -> void:
 	if traj_btn:
@@ -318,6 +416,10 @@ func update_hud(ship: Node, cam: Node) -> void:
 	fuel_bar.value = ship.fuel
 	temp_bar.max_value = ship.max_temp
 	temp_bar.value = ship.engine_temp
+	if sos_btn:
+		var empty_fuel: bool = ship.fuel <= 0.01
+		sos_btn.disabled = not empty_fuel
+		sos_btn.modulate = Color(1.0, 0.35, 0.30) if empty_fuel else Color(0.65, 0.70, 0.72)
 
 func _set_indicator(key: String, title: String, value_str: String, color: Color) -> void:
 	var lbl: Label = sys_indicators.get(key)
@@ -354,4 +456,4 @@ func update_telemetry(pump_ok: bool, rcs_ok: bool, sim: Node, engine_temp: float
 	_set_indicator("cooling", "COOLING", str(int(cooling_p)) + "%", c_ok if cooling_p > 70.0 else (c_warn if cooling_p > 40.0 else c_bad))
 	_set_indicator("life", "O2 / LIFE", str(int(oxygen_lvl)) + "%", c_ok if oxygen_lvl > 65.0 else (c_warn if oxygen_lvl > 30.0 else c_bad))
 	var r_range: float = sim.get_radar_range() if (sim and sim.has_method("get_radar_range")) else 0.0
-	_set_indicator("radar", "RADAR", (str(int(r_range)) + "m") if r_range > 0.0 else "OFF", c_ok if r_range > 0.0 else c_bad)
+	_set_indicator("radar", "RADAR", UiTheme.format_distance(r_range) if r_range > 0.0 else "OFF", c_ok if r_range > 0.0 else c_bad)

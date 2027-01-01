@@ -92,7 +92,7 @@ func _refresh_ui() -> void:
 		status_label.modulate = Color(1.0, 0.78, 0.25)
 		repair_btn.disabled = true
 	else:
-		status_label.text = "ZASIĘG: %.0f m (LVL %d)" % [r_range, sim.module_levels.get("radar_array", 1)]
+		status_label.text = "ZASIĘG: %s (LVL %d)" % [UiTheme.format_distance(r_range), sim.module_levels.get("radar_array", 1)]
 		status_label.modulate = Color(0.35, 0.95, 0.45)
 		repair_btn.disabled = true
 
@@ -106,7 +106,8 @@ func _refresh_ui() -> void:
 			for i in range(mini(5, contacts.size())):
 				var c: Dictionary = contacts[i]
 				var tag: String = "RDR" if c["by_radar"] else "VIS"
-				lines.append("[%s] %s — %.0f m" % [tag, c["name"], c["dist"]])
+				var d_txt: String = UiTheme.format_distance(float(c["dist"]))
+				lines.append("[%s] %s — %s" % [tag, c["name"], d_txt])
 			contacts_label.text = "\n".join(lines)
 
 func _on_power_pressed() -> void:

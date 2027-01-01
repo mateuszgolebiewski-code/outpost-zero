@@ -291,8 +291,9 @@ func _refresh_ui() -> void:
 			var can_take: bool = (not has_active) and (not too_heavy) and (dock_node != null and dock_node.docked_index != -1)
 			btn.disabled = not can_take
 			var heavy_tag: String = " [ZA CIĘŻKI!]" if too_heavy else ""
-			btn.text = "%s\nDystans: %.0f m | Masa: %.0ft | Wypłata: +%d CR%s" % [
-				o["name"], o["dist"], o["mass"], o["payout"], heavy_tag
+			var d_txt: String = UiTheme.format_distance(float(o["dist"]))
+			btn.text = "%s\nDystans: %s | Masa: %.0ft | Wypłata: +%d CR%s" % [
+				o["name"], d_txt, o["mass"], o["payout"], heavy_tag
 			]
 
 	elif current_tab == 1:

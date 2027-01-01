@@ -6,7 +6,7 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 
 ---
 
-## Aktualny stan projektu (Fazy 0–12.5 ukończone)
+## Aktualny stan projektu (Fazy 0–12.7 ukończone)
 
 * **System gry (`main_menu.tscn` + `SaveManager`):** Menu Główne (*Nowa Gra*, *Wczytaj Grę*, *Edytor Świata*, *Opcje*, *Wyjście*), zapis i odczyt postępów (`user://savegame.json`), konfiguracja opcji (`user://options.json` — liczba NPC `0–20`, precyzyjny suwak częstotliwości awarii `0.00–1.00`) oraz pełna pauza pod `[ESC]`.
 * **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i systemy statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`, `radar_01`, `mining_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), HP kadłuba, stopniową degradację uszkodzonych modułów, kredyty, zapasy naprawcze, klasy statków, poziomy modułów, ładunek handlowy i reguły automatyzacji `IF/THEN`.
@@ -32,15 +32,15 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `LPM` (na podświetlonym module przy zoomie `>= 1.2x`) — otwarcie karty systemu (w tym `RADAR` i `GÓRNICTWO`)
 * `K` — karta kokpitu (sterowanie lotem myszką)
 * `G` — moduł górniczy i naprawa kadłuba
+* `L` — panel ładowni (towary, ruda, rozkład `CoM`, przelewanie zapasowego `H2` do baku, wyrzucanie ładunku)
 * `M` — multimetr i warsztat awaryjny
 * `U` — terminal automatyzacji (reguły `IF / THEN`)
 * `B` (po zadokowaniu) — Terminal Stacji (zlecenia, giełda, moduły, flota, serwis)
 * `E` — zamknięcie otwartych paneli systemowych
+* `F1` (lub `[?]` w HUD) — instrukcja pilota / pomoc
 * `ESC` — pauza gry / zapis / powrót do Menu Głównego
-* `C` — zmiana slotu ładunku (`BRAK` / `PRZÓD` / `TYŁ LEWO` / `TYŁ PRAWO`) i przeliczenie `CoM`
 * `T` — linia predykcji toru lotu
 * `,` / `.` (lub `[` / `]`) — Time Warp (`1x`–`3000x`)
-* `R` — szybkie tankowanie i reset systemów (pomocnicze)
 * `F2` — edytor mapy (`1` Planeta, `2` Stacja, `3` Asteroida, `LPM` postaw, `PPM` usuń, zapis/odczyt `data/system_map.json`)
 
 ---

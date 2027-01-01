@@ -37,8 +37,11 @@ var _contracts_refresh_timer: float = 180.0
 var ui_layer: CanvasLayer
 var status_panel: Panel
 var status_label: Label
+var dock_btn: Button
 var terminal_btn: Button
 var station_panel: Panel
+
+var _last_zone_idx: int = -1
 
 func _ready() -> void:
 	position = Vector2.ZERO
@@ -110,10 +113,20 @@ func _build_hud() -> void:
 	status_label.text = ""
 	status_panel.add_child(status_label)
 
+	dock_btn = Button.new()
+	dock_btn.text = "ZADOKUJ"
+	dock_btn.position = Vector2(10, 66)
+	dock_btn.size = Vector2(106, 24)
+	dock_btn.add_theme_font_size_override("font_size", 10)
+	dock_btn.visible = false
+	UiTheme.apply_button_style(dock_btn)
+	dock_btn.pressed.connect(_on_dock_btn_pressed)
+	status_panel.add_child(dock_btn)
+
 	terminal_btn = Button.new()
-	terminal_btn.text = "[B] TERMINAL STACJI (ZLECENIA / MODUŁY / SERWIS)"
-	terminal_btn.position = Vector2(10, 66)
-	terminal_btn.size = Vector2(360, 24)
+	terminal_btn.text = "[B] TERMINAL STACJI"
+	terminal_btn.position = Vector2(122, 66)
+	terminal_btn.size = Vector2(248, 24)
 	terminal_btn.add_theme_font_size_override("font_size", 10)
 	terminal_btn.visible = false
 	UiTheme.apply_button_style(terminal_btn)
@@ -209,20 +222,32 @@ func _physics_process(delta: float) -> void:
 	if nearest_dist < 1400.0 and "time_scale_idx" in s and s.time_scale_idx >= 3:
 		s._set_time_warp_idx(0)
 
-	if current_zone != -1 and not map_editor.editor_mode:
-		if speed <= safe_dock_speed:
-			if docked_index != current_zone:
-				_on_dock_established(s, current_zone)
+	_last_zone_idx = current_zone
+	if docked_index != -1:
+		if current_zone != docked_index or map_editor.editor_mode:
+			_undock_ship()
+		else:
 			_service_ship(s, delta)
-		elif speed >= hard_impact_speed and hard_impact_cooldown <= 0.0:
+	elif current_zone != -1 and not map_editor.editor_mode:
+		if speed >= hard_impact_speed and hard_impact_cooldown <= 0.0:
 			_on_hard_impact()
-	else:
-		if docked_index != -1 and station_panel:
-			station_panel.visible = false
-		docked_index = -1
 
 	_update_status(s, current_zone, nearest_idx, nearest_dist, speed)
 	world_renderer.queue_redraw()
+
+func _on_dock_btn_pressed() -> void:
+	var s = _find_ship()
+	if not s:
+		return
+	if docked_index != -1:
+		_undock_ship()
+	elif _last_zone_idx != -1 and s.linear_velocity.length() <= safe_dock_speed:
+		_on_dock_established(s, _last_zone_idx)
+
+func _undock_ship() -> void:
+	docked_index = -1
+	if station_panel:
+		station_panel.visible = false
 
 func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 	docked_index = station_idx
@@ -262,26 +287,13 @@ func _generate_contract_offers(origin_idx: int) -> void:
 		var dist: float = origin_pos.distance_to(map_data.stations[i]["pos"])
 		candidates.append({"idx": i, "name": map_data.stations[i]["name"], "dist": dist})
 
-	candidates.sort_custom(func(a, b): return a["dist"] < b["dist"])
-
-	# Wybierz max 4 zróżnicowane trasy (najbliższa, dwie średnie, najdalsza)
-	var pick_indices: Array[int] = [0]
-	if candidates.size() > 2:
-		pick_indices.append(candidates.size() / 3)
-	if candidates.size() > 3:
-		pick_indices.append((candidates.size() * 2) / 3)
-	if candidates.size() > 1:
-		pick_indices.append(candidates.size() - 1)
-
-	var seen: Dictionary = {}
-	for p_idx in pick_indices:
-		if seen.has(p_idx):
-			continue
-		seen[p_idx] = true
-		var c: Dictionary = candidates[p_idx]
+	candidates.shuffle()
+	var count: int = mini(4, candidates.size())
+	for i in range(count):
+		var c: Dictionary = candidates[i]
 		var dist: float = c["dist"]
-		var mass_t: float = clampf(roundf(4.0 + dist / 3500.0 + randf_range(0.0, 4.0)), 4.0, 32.0)
-		var payout: int = int(roundf(220.0 + dist * 0.025 + mass_t * 20.0))
+		var mass_t: float = clampf(roundf(4.0 + dist / 18000.0 + randf_range(0.0, 12.0)), 4.0, 32.0)
+		var payout: int = int(roundf(220.0 + (dist / 1000.0) * 6.5 + mass_t * 22.0))
 		contract_offers.append({
 			"target_idx": c["idx"],
 			"name": c["name"],
@@ -313,16 +325,25 @@ func _on_hard_impact() -> void:
 		sim.blow_fuse("fuse_01")
 		sim.apply_hull_damage(18.0)
 
+func _fmt_dist(d_m: float) -> String:
+	return UiTheme.format_distance(d_m)
+
 func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest_dist: float, speed: float) -> void:
 	var current_credits: int = sim.credits if sim else credits
 	var spare_fuses: int = sim.spare_fuses if sim else 0
 	var scrap_parts: int = sim.scrap_parts if sim else 0
 
-	var show_terminal_btn: bool = (docked_index != -1 and not map_editor.editor_mode)
+	var is_docked: bool = (docked_index != -1 and not map_editor.editor_mode)
+	var can_dock: bool = (current_zone != -1 and speed <= safe_dock_speed and not map_editor.editor_mode)
+	var show_row: bool = is_docked or can_dock
+
 	if status_panel:
-		status_panel.size.y = 98 if show_terminal_btn else 66
+		status_panel.size.y = 98 if show_row else 66
+	if dock_btn:
+		dock_btn.visible = show_row
+		dock_btn.text = "ODDOKUJ" if is_docked else "ZADOKUJ"
 	if terminal_btn:
-		terminal_btn.visible = show_terminal_btn
+		terminal_btn.visible = is_docked
 
 	var contract_line = ""
 	if active_target_index == -1 or active_target_index >= map_data.stations.size():
@@ -330,17 +351,19 @@ func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest
 	else:
 		var tgt_pos: Vector2 = map_data.stations[active_target_index]["pos"]
 		var tgt_dist = s.global_position.distance_to(tgt_pos)
-		contract_line = "CEL: %s | DYST: %.0f m (+%d CR)" % [map_data.stations[active_target_index]["name"], tgt_dist, active_contract_payout]
+		contract_line = "CEL: %s | DYST: %s (+%d CR)" % [map_data.stations[active_target_index]["name"], _fmt_dist(tgt_dist), active_contract_payout]
 
 	var dock_line = ""
 	if map_editor.editor_mode:
 		dock_line = "TRYB EDYTORA AKTYWNY [F2 aby wrócić do gry]"
-	elif docked_index != -1 and docked_index < map_data.stations.size():
+	elif is_docked and docked_index < map_data.stations.size():
 		dock_line = "DOCK: %s (TANKOWANIE + [B] TERMINAL)" % map_data.stations[docked_index]["name"]
+	elif current_zone != -1 and speed <= safe_dock_speed:
+		dock_line = "DOCK: W strefie %s — kliknij ZADOKUJ" % map_data.stations[current_zone]["name"]
 	elif current_zone != -1 and speed > safe_dock_speed:
 		dock_line = "DOCK: ZA SZYBKO! ZWOLNIJ PONIŻEJ %.0f (TERAZ: %.0f)" % [safe_dock_speed, speed]
 	else:
-		dock_line = "DOCK: Najbliższa %s (DYST: %.0f m)" % [map_data.stations[nearest_idx]["name"], nearest_dist]
+		dock_line = "DOCK: Najbliższa %s (DYST: %s)" % [map_data.stations[nearest_idx]["name"], _fmt_dist(nearest_dist)]
 
 	status_label.text = (
 		"KONTRAKTY: %d | CR: %d | BEZP: %d | ZŁOM: %d | [F2] Edytor\n" % [deliveries, current_credits, spare_fuses, scrap_parts]

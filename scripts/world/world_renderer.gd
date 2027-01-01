@@ -2,6 +2,8 @@ extends Node2D
 
 # WorldRenderer: Rysowanie układu planetarnego (sprite'y gwiazdy, planet, asteroid, stacji i NPC).
 
+const UiTheme = preload("res://scripts/ui/ui_theme.gd")
+
 var map_data
 var dock_node: Node
 var npc_traffic: Node
@@ -162,4 +164,5 @@ func _draw() -> void:
 						np_pos + np_dir.rotated(-2.4) * sz
 					])
 					draw_colored_polygon(pts, npc_col)
-				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s (%.0fm)" % [c["name"], c["dist"]], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)
+				var dist_str: String = UiTheme.format_distance(float(c["dist"]))
+				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s (%s)" % [c["name"], dist_str], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)

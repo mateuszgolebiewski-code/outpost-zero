@@ -92,6 +92,20 @@
 - [x] Odświeżanie listy zleceń na stacji (przycisk + timer co kilka minut).
 - [x] Widok radarowy przy oddalonej kamerze (`zoom < 0.08`: statek gracza i NPC jako trójkąty; detale przy przybliżeniu).
 
+## Faza 12.6: Poprawki sterowania, dokowania i panel Ładowni (DONE)
+- [x] Blokada klikania przycisków przez `Spację` (`focus_mode = FOCUS_NONE` na przyciskach HUD i paneli).
+- [x] Ręczne dokowanie i oddokowanie przyciskiem `ZADOKUJ` / `ODDOKUJ` w HUD stacji (koniec automatycznego przyklejania).
+- [x] Pełne przetasowanie ofert przy odświeżaniu zleceń na stacji.
+- [x] Jednostki odległości w `km` (stacje, kontrakty, radar, NPC).
+- [x] Usunięcie testowego przycisku `[C] ŁADUNEK` oraz rysowania kontenerów na sprite'ach kadłuba.
+- [x] Nowy panel `ŁADOWNIA` (`panel_cargo.tscn/.gd`, `[L]`) pokazujący wydobytą rudę, towary, złom i pozwalający rozkładać ładunek między sekcjami (`CoM`) lub go wyrzucać.
+
+## Faza 12.7: Skala realistyczna, alerty awarii, Pomoc [?] i ekonomia paliwa (DONE)
+- [x] Realistyczna skala wyświetlana (np. `1 jednostka świata = 100 km` -> `64 000` = `6.4 mln km`) bez naruszania precyzji `float32` fizyki i kamery.
+- [x] Znikający po kilku sekundach baner ostrzegawczy (Toast) na górze ekranu przy wystąpieniu dowolnej awarii i zrzucie Time Warp.
+- [x] Okno `POMOC` (`[?]` w HUD / `[F1]`): zwięzły opis pętli gry, sterowania i obsługi systemów.
+- [x] Wolniejsze zużycie paliwa (`fuel_burn_rate`, `rcs_fuel_rate`), usunięcie testowego przycisku `[R] TANKUJ`, przelewanie zapasowego towaru `H2` z ładowni do zbiornika oraz wezwanie holownika/tankowca `[SOS]` przy `0%` paliwa (za kredyty lub na dług).
+
 ## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji, Reputacja i Samoobrona (ACTIVE)
 - [ ] Specjalizacje stacji w `MarketSystem` (Przemysłowa, Górnicza, Badawcza, Hub) wpływające na ceny i dostępność usług.
 - [ ] System reputacji gracza wpływający na ceny handlu i jakość/wypłaty misji.
@@ -133,3 +147,6 @@
 - `[GRAFIKI]` Podpięto 19 nowych sprite'ów z `assets/sprites/` (`ships/`, `world/`, `ui/menu_bg.png`) w `ship_renderer.gd`, `world_renderer.gd` oraz `main_menu.gd`; zaktualizowano `docs/ASSETS_SPEC.md`.
 - `[ROADMAPA]` Dodano Fazę 12.5 (poprawki z testów), Fazę 14 (wieloetapowe naprawy) oraz rozszerzono Fazę 13 o reputację i warunki przegranej na podstawie `docs/IDEAS.md`.
 - `[FAZA 12.5]` Wdrożono pauzę przy `[ESC]` (`ship_hud.gd`), optymalizację trajektorii i widok radarowy przy `zoom < 0.08` (`ship_renderer.gd`, `world_renderer.gd`), unieruchomienie zadokowanego statku (`ship_view.gd`), blokadę lasera przy pełnej ładowni (`ship_view.gd`), suwak częstotliwości awarii `0.00–1.00` (`save_system.gd`, `main_menu.gd`) oraz odświeżanie zleceń na stacji (`station_dock.gd`, `panel_station.gd`).
+- `[FAZA 12.6]` Zablokowano focus Spacji na przyciskach (`ui_theme.gd`, `panel_base.gd`), dodano ręczne `ZADOKUJ`/`ODDOKUJ` w `station_dock.gd`, prawdziwe przetasowanie ofert zleceń, jednostki w `km`, usunięto testowe `[C]` i kontenery z kadłuba (`ship_renderer.gd`) oraz dodano dedykowany panel `panel_cargo.tscn/.gd` (`[L]`). Zaktualizowano `ARCHITECTURE.md` i `README.md`.
+- `[ROADMAPA]` Dodano Fazę 12.7 (realistyczna skala wyświetlana, alerty awarii, okno Pomocy `[?]`, ekonomia paliwa + ratunek `H2`/`[SOS]` i usunięcie testowego tankowania `[R]`) na podstawie `docs/IDEAS.md`.
+- `[FAZA 12.7]` Wdrożono realistyczną skalę wyświetlaną (`1 jedn. = 100 km` w `UiTheme.format_distance`), baner ostrzegawczy Toast (`ship_hud.gd` + `ship_view.gd`), okno pomocy `[?]`/`[F1]`, wolniejsze zużycie paliwa, usunięto `[R] TANKUJ`, dodano przelewanie `H2` w `panel_cargo.gd` oraz wezwanie holownika `[!] SOS` (`+25%` paliwa za `300 CR` / dług). Dodano `export_presets.cfg` pod eksport Windows Desktop `.exe`.

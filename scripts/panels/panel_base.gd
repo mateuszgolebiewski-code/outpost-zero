@@ -24,6 +24,7 @@ func _ready() -> void:
 	add_child(click_player)
 
 	_build_ui()
+	_clear_focus_recursive(self)
 
 	ui_timer = Timer.new()
 	ui_timer.wait_time = 0.1
@@ -87,6 +88,13 @@ func _gui_input(event: InputEvent) -> void:
 		next_pos.y = clampf(next_pos.y, 0.0, maxf(0.0, vp_size.y - size.y))
 		position = next_pos
 		accept_event()
+
+func _clear_focus_recursive(node: Node) -> void:
+	if node is Control:
+		if node is Button or node is HSlider:
+			node.focus_mode = Control.FOCUS_NONE
+	for child in node.get_children():
+		_clear_focus_recursive(child)
 
 func _build_ui() -> void:
 	pass
