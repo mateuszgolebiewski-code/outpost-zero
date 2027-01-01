@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OUTPOST ZERO: HAULER &amp; RIG — Strona gry (Steam Style)</title>
+  <style>
+    :root {
+      --bg-page: #1b2838;
+      --bg-dark: #101822;
+      --bg-card: #16202d;
+      --bg-panel: #0f161f;
+      --text-main: #c7d5e0;
+      --text-bright: #ffffff;
+      --text-muted: #8f98a0;
+      --steam-blue: #66c0f4;
+      --steam-green: #5c7e10;
+      --steam-green-hover: #75a015;
+      --amber: #e0a820;
+      --border: #2a3f5a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at top, #23364d 0%, var(--bg-page) 55%, #121a24 100%);
+      color: var(--text-main);
+      line-height: 1.55;
+      padding-bottom: 64px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    /* Top bar */
+    .topbar {
+      background: #171a21;
+      border-bottom: 1px solid #263241;
+      padding: 12px 0;
+      margin-bottom: 22px;
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--text-bright);
+      text-transform: uppercase;
+    }
+    .badge-proto {
+      background: rgba(224, 168, 32, 0.16);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      padding: 3px 10px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+    }
+
+    /* Header */
+    .breadcrumbs {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .game-title {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-bright);
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    /* Hero section */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+      background: rgba(16, 24, 34, 0.85);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 3px;
+      margin-bottom: 20px;
+    }
+
+    .main-shot-wrap {
+      position: relative;
+      background: #080c12;
+      border: 1px solid #202d3d;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: 2px;
+    }
+    .main-shot-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .shot-caption {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      background: linear-gradient(transparent, rgba(8, 12, 18, 0.92));
+      padding: 18px 12px 8px;
+      font-size: 12px;
+      color: #dce7f0;
+    }
+
+    .thumbs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .thumb {
+      border: 2px solid transparent;
+      cursor: pointer;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #0b1017;
+      opacity: 0.65;
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+    .thumb:hover { opacity: 0.95; }
+    .thumb.active {
+      opacity: 1;
+      border-color: var(--steam-blue);
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Right summary */
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cover-mini {
+      width: 100%;
+      aspect-ratio: 16 / 7;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+    }
+    .short-desc {
+      font-size: 13px;
+      color: #d6e1ea;
+    }
+    .meta-table {
+      font-size: 12px;
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      row-gap: 5px;
+      color: var(--text-muted);
+    }
+    .meta-val { color: var(--steam-blue); }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .tag {
+      background: rgba(102, 192, 244, 0.14);
+      color: var(--steam-blue);
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 2px;
+    }
+
+    .wishlist-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn-wishlist {
+      background: var(--steam-green);
+      color: #d2efa9;
+      border: none;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-wishlist:hover { background: var(--steam-green-hover); color: #fff; }
+    .btn-wishlist.added { background: #2c4a6b; color: var(--steam-blue); }
+
+    /* Body layout */
+    .body-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 20px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-bright);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+
+    .content-box {
+      background: rgba(16, 24, 34, 0.72);
+      border: 1px solid var(--border);
+      padding: 18px;
+      border-radius: 3px;
+      margin-bottom: 18px;
+    }
+
+    .pillars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .pillar {
+      background: var(--bg-panel);
+      border-left: 3px solid var(--amber);
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .pillar strong {
+      display: block;
+      color: var(--amber);
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    .feature-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+    .feature-list li {
+      padding-left: 16px;
+      position: relative;
+    }
+    .feature-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--steam-blue);
+    }
+    .feature-list strong { color: var(--text-bright); }
+
+    .sys-req {
+      font-size: 12.5px;
+      display: grid;
+      gap: 6px;
+    }
+    .sys-req span { color: var(--text-muted); }
+
+    .roadmap-mini {
+      list-style: none;
+      font-size: 12.5px;
+      display: grid;
+      gap: 8px;
+    }
+    .roadmap-mini li {
+      background: var(--bg-panel);
+      padding: 8px 10px;
+      border-radius: 2px;
+      border-left: 2px solid var(--steam-blue);
+    }
+
+    @media (max-width: 820px) {
+      .hero-grid, .body-grid, .pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">OUTPOST ZERO // STORE PREVIEW</div>
+      <div class="badge-proto">WCZESNY PROTOTYP — GODOT 4.8</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="breadcrumbs">Wszystkie gry &gt; Symulatory &gt; Hard Sci-Fi &gt; Outpost Zero: Hauler &amp; Rig</div>
+    <h1 class="game-title">OUTPOST ZERO: HAULER &amp; RIG</h1>
+
+    <section class="hero-grid">
+      <div>
+        <div class="main-shot-wrap">
+          <img id="mainShot" src="screenshots/screen_01_orbit.png" alt="Outpost Zero screenshot" onerror="this.style.opacity='0.15';" />
+          <div id="shotCaption" class="shot-caption">Widok układu planetarnego — skala Układu Słonecznego, strefy SOI, radar i ruch NPC.</div>
+        </div>
+        <div class="thumbs" id="thumbs">
+          <div class="thumb active" data-src="screenshots/screen_01_orbit.png" data-cap="Widok układu planetarnego — skala Układu Słonecznego, strefy SOI, radar i ruch NPC.">
+            <img src="screenshots/screen_01_orbit.png" alt="Screen 1" />
+          </div>
+          <div class="thumb" data-src="screenshots/screen_02_interior.png" data-cap="Tryb wnętrza statku (zoom >= 1.2x) — klikalne hotspoty podsystemów i wskaźnik CoM.">
+            <img src="screenshots/screen_02_interior.png" alt="Screen 2" />
+          </div>
+          <div class="thumb" data-src="screenshots/screen_03_panels.png" data-cap="Wielookienkowy Tactile UI — rozdzielnia, chłodzenie, reaktor i multimetr z warsztatem.">
+            <img src="screenshots/screen_03_panels.png" alt="Screen 3" />
+          </div>
+          <div class="thumb" data-src="screenshots/screen_04_cockpit.png" data-cap="Lot z kokpitem sterowanym myszką — przepustnica ciągu, RCS, wektor grawitacji i tor lotu.">
+            <img src="screenshots/screen_04_cockpit.png" alt="Screen 4" />
+          </div>
+          <div class="thumb" data-src="screenshots/screen_05_station.png" data-cap="Terminal Stacji — tablica zleceń, giełda surowców z wykresem cen oraz ulepszenia floty.">
+            <img src="screenshots/screen_05_station.png" alt="Screen 5" />
+          </div>
+          <div class="thumb" data-src="screenshots/screen_06_menu.png" data-cap="Menu Główne gry i okno Opcji w estetyce Cassette Futurism.">
+            <img src="screenshots/screen_06_menu.png" alt="Screen 6" />
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div>
+          <img class="cover-mini" src="screenshots/screen_01_orbit.png" alt="Okładka gry" />
+          <p class="short-desc" style="margin-top:10px;">
+            Wciel się w niezależnego inżyniera-przewoźnika. Zarządzaj bezwładnością statku, diagnozuj zdezelowane instalacje na fizycznych panelach, handluj surowcami i rozbudowuj swoją flotę.
+          </p>
+        </div>
+
+        <div class="meta-table">
+          <div>STATUS:</div><div class="meta-val">Wczesny Prototyp (Faza 11)</div>
+          <div>SILNIK:</div><div class="meta-val">Godot 4.8 (2D / GDScript)</div>
+          <div>TRYB:</div><div class="meta-val">Single-player</div>
+          <div>TWÓRCA:</div><div class="meta-val">Mateusz (Solo Dev)</div>
+        </div>
+
+        <div class="tags">
+          <span class="tag">Symulator</span>
+          <span class="tag">Hard Sci-Fi</span>
+          <span class="tag">Cassette Futurism</span>
+          <span class="tag">Fizyka 2D</span>
+          <span class="tag">Logistyka</span>
+        </div>
+
+        <div class="wishlist-box">
+          <span style="font-size:12px; color:#8f98a0;">Projekt w aktywnym rozwoju</span>
+          <button id="wishBtn" class="btn-wishlist">+ Lista życzeń</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="body-grid">
+      <div>
+        <div class="content-box">
+          <h2 class="section-title">O tej grze</h2>
+          <p style="font-size:13.5px;">
+            <strong>Outpost Zero: Hauler &amp; Rig</strong> to inżynieryjny symulator przewoźnika kosmicznego, w którym nie naprawiasz statku jednym kliknięciem. Gdy w połowie trasy na Marsa padnie chłodzenie albo przepali się bezpiecznik pompy paliwa, musisz wyhamować, otworzyć panel rozdzielni, chwycić za multimetr i przywrócić zasilanie zanim przegrzejesz reaktor.
+          </p>
+
+          <div class="pillars">
+            <div class="pillar">
+              <strong>Fizyczność zamiast magii</strong>
+              Hebelki, bezpieczniki topikowe, zworki mostkujące, zawory i sondy multimetru w oknach Tactile UI.
+            </div>
+            <div class="pillar">
+              <strong>Ciężar logistyki i fizyki</strong>
+              Niesymetryczny ładunek przesuwa środek ciężkości (CoM) i generuje moment obrotowy podczas ciągu.
+            </div>
+            <div class="pillar">
+              <strong>Skala Układu Słonecznego</strong>
+              Grawitacja gwiazdy i planet (SOI), wektory ciążenia oraz bezpieczny Time Warp aż do 3000x.
+            </div>
+            <div class="pillar">
+              <strong>Spokojna rutyna i adrenalina</strong>
+              80% czasu to nawigacja na przyrządach i handel, 20% to walka z nagłymi awariami w próżni.
+            </div>
+          </div>
+        </div>
+
+        <div class="content-box">
+          <h2 class="section-title">Główne funkcjonalności (obecne w prototypie)</h2>
+          <ul class="feature-list">
+            <li><strong>Symulacja 6 systemów statku:</strong> Reaktor, Rozdzielnia Elektryczna, Chłodzenie, Napęd Główny, RCS, Podtrzymywanie Życia O2 oraz Radar Taktyczny połączone wspólnym grafem zasilania.</li>
+            <li><strong>Wielookienkowy interfejs Tactile UI:</strong> Wszystkie panele otwierasz niezależnie, układasz myszką na ekranie 1920×1080 i zamykasz jak prawdziwe przyrządy w kokpicie.</li>
+            <li><strong>Diagnostyka i rzemiosło awaryjne:</strong> Multimetr (pomiar VDC i ciągłości Ω), tymczasowe zworki mostkujące (ryzyko przegrzania) oraz crafting prowizorycznych części ze złomu.</li>
+            <li><strong>Kokpit sterowany myszką i klawiaturą:</strong> Możesz latać klasycznie na <code>WASD</code> lub w pełni myszką z panelu przepustnicy i przycisków RCS.</li>
+            <li><strong>Progresja floty i modułów:</strong> Zaczynasz małym holownikiem <code>SKIFF-1</code>, ulepszasz 5 modułów i zarabiasz na większe jednostki (<code>HAULER-MK2</code>, <code>BEHEMOTH-IX</code>).</li>
+            <li><strong>Żywy sektor i giełda:</strong> Ruch statków NPC wykrywanych w zasięgu radaru, giełda 4 surowców z wykresami cen, terminal automatyzacji <code>IF / THEN</code> oraz wbudowany edytor mapy (<code>F2</code>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <aside>
+        <div class="content-box">
+          <h2 class="section-title">Cechy produktu</h2>
+          <div class="sys-req">
+            <div><span>Tryb gry:</span> Jednoosobowy (Single-player)</div>
+            <div><span>Zapis postępów:</span> Lokalny (Menu Główne + pauza ESC)</div>
+            <div><span>Konfiguracja:</span> Suwak liczby NPC i trybu awarii w Opcjach</div>
+            <div><span>Sterowanie:</span> Mysz + Klawiatura</div>
+          </div>
+        </div>
+
+        <div class="content-box">
+          <h2 class="section-title">Wymagania systemowe (PC)</h2>
+          <div class="sys-req">
+            <div><span>System:</span> Windows 10/11 lub Linux 64-bit</div>
+            <div><span>Procesor:</span> Dwurdzeniowy 2.0 GHz+</div>
+            <div><span>Pamięć:</span> 2 GB RAM</div>
+            <div><span>Grafika:</span> Zgodna z Vulkan / OpenGL 3.3 (1920×1080)</div>
+          </div>
+        </div>
+
+        <div class="content-box">
+          <h2 class="section-title">Kolejne etapy rozwoju</h2>
+          <ul class="roadmap-mini">
+            <li><strong>Faza 12:</strong> HP kadłuba, stopniowa degradacja modułów i górnictwo na polach asteroid.</li>
+            <li><strong>Faza 13:</strong> Specjalizacje stacji, kontrakty ratownicze i działka kinetyczne dalekiego zasięgu.</li>
+            <li><strong>Faza 14:</strong> Docelowe sprite'y <em>Cassette Futurism</em> i pełna ścieżka audio.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const mainShot = document.getElementById("mainShot");
+    const shotCaption = document.getElementById("shotCaption");
+    const thumbs = document.querySelectorAll(".thumb");
+
+    thumbs.forEach((t) => {
+      t.addEventListener("click", () => {
+        thumbs.forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        mainShot.style.opacity = "1";
+        mainShot.src = t.dataset.src;
+        shotCaption.textContent = t.dataset.cap;
+      });
+    });
+
+    const wishBtn = document.getElementById("wishBtn");
+    wishBtn.addEventListener("click", () => {
+      const added = wishBtn.classList.toggle("added");
+      wishBtn.textContent = added ? "✓ Na liście życzeń" : "+ Lista życzeń";
+    });
+  </script>
+</body>
+</html>

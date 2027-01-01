@@ -46,6 +46,7 @@ func _ready() -> void:
 
 	map_data = MapDataScript.new()
 	map_data.load_from_json()
+	map_data.generate_mining_fields()
 
 	var save_mgr = get_node_or_null("/root/SaveManager")
 	var npc_target: int = save_mgr.npc_count if save_mgr else 8
@@ -95,7 +96,7 @@ func _build_hud() -> void:
 	add_child(ui_layer)
 
 	status_panel = Panel.new()
-	status_panel.position = Vector2(12, 232)
+	status_panel.position = Vector2(12, 254)
 	status_panel.size = Vector2(380, 72)
 	UiTheme.apply_panel_style(status_panel)
 	ui_layer.add_child(status_panel)
@@ -299,6 +300,7 @@ func _on_hard_impact() -> void:
 	hard_impact_cooldown = 2.0
 	if sim:
 		sim.blow_fuse("fuse_01")
+		sim.apply_hull_damage(18.0)
 
 func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest_dist: float, speed: float) -> void:
 	var current_credits: int = sim.credits if sim else credits

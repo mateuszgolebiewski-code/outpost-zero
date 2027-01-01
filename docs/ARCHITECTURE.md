@@ -22,6 +22,7 @@
 * `docs/IDEAS.md` — skrzynka na luźne pomysły między sesjami (`Nowe` / `Zaakceptowane` / `Odrzucone`).
 * `docs/ARCHITECTURE.md` — ten plik (mapa plików i odpowiedzialności).
 * `docs/ASSETS_SPEC.md` — specyfikacja wszystkich wymaganych grafik 2D i plików audio (aktualizowana na bieżąco przy nowych modułach/obiektach).
+* `web/index.html` — statyczna strona prezentacyjna gry w stylu karty Steam (galeria z `web/screenshots/`, opis filarów i funkcjonalności).
 
 ---
 
@@ -45,6 +46,7 @@
 * `scenes/panels/panel_station.tscn` — scena terminala stacji (`panel_station.gd`).
 * `scenes/panels/panel_radar.tscn` — scena karty radaru taktycznego (`panel_radar.gd`).
 * `scenes/panels/panel_automation.tscn` — scena terminala automatyzacji i reguł alarmowych (`panel_automation.gd`).
+* `scenes/panels/panel_mining.tscn` — scena modułu górniczego i naprawy kadłuba (`panel_mining.gd`).
 
 ---
 
@@ -73,6 +75,7 @@
 * `scripts/panels/panel_station.gd` — UI terminala stacji (`[B]`): tablica zleceń (wybór kontraktu i slotu załadunku), ulepszenia 5 modułów, zakup nowych klas statków i serwis.
 * `scripts/panels/panel_radar.gd` — UI radaru taktycznego (zasilanie, suwak wzmocnienia, zasięg, naprawa anteny i lista kontaktów NPC).
 * `scripts/panels/panel_automation.gd` — UI terminala automatyzacji (`[U]`): budowanie i zarządzanie regułami `IF [czujnik] [>/<] [próg] THEN [akcja]`.
+* `scripts/panels/panel_mining.gd` — UI lasera górniczego (`[G]`) i łatania kadłuba ze złomu.
 
 ### `/scripts/ship` (Statek 2D)
 * `scripts/ship/ship_view.gd` — rdzeń fizyki `RigidBody2D`, obsługa ciągu/RCS/hamowania, paliwo, temperatura, ładunek (`CoM`), stany podsystemów, losowe awarie, Time Warp oraz koordynacja modułów potomnych.

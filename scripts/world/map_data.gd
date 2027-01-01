@@ -21,6 +21,60 @@ var stations: Array[Dictionary] = [
 ]
 
 var asteroids: Array[Dictionary] = []
+var mining_nodes: Array[Dictionary] = []
+
+func generate_mining_fields(seed_val: int = 42107) -> void:
+	mining_nodes.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+
+	# 1. Lokalne pola szczątków i rudy blisko Ziemi/Marsa (łatwy dostęp dla SKIFF-1)
+	var starter_centers: Array[Vector2] = [
+		Vector2(65800.0, 2200.0),
+		Vector2(56500.0, -4500.0),
+		Vector2(21000.0, 84000.0)
+	]
+	for center in starter_centers:
+		for _i in range(6):
+			var offset := Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)) * rng.randf_range(250.0, 1600.0)
+			var kind: String = "scrap" if rng.randf() < 0.55 else "ore"
+			var amt: int = rng.randi_range(3, 6)
+			mining_nodes.append({
+				"pos": center + offset,
+				"radius": rng.randf_range(95.0, 190.0),
+				"kind": kind,
+				"amount": amt,
+				"max_amount": amt
+			})
+
+	# 2. Proceduralny pas asteroid i wraków między Marsem a Jowiszem
+	for _j in range(42):
+		var ang: float = rng.randf_range(0.0, TAU)
+		var orb: float = rng.randf_range(104000.0, 132000.0)
+		var kind: String = "ore" if rng.randf() < 0.65 else "scrap"
+		var amt: int = rng.randi_range(4, 9)
+		mining_nodes.append({
+			"pos": Vector2.RIGHT.rotated(ang) * orb,
+			"radius": rng.randf_range(140.0, 290.0),
+			"kind": kind,
+			"amount": amt,
+			"max_amount": amt
+		})
+
+func find_nearest_mining_node(pos: Vector2, max_dist: float) -> Dictionary:
+	var best_idx: int = -1
+	var best_dist: float = max_dist
+	for i in range(mining_nodes.size()):
+		var m: Dictionary = mining_nodes[i]
+		if int(m["amount"]) <= 0:
+			continue
+		var d: float = pos.distance_to(m["pos"])
+		if d < best_dist:
+			best_dist = d
+			best_idx = i
+	if best_idx == -1:
+		return {}
+	return {"index": best_idx, "dist": best_dist, "node": mining_nodes[best_idx]}
 
 func get_body_pos(b: Dictionary) -> Vector2:
 	return Vector2.RIGHT.rotated(b["angle"]) * b["orbit"]

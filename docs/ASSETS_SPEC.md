@@ -35,6 +35,8 @@
 | `cargo_container_std.png` | `42×28` | Standardowy kontener ISO: pomarańczowo-rdzawy, uchwyty dźwigowe, oznaczenia masy | `[ ]` (placeholder `_draw`) |
 | `thruster_flame_main.png` | `64×40` | Płomień głównego silnika (biało-błękitny rdzeń, możliwość modulacji koloru przy przegrzaniu) | `[ ]` (placeholder `_draw`) |
 | `rcs_puff.png` | `24×24` | Krótki obłok gazu manewrowego RCS (półprzezroczysty biało-błękitny) | `[ ]` (placeholder `_draw`) |
+| `module_mining_laser.png` | `32×32` | Głowica lasera górniczego montowana na burcie statku | `[ ]` (placeholder `_draw`) |
+| `mining_beam.png` | `64×16` | Wiązka lasera wydobywczego (bursztynowo-pomarańczowy rdzeń) | `[ ]` (placeholder `_draw`) |
 
 ---
 
@@ -47,6 +49,8 @@
 | `planet_gas.png` | `512×512` | Gazowy olbrzym (pasy chmur, delikatny pierścień atmosfery) | `[ ]` (placeholder `_draw`) |
 | `station_outpost.png` | `128×128` | Stacja orbitalna: centralny moduł + 4 ramiona dokujące + lądowisko z krzyżem naprowadzającym | `[ ]` (placeholder `_draw`) |
 | `asteroid_01.png` .. `03.png` | `128×128` | 3 warianty nieregularnych skalistych asteroid w rzucie z góry | `[ ]` (placeholder `_draw`) |
+| `ore_asteroid.png` | `128×128` | Asteroida z wyraźnymi bursztynowymi żyłami rudy metali | `[ ]` (placeholder `_draw`) |
+| `scrap_debris_01.png` | `96×64` | Kanciaste szczątki wraku / blachy do cięcia na złom | `[ ]` (placeholder `_draw`) |
 | `npc_ship_courier.png` | `48×32` | Sylwetka statku NPC (prosty, czytelny kształt kierunkowy pod znacznik na mapie) | `[ ]` (placeholder `_draw`) |
 
 ---
@@ -88,6 +92,7 @@
 | `sfx_alarm_beep.wav` | WAV | Krótki przemysłowy sygnał ostrzegawczy CRT | `[~]` (proceduralny `AudioStreamWAV`) |
 | `sfx_dock_clamp.wav` | WAV | Ciężki metaliczny zatrzask zamków dokujących | `[ ]` |
 | `sfx_craft_repair.wav` | WAV | Dźwięk klucza/lutownicy przy naprawie lub craftingu | `[ ]` |
+| `sfx_mining_drill.ogg` | OGG | Pulsacyjny dźwięk lasera górniczego tnącego skałę/złom (pętla) | `[ ]` |
 
 ### Pętle (`assets/audio/loops/`)
 | Plik | Format | Opis dźwięku | Status |
@@ -98,6 +103,5 @@
 
 ---
 
-## 8. Planowane assety dla kolejnych faz (Fazy 11–13)
-* **Faza 12 (Górnictwo):** `module_mining_laser.png` (`32×32`), `mining_beam.png` (`64×16`), `scrap_debris_01.png` (`64×64`), `ore_chunk.png` (`24×24`), `sfx_mining_drill.ogg`.
+## 8. Planowane assety dla kolejnych faz (Faza 13)
 * **Faza 13 (Samoobrona kinetyczna):** `turret_kinetic.png` (`32×32`), `projectile_slug.png` (`16×6`), `sfx_railgun_shot.wav`.

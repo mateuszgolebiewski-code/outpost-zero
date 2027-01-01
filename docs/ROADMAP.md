@@ -78,12 +78,12 @@
 - [x] Zwiększenie skali układu planetarnego oraz przebudowa Time Warp do `3000x` (bezpieczny krok symulacji bez psucia fizyki i timerów UI).
 - [x] Parametry fizyczne obiektów (masa gwiazdy, planet, baz i statków) oraz przyciąganie grawitacyjne (SOI) z wektorem grawitacji na HUD.
 
-## Faza 12: HP Kadłuba, Degradacja Modułów i Górnictwo (ACTIVE)
-- [ ] System HP kadłuba oraz stopniowa degradacja modułów przy uszkodzeniach i kolizjach (wpływ na sprawność i zależności w `ShipSimulation`).
-- [ ] Proceduralne pola asteroid i szczątków na mapie.
-- [ ] Moduł wydobywczy (wiertło/laser górniczy: pobór mocy, grzanie, awarie) umożliwiający samodzielne wydobycie złomu i rudy.
+## Faza 12: HP Kadłuba, Degradacja Modułów i Górnictwo (DONE)
+- [x] System HP kadłuba oraz stopniowa degradacja modułów przy uszkodzeniach i kolizjach (wpływ na sprawność i zależności w `ShipSimulation`).
+- [x] Proceduralne pola asteroid i szczątków na mapie.
+- [x] Moduł wydobywczy (wiertło/laser górniczy: pobór mocy, grzanie, awarie) umożliwiający samodzielne wydobycie złomu i rudy.
 
-## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji i Samoobrona
+## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji i Samoobrona (ACTIVE)
 - [ ] Specjalizacje stacji w `MarketSystem` (Przemysłowa, Górnicza, Badawcza, Hub) wpływające na ceny i dostępność usług.
 - [ ] Nowe typy kontraktów poza przewozem (ratownictwo wraków, serwis bojowy, delikatny ładunek wrażliwy na przeciążenia).
 - [ ] Prosty system walki / samoobrony oparty o działka kinetyczne na długi dystans z pełną fizyką newtonowską (dziedziczenie prędkości pocisku, odrzut, pobór mocy).
@@ -115,3 +115,4 @@
 - `[FAZA 10 - HUD]` Dodano `scripts/ui/ui_theme.gd` i odświeżono HUD, dolny pasek telemetrii (z diodami LED), `station_dock.gd` oraz `panel_base.gd` w stylu *Cassette Futurism*. Zaktualizowano `ARCHITECTURE.md`.
 - `[FAZA 10 - OPCJE]` Dodano okno **OPCJE** w `main_menu.gd` (suwak liczby NPC `0–20`, przełącznik losowych awarii, usuwanie zapisu), zapis/odczyt opcji w `save_system.gd` (`user://options.json`) oraz obsługę w `npc_traffic.gd` i `ship_view.gd`.
 - `[FAZA 11]` Przeskalowano `data/system_map.json` (5×), dodano masy obiektów i grawitację SOI (`map_data.gd`, `world_renderer.gd`, wektor i odczyt `G` na HUD), przeskalowano zasięg kamery i radaru oraz przebudowano Time Warp do `3000x` na bezpiecznych sub-krokach symulacji w `ship_view.gd` (z zachowaniem `Engine.time_scale = 1.0`).
+- `[FAZA 12]` Dodano HP kadłuba (`hull_hp`, pasek na HUD, łatanie ze złomu, pełna naprawa na stacji) oraz stopniową degradację modułów przy `health < 50%` w `ship_simulation.gd`, proceduralne pola asteroid/szczątków (`map_data.gd`, `world_renderer.gd`) oraz moduł wydobywczy `mining_01` + `panel_mining.tscn/.gd` (`[G]`). Zaktualizowano `ASSETS_SPEC.md`, `ARCHITECTURE.md` i `README.md`.

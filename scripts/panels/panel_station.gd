@@ -57,17 +57,19 @@ var buy_ship_btn: Button
 var service_info_label: Label
 var buy_fuse_btn: Button
 var buy_scrap_btn: Button
+var repair_hull_btn: Button
 
 var _mod_defs: Array[Array] = [
 	["fuel_tank",    "ZBIORNIK PALIWA (+30 paliwa)"],
 	["reactor_core", "RDZEŃ REAKTORA (+15% ciągu)"],
 	["cooling_unit", "CHŁODNICA (+25% chłodzenia)"],
 	["cargo_bay",    "ŁADOWNIA (+6t ładowności)"],
-	["radar_array",  "ANTENA RADARU (zwiększa zasięg)"]
+	["radar_array",  "ANTENA RADARU (zwiększa zasięg)"],
+	["mining_laser", "LASER GÓRNICZY (+wydajność)"]
 ]
 
 func _build_ui() -> void:
-	_setup_frame("TERMINAL STACJI", Vector2(430, 448))
+	_setup_frame("TERMINAL STACJI", Vector2(430, 480))
 
 	var tab_names: Array[String] = ["ZLECENIA", "GIEŁDA", "MODUŁY", "SERWIS"]
 	for i in range(tab_names.size()):
@@ -189,12 +191,12 @@ func _build_modules_tab(root: Control) -> void:
 		mod_buttons[mod_id] = btn
 
 	next_ship_label = Label.new()
-	next_ship_label.position = Vector2(12, 238)
+	next_ship_label.position = Vector2(12, 274)
 	next_ship_label.add_theme_font_size_override("font_size", 11)
 	root.add_child(next_ship_label)
 
 	buy_ship_btn = Button.new()
-	buy_ship_btn.position = Vector2(12, 282)
+	buy_ship_btn.position = Vector2(12, 318)
 	buy_ship_btn.size = Vector2(406, 36)
 	buy_ship_btn.add_theme_font_size_override("font_size", 11)
 	buy_ship_btn.pressed.connect(func():
@@ -231,6 +233,17 @@ func _build_service_tab(root: Control) -> void:
 			_refresh_ui()
 	)
 	root.add_child(buy_scrap_btn)
+
+	repair_hull_btn = Button.new()
+	repair_hull_btn.position = Vector2(12, 142)
+	repair_hull_btn.size = Vector2(406, 34)
+	repair_hull_btn.add_theme_font_size_override("font_size", 11)
+	repair_hull_btn.pressed.connect(func():
+		if sim and sim.repair_hull_full_paid():
+			_play_click()
+			_refresh_ui()
+	)
+	root.add_child(repair_hull_btn)
 
 func _refresh_ui() -> void:
 	for i in range(tab_containers.size()):
@@ -318,13 +331,15 @@ func _refresh_ui() -> void:
 			buy_ship_btn.disabled = sim.credits < price
 
 	elif current_tab == 3:
-		service_info_label.text = "KREDYTY: %d CR | BEZPIECZNIKI: %d | ZŁOM: %d" % [
-			sim.credits, sim.spare_fuses, sim.scrap_parts
+		service_info_label.text = "KREDYTY: %d CR | KADŁUB: %.0f/%.0f | BEZP: %d | ZŁOM: %d" % [
+			sim.credits, sim.hull_hp, sim.hull_max_hp, sim.spare_fuses, sim.scrap_parts
 		]
 		buy_fuse_btn.text = "KUP ZAPASOWY BEZPIECZNIK (%d CR)" % sim.fuse_price
 		buy_fuse_btn.disabled = sim.credits < sim.fuse_price
 		buy_scrap_btn.text = "KUP PACZKĘ ZŁOMU x2 (%d CR)" % sim.scrap_pack_price
 		buy_scrap_btn.disabled = sim.credits < sim.scrap_pack_price
+		repair_hull_btn.text = "NAPRAW KADŁUB DO 100%% (80 CR)"
+		repair_hull_btn.disabled = (sim.hull_hp >= sim.hull_max_hp) or (sim.credits < 80)
 
 func _get_active_contract_mass() -> float:
 	if dock_node:

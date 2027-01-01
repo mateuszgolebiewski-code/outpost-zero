@@ -49,6 +49,8 @@ func reset_new_game(sim: Node) -> void:
 	if not sim:
 		return
 	sim.credits = 0
+	sim.hull_hp = 100.0
+	sim.hull_max_hp = 100.0
 	sim.spare_fuses = 2
 	sim.improvised_fuses = 0
 	sim.spare_jumpers = 1
@@ -60,7 +62,8 @@ func reset_new_game(sim: Node) -> void:
 		"reactor_core": 1,
 		"cooling_unit": 1,
 		"cargo_bay": 1,
-		"radar_array": 1
+		"radar_array": 1,
+		"mining_laser": 1
 	}
 	sim.trade_cargo = {"H2": 0, "MET": 0, "ELC": 0, "PRT": 0}
 	sim.automation_rules.clear()
@@ -71,10 +74,13 @@ func reset_new_game(sim: Node) -> void:
 	sim.cooling_valve = 1.0
 	sim.radar_gain = 1.0
 
-	for id in ["battery_01", "breaker_01", "fuse_01", "pump_01", "reactor_01", "cooling_01", "rcs_01", "life_support_01", "engine_01", "radar_01"]:
+	for id in ["battery_01", "breaker_01", "fuse_01", "pump_01", "reactor_01", "cooling_01", "rcs_01", "life_support_01", "engine_01", "radar_01", "mining_01"]:
 		var n = sim.get_node_or_null(id)
 		if n and n.has_method("repair"):
 			n.repair()
+	var m_node = sim.get_node_or_null("mining_01")
+	if m_node:
+		m_node.is_enabled = false
 	sim.refuel_ship_systems()
 	sim.propagate_voltage()
 
@@ -94,6 +100,8 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 		},
 		"sim": {
 			"credits": sim.credits,
+			"hull_hp": sim.hull_hp,
+			"hull_max_hp": sim.hull_max_hp,
 			"spare_fuses": sim.spare_fuses,
 			"improvised_fuses": sim.improvised_fuses,
 			"spare_jumpers": sim.spare_jumpers,
@@ -137,6 +145,8 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 
 	var sim_d: Dictionary = parsed.get("sim", {})
 	sim.credits = int(sim_d.get("credits", 0))
+	sim.hull_hp = float(sim_d.get("hull_hp", 100.0))
+	sim.hull_max_hp = float(sim_d.get("hull_max_hp", 100.0))
 	sim.spare_fuses = int(sim_d.get("spare_fuses", 2))
 	sim.improvised_fuses = int(sim_d.get("improvised_fuses", 0))
 	sim.spare_jumpers = int(sim_d.get("spare_jumpers", 1))

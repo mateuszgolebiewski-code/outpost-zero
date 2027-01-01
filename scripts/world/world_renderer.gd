@@ -34,12 +34,24 @@ func _draw() -> void:
 		draw_arc(p, soi, 0.0, TAU, 64, Color(0.35, 0.65, 0.85, 0.12), 1.2 * inv_zoom)
 		draw_string(font, p + Vector2(r + 18.0 * inv_zoom, 6.0 * inv_zoom), b["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, Color(0.78, 0.86, 0.94, 0.9))
 
-	# 4. Asteroidy
+	# 4. Asteroidy i proceduralne pola górnicze/szczątków
 	for a in map_data.asteroids:
 		var p: Vector2 = a["pos"]
 		var r: float = a["radius"]
 		draw_circle(p, r, Color(0.32, 0.3, 0.28))
 		draw_arc(p, r, 0.0, TAU, 20, Color(0.55, 0.52, 0.48), 1.0 * inv_zoom)
+
+	for m in map_data.mining_nodes:
+		if int(m["amount"]) <= 0:
+			continue
+		var mp: Vector2 = m["pos"]
+		var mr: float = m["radius"]
+		if m["kind"] == "ore":
+			draw_circle(mp, mr, Color(0.42, 0.30, 0.18))
+			draw_arc(mp, mr, 0.0, TAU, 16, Color(0.88, 0.58, 0.24, 0.85), 1.4 * inv_zoom)
+		else:
+			draw_rect(Rect2(mp.x - mr * 0.7, mp.y - mr * 0.5, mr * 1.4, mr), Color(0.28, 0.33, 0.36), true)
+			draw_rect(Rect2(mp.x - mr * 0.7, mp.y - mr * 0.5, mr * 1.4, mr), Color(0.62, 0.72, 0.76, 0.85), false, 1.3 * inv_zoom)
 
 	# 5. Stacje + nazwy
 	for i in range(map_data.stations.size()):
@@ -72,6 +84,9 @@ func _draw() -> void:
 		var radar_range: float = dock_node.sim.get_radar_range() if (dock_node.sim and dock_node.sim.has_method("get_radar_range")) else 0.0
 		if radar_range > 0.0:
 			draw_arc(s.global_position, radar_range, 0.0, TAU, 96, Color(0.2, 0.9, 0.55, 0.28), 1.6 * inv_zoom)
+		if "mining_beam_target" in s and s.mining_beam_active:
+			draw_line(s.global_position, s.mining_beam_target, Color(1.0, 0.68, 0.2, 0.92), 3.0 * inv_zoom)
+			draw_circle(s.mining_beam_target, 18.0 * inv_zoom, Color(1.0, 0.82, 0.35, 0.65))
 		if npc_traffic and npc_traffic.has_method("get_visible_npcs"):
 			var contacts: Array = npc_traffic.get_visible_npcs(s.global_position, radar_range)
 			for c in contacts:

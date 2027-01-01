@@ -45,6 +45,12 @@ var dock_node: Node
 var grav_accel: Vector2 = Vector2.ZERO
 var grav_body_name: String = "SOL"
 
+var mining_beam_active: bool = false
+var mining_beam_target: Vector2 = Vector2.ZERO
+var mining_progress: float = 0.0
+var mining_target_desc: String = "CEL: Brak złoża w zasięgu (<= 950 m)"
+const MINING_RANGE: float = 950.0
+
 var fuel: float = 100.0
 var engine_temp: float = 22.0
 var overheat_triggered: bool = false
@@ -83,7 +89,8 @@ var hotspots: Array[Dictionary] = [
 	{"id": "cooling",      "label": "CHŁODZENIE",  "rect": Rect2(-86, 26, 26, 14),  "color": Color(0.25, 0.75, 0.95)},
 	{"id": "reactor",      "label": "REAKTOR",     "rect": Rect2(-52, -40, 26, 14), "color": Color(0.55, 0.95, 0.35)},
 	{"id": "life_support", "label": "O2 / LIFE",   "rect": Rect2(10, -40, 28, 14),  "color": Color(0.85, 0.55, 1.0)},
-	{"id": "radar",        "label": "RADAR",       "rect": Rect2(10, 26, 28, 14),   "color": Color(0.25, 0.95, 0.65)}
+	{"id": "radar",        "label": "RADAR",       "rect": Rect2(10, 26, 28, 14),   "color": Color(0.25, 0.95, 0.65)},
+	{"id": "mining",       "label": "GÓRNICTWO",   "rect": Rect2(-52, 26, 28, 14),  "color": Color(1.0, 0.60, 0.20)}
 ]
 var hovered_hotspot_id: String = ""
 
@@ -188,6 +195,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.open_component_panel("workshop")
 		elif event.keycode == KEY_U:
 			hud.open_component_panel("automation")
+		elif event.keycode == KEY_G:
+			hud.open_component_panel("mining")
 		elif event.keycode == KEY_C:
 			_cycle_cargo_slot()
 		elif event.keycode == KEY_T:
@@ -234,6 +243,8 @@ func sync_ship_stats() -> void:
 	fuel = min(fuel, max_fuel)
 	thrust_force = stats["thrust_force"]
 	max_temp = stats["max_temp"]
+	sim.hull_max_hp = stats["max_hull"]
+	sim.hull_hp = minf(sim.hull_hp, sim.hull_max_hp)
 	if renderer:
 		var sc: float = stats["hull_scale"]
 		renderer.scale = Vector2(sc, sc)
@@ -311,6 +322,7 @@ func _physics_process(delta: float) -> void:
 		grav_body_name = g_info["dominant"]
 
 	_process_flight_controls(delta, pump_ok, rcs_ok)
+	_process_mining(delta, dock)
 
 	if warp_factor > 1.0:
 		var steps: int = 8
@@ -339,6 +351,43 @@ func _physics_process(delta: float) -> void:
 	hud.update_hud(self, cam)
 	hud.update_telemetry(pump_ok, rcs_ok, sim, engine_temp)
 	renderer.queue_redraw()
+
+func _process_mining(delta: float, dock: Node) -> void:
+	mining_beam_active = false
+	if not sim or not dock or not ("map_data" in dock):
+		return
+	var nearest: Dictionary = dock.map_data.find_nearest_mining_node(global_position, MINING_RANGE)
+	if nearest.is_empty():
+		mining_target_desc = "CEL: Brak złoża w zasięgu (<= 950 m)"
+		mining_progress = 0.0
+		return
+
+	var m_node: Dictionary = nearest["node"]
+	var kind_txt: String = "RUDA (MET)" if m_node["kind"] == "ore" else "ZŁOM"
+	mining_target_desc = "CEL: %s | %.0f m | Pozostało: %d" % [kind_txt, nearest["dist"], int(m_node["amount"])]
+
+	var sys_m = sim.get_node_or_null("mining_01")
+	if not sys_m or not sys_m.is_enabled or sys_m.voltage_in <= 0.0 or sys_m.fault_state != 0:
+		return
+
+	mining_beam_active = true
+	mining_beam_target = m_node["pos"]
+	engine_temp = minf(max_temp, engine_temp + 4.5 * delta)
+	var lvl: int = sim.module_levels.get("mining_laser", 1)
+	var eff: float = sim.get_module_efficiency("mining_01")
+	mining_progress += delta * (0.35 + 0.15 * float(lvl - 1)) * eff
+	if mining_progress >= 1.0:
+		mining_progress = 0.0
+		m_node["amount"] = int(m_node["amount"]) - 1
+		if m_node["kind"] == "scrap":
+			sim.scrap_parts += 1
+		else:
+			var stats: Dictionary = sim.get_ship_stats()
+			var cur_m: float = cargo_mass + sim.get_trade_cargo_mass()
+			if cur_m + 1.5 <= float(stats["cargo_capacity"]):
+				sim.trade_cargo["MET"] = int(sim.trade_cargo.get("MET", 0)) + 1
+			else:
+				sim.scrap_parts += 1
 
 func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void:
 	thruster_active = false

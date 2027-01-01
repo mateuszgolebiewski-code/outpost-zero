@@ -15,6 +15,7 @@ signal automation_toggle_requested
 
 var hud_panel: Panel
 var hud_label: Label
+var hull_bar: ProgressBar
 var fuel_bar: ProgressBar
 var temp_bar: ProgressBar
 var cargo_btn: Button
@@ -42,7 +43,7 @@ func _ready() -> void:
 
 func set_ship_reference(ship_node: Node) -> void:
 	_ship_ref = ship_node
-	for id in ["engine", "cockpit", "radar"]:
+	for id in ["engine", "cockpit", "radar", "mining"]:
 		var p = panels.get(id)
 		if p and "ship" in p:
 			p.ship = ship_node
@@ -68,7 +69,7 @@ func _make_compact_label(parent: Node, text: String, pos: Vector2, font_sz: int 
 func _build_hud() -> void:
 	hud_panel = Panel.new()
 	hud_panel.position = Vector2(12, 12)
-	hud_panel.size = Vector2(380, 212)
+	hud_panel.size = Vector2(380, 234)
 	UiTheme.apply_panel_style(hud_panel)
 	add_child(hud_panel)
 
@@ -87,47 +88,55 @@ func _build_hud() -> void:
 	hud_label = _make_compact_label(hud_panel, "", Vector2(10, 6), 11)
 	hud_label.modulate = Color(0.88, 0.94, 0.92)
 
-	_make_compact_label(hud_panel, "PALIWO", Vector2(10, 68), 11)
+	_make_compact_label(hud_panel, "KADŁUB", Vector2(10, 66), 11)
+	hull_bar = ProgressBar.new()
+	hull_bar.position = Vector2(68, 67)
+	hull_bar.size = Vector2(302, 15)
+	hull_bar.add_theme_font_size_override("font_size", 10)
+	UiTheme.apply_progress_style(hull_bar, Color(0.28, 0.65, 0.85))
+	hud_panel.add_child(hull_bar)
+
+	_make_compact_label(hud_panel, "PALIWO", Vector2(10, 88), 11)
 	fuel_bar = ProgressBar.new()
-	fuel_bar.position = Vector2(68, 69)
+	fuel_bar.position = Vector2(68, 89)
 	fuel_bar.size = Vector2(302, 15)
 	fuel_bar.add_theme_font_size_override("font_size", 10)
 	UiTheme.apply_progress_style(fuel_bar, Color(0.22, 0.72, 0.42))
 	hud_panel.add_child(fuel_bar)
 
-	_make_compact_label(hud_panel, "TEMP", Vector2(10, 90), 11)
+	_make_compact_label(hud_panel, "TEMP", Vector2(10, 110), 11)
 	temp_bar = ProgressBar.new()
-	temp_bar.position = Vector2(68, 91)
+	temp_bar.position = Vector2(68, 111)
 	temp_bar.size = Vector2(302, 15)
 	temp_bar.add_theme_font_size_override("font_size", 10)
 	UiTheme.apply_progress_style(temp_bar, UiTheme.AMBER)
 	hud_panel.add_child(temp_bar)
 
 	# Rząd 1: Ładunek | Tor | Tankuj
-	cargo_btn = _make_compact_button(hud_panel, "[C] ŁADUNEK: BRAK", Vector2(10, 116), Vector2(178, 24))
+	cargo_btn = _make_compact_button(hud_panel, "[C] ŁADUNEK: BRAK", Vector2(10, 138), Vector2(178, 24))
 	cargo_btn.pressed.connect(func(): cargo_cycle_requested.emit())
 
-	traj_btn = _make_compact_button(hud_panel, "[T] TOR: WŁ", Vector2(194, 116), Vector2(86, 24))
+	traj_btn = _make_compact_button(hud_panel, "[T] TOR: WŁ", Vector2(194, 138), Vector2(86, 24))
 	traj_btn.pressed.connect(func(): trajectory_toggle_requested.emit())
 
-	var refuel_btn = _make_compact_button(hud_panel, "[R] TANKUJ", Vector2(286, 116), Vector2(84, 24))
+	var refuel_btn = _make_compact_button(hud_panel, "[R] TANKUJ", Vector2(286, 138), Vector2(84, 24))
 	refuel_btn.pressed.connect(func(): refuel_requested.emit())
 
 	# Rząd 2: Czas | Kamera | Kokpit
-	warp_btn = _make_compact_button(hud_panel, "[,/.] CZAS: 1x", Vector2(10, 146), Vector2(116, 24))
+	warp_btn = _make_compact_button(hud_panel, "[,/.] CZAS: 1x", Vector2(10, 168), Vector2(116, 24))
 	warp_btn.pressed.connect(func(): time_warp_cycle_requested.emit())
 
-	cam_btn = _make_compact_button(hud_panel, "[F] KAM: LOCK", Vector2(132, 146), Vector2(116, 24))
+	cam_btn = _make_compact_button(hud_panel, "[F] KAM: LOCK", Vector2(132, 168), Vector2(116, 24))
 	cam_btn.pressed.connect(func(): camera_lock_requested.emit())
 
-	cockpit_btn = _make_compact_button(hud_panel, "[K] KOKPIT", Vector2(254, 146), Vector2(116, 24))
+	cockpit_btn = _make_compact_button(hud_panel, "[K] KOKPIT", Vector2(254, 168), Vector2(116, 24))
 	cockpit_btn.pressed.connect(func(): cockpit_toggle_requested.emit())
 
 	# Rząd 3: Multimetr / Warsztat + Automatyzacja
-	workshop_btn = _make_compact_button(hud_panel, "[M] MULTIMETR / WARSZTAT", Vector2(10, 176), Vector2(236, 24))
+	workshop_btn = _make_compact_button(hud_panel, "[M] MULTIMETR / WARSZTAT", Vector2(10, 198), Vector2(236, 24))
 	workshop_btn.pressed.connect(func(): workshop_toggle_requested.emit())
 
-	auto_btn = _make_compact_button(hud_panel, "[U] AUTOMAT.", Vector2(252, 176), Vector2(118, 24))
+	auto_btn = _make_compact_button(hud_panel, "[U] AUTOMAT.", Vector2(252, 198), Vector2(118, 24))
 	auto_btn.pressed.connect(func(): automation_toggle_requested.emit())
 
 	var esc_btn = _make_compact_button(hud_panel, "[ESC]", Vector2(326, 6), Vector2(44, 20))
@@ -234,7 +243,8 @@ func _build_component_panels() -> void:
 		"cockpit":      ["res://scenes/panels/panel_cockpit.tscn",      Vector2(1540, 660)],
 		"workshop":     ["res://scenes/panels/panel_workshop.tscn",     Vector2(1540, 16)],
 		"radar":        ["res://scenes/panels/panel_radar.tscn",        Vector2(780, 560)],
-		"automation":   ["res://scenes/panels/panel_automation.tscn",   Vector2(380, 460)]
+		"automation":   ["res://scenes/panels/panel_automation.tscn",   Vector2(380, 460)],
+		"mining":       ["res://scenes/panels/panel_mining.tscn",       Vector2(1160, 340)]
 	}
 
 	for id in panel_defs.keys():
@@ -287,6 +297,9 @@ func update_hud(ship: Node, cam: Node) -> void:
 		+ " | Masa: " + str(snapped(ship.mass, 0.1)) + "t"
 		+ " | G: " + str(snapped(g_mag, 0.01)) + " (" + g_body + ")"
 	)
+	if hull_bar and ship.sim and "hull_hp" in ship.sim:
+		hull_bar.max_value = ship.sim.hull_max_hp
+		hull_bar.value = ship.sim.hull_hp
 	fuel_bar.max_value = ship.max_fuel
 	fuel_bar.value = ship.fuel
 	temp_bar.max_value = ship.max_temp

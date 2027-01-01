@@ -21,7 +21,8 @@ const SHIP_CLASSES: Array[Dictionary] = [
 		"base_thrust": 360.0,
 		"base_temp": 95.0,
 		"base_cargo_cap": 10.0,
-		"hull_scale": 1.0
+		"hull_scale": 1.0,
+		"max_hull": 100.0
 	},
 	{
 		"id": "hauler",
@@ -32,7 +33,8 @@ const SHIP_CLASSES: Array[Dictionary] = [
 		"base_thrust": 540.0,
 		"base_temp": 115.0,
 		"base_cargo_cap": 22.0,
-		"hull_scale": 1.18
+		"hull_scale": 1.18,
+		"max_hull": 150.0
 	},
 	{
 		"id": "behemoth",
@@ -43,11 +45,14 @@ const SHIP_CLASSES: Array[Dictionary] = [
 		"base_thrust": 760.0,
 		"base_temp": 135.0,
 		"base_cargo_cap": 36.0,
-		"hull_scale": 1.35
+		"hull_scale": 1.35,
+		"max_hull": 220.0
 	}
 ]
 
 var credits: int = 0
+var hull_hp: float = 100.0
+var hull_max_hp: float = 100.0
 var spare_fuses: int = 2
 var improvised_fuses: int = 0
 var spare_jumpers: int = 1
@@ -60,7 +65,8 @@ var module_levels: Dictionary = {
 	"reactor_core": 1,
 	"cooling_unit": 1,
 	"cargo_bay": 1,
-	"radar_array": 1
+	"radar_array": 1,
+	"mining_laser": 1
 }
 
 var trade_cargo: Dictionary = {"H2": 0, "MET": 0, "ELC": 0, "PRT": 0}
@@ -93,6 +99,10 @@ func ensure_ship_systems() -> void:
 	_ensure_node("life_support_01", SystemNodeScript.NodeType.LIFE_SUPPORT, 0.0, 100.0)
 	_ensure_node("engine_01", SystemNodeScript.NodeType.ENGINE, 0.0, 22.0)
 	_ensure_node("radar_01", SystemNodeScript.NodeType.RADAR, 0.0, 100.0)
+	_ensure_node("mining_01", SystemNodeScript.NodeType.MINING, 0.0, 0.0)
+	var m_node = get_node_or_null("mining_01")
+	if m_node:
+		m_node.is_enabled = false
 	propagate_voltage()
 
 func _ensure_node(node_id: String, n_type: int, init_voltage: float, init_pressure: float) -> Node:
@@ -125,7 +135,8 @@ func get_ship_stats() -> Dictionary:
 		"max_temp": float(cls["base_temp"]) + float(cool_lvl - 1) * 10.0,
 		"cool_bonus": 1.0 + float(cool_lvl - 1) * 0.25,
 		"cargo_capacity": float(cls["base_cargo_cap"]) + float(cargo_lvl - 1) * 6.0,
-		"hull_scale": float(cls["hull_scale"])
+		"hull_scale": float(cls["hull_scale"]),
+		"max_hull": float(cls["max_hull"])
 	}
 
 func get_module_upgrade_cost(mod_id: String) -> int:
@@ -221,6 +232,42 @@ func propagate_voltage() -> void:
 	if radar:
 		radar.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
 
+	var mining = get_node_or_null("mining_01")
+	if mining:
+		mining.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+
+func get_module_efficiency(node_id: String) -> float:
+	var n = get_node_or_null(node_id)
+	if not n:
+		return 1.0
+	if n.health <= 0.0:
+		return 0.0
+	if n.health >= 50.0:
+		return 1.0
+	return lerpf(0.35, 1.0, n.health / 50.0)
+
+func apply_hull_damage(amount: float) -> void:
+	hull_hp = maxf(0.0, hull_hp - amount)
+	var targets: Array[String] = ["cooling_01", "reactor_01", "rcs_01", "radar_01", "mining_01", "life_support_01"]
+	var pick: String = targets[randi() % targets.size()]
+	var n = get_node_or_null(pick)
+	if n:
+		n.apply_damage(amount * 0.85)
+
+func repair_hull_with_scrap() -> bool:
+	if scrap_parts < 1 or hull_hp >= hull_max_hp:
+		return false
+	scrap_parts -= 1
+	hull_hp = minf(hull_max_hp, hull_hp + 25.0)
+	return true
+
+func repair_hull_full_paid() -> bool:
+	if hull_hp >= hull_max_hp or credits < 80:
+		return false
+	credits -= 80
+	hull_hp = hull_max_hp
+	return true
+
 func get_radar_range() -> float:
 	var radar = get_node_or_null("radar_01")
 	if not radar or not radar.is_enabled or radar.voltage_in <= 0.0 or radar.fault_state != SystemNodeScript.FaultState.OK:
@@ -229,7 +276,7 @@ func get_radar_range() -> float:
 	var base_ranges: Array[float] = [25000.0, 55000.0, 110000.0]
 	var max_r: float = base_ranges[clampi(lvl - 1, 0, base_ranges.size() - 1)]
 	var v_factor: float = clampf(radar.voltage_in / 12.0, 0.25, 1.0)
-	return max_r * v_factor * clampf(radar_gain, 0.25, 1.0)
+	return max_r * v_factor * clampf(radar_gain, 0.25, 1.0) * get_module_efficiency("radar_01")
 
 func step_warp(extra_dt: float) -> void:
 	if extra_dt > 0.0:
@@ -255,8 +302,10 @@ func _step_subsystems(dt: float) -> void:
 
 	var life = get_node_or_null("life_support_01")
 	if life:
-		if life.is_enabled and life.voltage_in > 0.0 and life.fault_state == SystemNodeScript.FaultState.OK:
-			life.pressure_in = min(100.0, life.pressure_in + 1.5 * dt)
+		if hull_hp <= 0.0:
+			life.pressure_in = max(0.0, life.pressure_in - 2.2 * dt)
+		elif life.is_enabled and life.voltage_in > 0.0 and life.fault_state == SystemNodeScript.FaultState.OK:
+			life.pressure_in = min(100.0, life.pressure_in + 1.5 * dt * get_module_efficiency("life_support_01"))
 		else:
 			life.pressure_in = max(0.0, life.pressure_in - 0.8 * dt)
 
