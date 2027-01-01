@@ -5,6 +5,7 @@ extends CanvasLayer
 const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
 signal cargo_panel_requested
+signal journal_panel_requested
 signal trajectory_toggle_requested
 signal time_warp_slower_requested
 signal time_warp_faster_requested
@@ -28,9 +29,14 @@ var sas_hud_btn: Button
 var cam_btn: Button
 var time_panel: Panel
 var time_val_lbl: Label
+var clock_lbl: Label
 var time_reset_btn: Button
 var time_slower_btn: Button
 var time_faster_btn: Button
+var log_panel: Panel
+var log_text: RichTextLabel
+var log_toggle_btn: Button
+var log_collapsed: bool = false
 var cockpit_btn: Button
 var workshop_btn: Button
 var auto_btn: Button
@@ -56,6 +62,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_hud()
 	_build_time_panel()
+	_build_event_log_panel()
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
 	_build_pause_panel()
@@ -69,7 +76,7 @@ func _exit_tree() -> void:
 
 func set_ship_reference(ship_node: Node) -> void:
 	_ship_ref = ship_node
-	for id in ["engine", "cockpit", "radar", "mining", "cargo"]:
+	for id in ["engine", "cockpit", "radar", "mining", "cargo", "journal"]:
 		var p = panels.get(id)
 		if p and "ship" in p:
 			p.ship = ship_node
@@ -162,11 +169,14 @@ func _build_hud() -> void:
 	cockpit_btn = _make_compact_button(hud_panel, "[K] KOKPIT", Vector2(254, 168), Vector2(116, 24))
 	cockpit_btn.pressed.connect(func(): cockpit_toggle_requested.emit())
 
-	# Rząd 3: Multimetr / Warsztat + Automatyzacja
-	workshop_btn = _make_compact_button(hud_panel, "[M] MULTIMETR / WARSZTAT", Vector2(10, 198), Vector2(236, 24))
+	# Rząd 3: Multimetr / Warsztat + Dziennik + Automatyzacja
+	workshop_btn = _make_compact_button(hud_panel, "[M] WARSZTAT", Vector2(10, 198), Vector2(124, 24))
 	workshop_btn.pressed.connect(func(): workshop_toggle_requested.emit())
 
-	auto_btn = _make_compact_button(hud_panel, "[U] AUTOMAT.", Vector2(252, 198), Vector2(118, 24))
+	var journal_btn = _make_compact_button(hud_panel, "[J] DZIENNIK", Vector2(140, 198), Vector2(114, 24))
+	journal_btn.pressed.connect(func(): journal_panel_requested.emit())
+
+	auto_btn = _make_compact_button(hud_panel, "[U] AUTOMAT.", Vector2(260, 198), Vector2(110, 24))
 	auto_btn.pressed.connect(func(): automation_toggle_requested.emit())
 
 	var help_btn = _make_compact_button(hud_panel, "[?]", Vector2(292, 6), Vector2(28, 20))
@@ -217,7 +227,7 @@ func _build_time_panel() -> void:
 	time_panel.offset_left = -268
 	time_panel.offset_right = -12
 	time_panel.offset_top = 12
-	time_panel.offset_bottom = 54
+	time_panel.offset_bottom = 76
 	UiTheme.apply_panel_style(time_panel, UiTheme.BORDER_STEEL)
 	add_child(time_panel)
 
@@ -234,6 +244,69 @@ func _build_time_panel() -> void:
 
 	time_faster_btn = _make_compact_button(time_panel, ">>", Vector2(206, 8), Vector2(42, 26))
 	time_faster_btn.pressed.connect(func(): time_warp_faster_requested.emit())
+
+	clock_lbl = _make_compact_label(time_panel, "2184-04-12 | 08:00:00", Vector2(8, 40), 12)
+	clock_lbl.size = Vector2(240, 20)
+	clock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_lbl.modulate = Color(0.75, 0.88, 0.85)
+
+func _build_event_log_panel() -> void:
+	log_panel = Panel.new()
+	log_panel.anchor_left = 0.0
+	log_panel.anchor_right = 0.0
+	log_panel.anchor_top = 1.0
+	log_panel.anchor_bottom = 1.0
+	log_panel.offset_left = 12
+	log_panel.offset_right = 420
+	log_panel.offset_top = -238
+	log_panel.offset_bottom = -58
+	UiTheme.apply_panel_style(log_panel, UiTheme.BORDER_STEEL, Color(0.06, 0.08, 0.09, 0.88))
+	add_child(log_panel)
+
+	var hdr = ColorRect.new()
+	hdr.color = UiTheme.BG_HEADER
+	hdr.position = Vector2(1, 1)
+	hdr.size = Vector2(406, 22)
+	log_panel.add_child(hdr)
+
+	var title = _make_compact_label(log_panel, "DZIENNIK ZDARZEŃ (LOG)", Vector2(10, 4), 10)
+	title.modulate = UiTheme.AMBER
+
+	log_toggle_btn = _make_compact_button(log_panel, "[-]", Vector2(374, 2), Vector2(30, 18))
+	log_toggle_btn.pressed.connect(func():
+		log_collapsed = not log_collapsed
+		log_text.visible = not log_collapsed
+		log_toggle_btn.text = "[+]" if log_collapsed else "[-]"
+		log_panel.offset_top = -84 if log_collapsed else -238
+	)
+
+	log_text = RichTextLabel.new()
+	log_text.position = Vector2(8, 26)
+	log_text.size = Vector2(392, 148)
+	log_text.bbcode_enabled = true
+	log_text.scroll_following = true
+	log_text.add_theme_font_size_override("normal_font_size", 11)
+	log_panel.add_child(log_text)
+
+	var sim = get_node_or_null("/root/ShipSimulation")
+	if sim:
+		if sim.has_signal("event_logged"):
+			sim.event_logged.connect(_on_event_logged)
+		if "event_history" in sim:
+			for ev in sim.event_history:
+				_on_event_logged(ev["ts"], ev["cat"], ev["msg"])
+
+func _on_event_logged(ts: String, category: String, msg: String) -> void:
+	if not log_text:
+		return
+	var col := "#a8d8ea"
+	if category == "FAULT" or category == "ALARM":
+		col = "#ff5e4d"
+	elif category == "COMBAT":
+		col = "#ff9f43"
+	elif category == "TRADE" or category == "CONTRACT":
+		col = "#48e570"
+	log_text.append_text("[color=#7f8c8d][%s][/color] [color=%s]%s[/color]\n" % [ts, col, msg])
 
 func _process(delta: float) -> void:
 	if toast_panel and toast_panel.visible and not get_tree().paused:
@@ -460,7 +533,8 @@ func _build_component_panels() -> void:
 		"radar":        ["res://scenes/panels/panel_radar.tscn",        Vector2(780, 560)],
 		"automation":   ["res://scenes/panels/panel_automation.tscn",   Vector2(380, 460)],
 		"mining":       ["res://scenes/panels/panel_mining.tscn",       Vector2(1160, 340)],
-		"cargo":        ["res://scenes/panels/panel_cargo.tscn",        Vector2(404, 16)]
+		"cargo":        ["res://scenes/panels/panel_cargo.tscn",        Vector2(404, 16)],
+		"journal":      ["res://scenes/panels/panel_journal.tscn",      Vector2(404, 390)]
 	}
 
 	for id in panel_defs.keys():
@@ -528,6 +602,8 @@ func update_hud(ship: Node, cam: Node) -> void:
 	fuel_bar.value = ship.fuel
 	temp_bar.max_value = ship.max_temp
 	temp_bar.value = ship.engine_temp
+	if clock_lbl and ship.sim and ship.sim.has_method("get_clock_string"):
+		clock_lbl.text = ship.sim.get_clock_string()
 	if sos_btn:
 		var empty_fuel: bool = ship.fuel <= 0.01
 		sos_btn.disabled = not empty_fuel

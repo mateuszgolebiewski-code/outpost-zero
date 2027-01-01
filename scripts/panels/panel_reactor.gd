@@ -73,10 +73,11 @@ func _refresh_ui() -> void:
 	rods_label.text = "PRĘTY KONTROLNE: %d%%" % int(sim.reactor_rods)
 	output_bar.value = node.pressure_in
 
-	if node.fault_state != 0:
-		status_label.text = "STAN: ZACIĘCIE PRĘTÓW! SPADEK MOCY"
-		status_label.modulate = Color(1.0, 0.35, 0.3)
-		repair_btn.disabled = false
+	if node.fault_state != 0 or node.health < 50.0:
+		var req: Dictionary = sim.get_repair_requirement("reactor_01")
+		status_label.text = "AWARIA! " + str(req["hint"])
+		status_label.modulate = Color(1.0, 0.35, 0.3) if not bool(req["can_repair"]) else Color(1.0, 0.78, 0.25)
+		repair_btn.disabled = not bool(req["can_repair"])
 	elif not node.is_enabled:
 		status_label.text = "STAN: WYŁĄCZONY (SCRAM)"
 		status_label.modulate = Color(1.0, 0.78, 0.25)
@@ -102,6 +103,6 @@ func _on_rods_changed(val: float) -> void:
 		_refresh_ui()
 
 func _on_repair_pressed() -> void:
-	if sim and sim.repair_system("reactor_01"):
+	if sim and sim.repair_system_stepped("reactor_01"):
 		_play_click()
 		_refresh_ui()

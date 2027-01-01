@@ -155,6 +155,7 @@ func _exit_tree() -> void:
 func _connect_hud_signals() -> void:
 	cam.lock_changed.connect(hud.set_camera_locked_text)
 	hud.cargo_panel_requested.connect(func(): hud.open_component_panel("cargo"))
+	hud.journal_panel_requested.connect(func(): hud.open_component_panel("journal"))
 	hud.trajectory_toggle_requested.connect(_toggle_trajectory)
 	hud.time_warp_reset_requested.connect(func(): _set_time_warp_idx(0))
 	hud.time_warp_slower_requested.connect(func(): _set_time_warp_idx(max(0, time_scale_idx - 1)))
@@ -208,6 +209,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.open_component_panel("cockpit")
 		elif event.keycode == KEY_L:
 			hud.open_component_panel("cargo")
+		elif event.keycode == KEY_J:
+			hud.open_component_panel("journal")
 		elif event.keycode == KEY_M:
 			hud.open_component_panel("workshop")
 		elif event.keycode == KEY_U:
@@ -325,6 +328,7 @@ func _on_sos_requested() -> void:
 	fuel = clampf(max_fuel * 0.25, 1.0, max_fuel)
 	if sim and sim.has_method("charge_sos_fee"):
 		sim.charge_sos_fee(300)
+		sim.log_event("SYSTEM", "Wezwano holownik SOS (+25% paliwa, -300 CR)")
 	if hud and hud.has_method("show_alert"):
 		hud.show_alert("HOLOWNIK SOS: DOSTARCZONO +25% PALIWA (-300 CR)", 5.0)
 
@@ -386,6 +390,8 @@ func _physics_process(delta: float) -> void:
 					var fname: String = names.get(fault_id, "AWARIA SYSTEMU")
 					var suffix: String = " — ZWOLNIONO CZAS DO 1x!" if was_warping else " — SPRAWDŹ SYSTEMY!"
 					hud.show_alert("ALERT: " + fname + suffix, 4.5)
+				if sim:
+					sim.log_event("FAULT", "Awaria: %s" % fault_id)
 			next_fault_timer = randf_range(fault_interval_min, fault_interval_max)
 
 	var pump_ok = is_pump_powered()

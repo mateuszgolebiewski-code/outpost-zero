@@ -23,7 +23,7 @@ const ENEMY_CLASSES: Array[Dictionary] = [
 var projectiles: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 
-func spawn_bounty_enemy(pos: Vector2, payout: int, class_idx: int = 1) -> void:
+func spawn_bounty_enemy(pos: Vector2, payout: int, class_idx: int = 1, contract_uid: int = -1) -> void:
 	var cls: Dictionary = ENEMY_CLASSES[clampi(class_idx, 0, ENEMY_CLASSES.size() - 1)]
 	enemies.append({
 		"pos": pos,
@@ -40,6 +40,7 @@ func spawn_bounty_enemy(pos: Vector2, payout: int, class_idx: int = 1) -> void:
 		"fire_cd": float(cls["fire_cd"]),
 		"proj_speed": float(cls["proj_speed"]),
 		"payout": payout,
+		"contract_uid": contract_uid,
 		"is_bounty": true,
 		"aggro": false,
 		"thrusting": false,
@@ -131,6 +132,7 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 				var dmg: float = float(p["damage"])
 				if sim:
 					sim.apply_hull_damage(dmg)
+					sim.log_event("COMBAT", "Trafienie w kadłub (-%d HP)" % int(dmg))
 				if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
 					ship.hud.show_alert("TRAFIENIE W KADŁUB! (-%d HP + USZKODZENIE SYSTEMU)" % int(dmg), 4.0)
 
@@ -193,15 +195,25 @@ func _on_enemy_destroyed(idx: int, ship: RigidBody2D, sim: Node, dock: Node) -> 
 	var e: Dictionary = enemies[idx]
 	var pay: int = int(e["payout"])
 	var is_bounty: bool = bool(e["is_bounty"])
+	var c_uid: int = int(e.get("contract_uid", -1))
 	enemies.remove_at(idx)
 
 	if sim:
 		sim.add_credits(pay)
 		sim.add_reputation(10)
 		sim.scrap_parts += 1
-	if dock and is_bounty and dock.active_contract_type == "COMBAT":
-		dock.active_target_index = -1
-		dock.active_contract_type = "FREIGHT"
-		dock.deliveries += 1
+		sim.log_event("COMBAT", "Zniszczono %s! +%d CR, +10 REP, +1 złom" % [e["name"], pay])
+	if dock and is_bounty:
+		if "active_contracts" in dock:
+			for ci in range(dock.active_contracts.size() - 1, -1, -1):
+				if int(dock.active_contracts[ci].get("uid", -2)) == c_uid:
+					dock.active_contracts.remove_at(ci)
+					dock.deliveries += 1
+					dock._sync_tracked_fields()
+					break
+		elif dock.active_contract_type == "COMBAT":
+			dock.active_target_index = -1
+			dock.active_contract_type = "FREIGHT"
+			dock.deliveries += 1
 	if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
 		ship.hud.show_alert("CEL ZNISZCZONY! +%d CR | +10 REP | +1 ZŁOM" % pay, 5.0)

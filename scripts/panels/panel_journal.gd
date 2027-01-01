@@ -1,0 +1,115 @@
+extends "res://scripts/panels/panel_base.gd"
+
+# PanelJournal: Dziennik misji ([J]) pokazujący do 4 aktywnych kontraktów, postęp, śledzenie i porzucanie.
+
+const UiTheme = preload("res://scripts/ui/ui_theme.gd")
+
+var ship: Node
+var summary_lbl: Label
+var list_container: Control
+
+func _build_ui() -> void:
+	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 360))
+
+	summary_lbl = Label.new()
+	summary_lbl.position = Vector2(12, 40)
+	summary_lbl.add_theme_font_size_override("font_size", 11)
+	add_child(summary_lbl)
+
+	list_container = Control.new()
+	list_container.position = Vector2(12, 68)
+	list_container.size = Vector2(406, 280)
+	add_child(list_container)
+
+func _get_dock() -> Node:
+	if ship and ship.has_method("_find_dock_node"):
+		return ship._find_dock_node()
+	return get_tree().root.find_child("Node2D", true, false)
+
+func _refresh_ui() -> void:
+	var dock = _get_dock()
+	if not dock or not ("active_contracts" in dock):
+		return
+
+	var contracts: Array = dock.active_contracts
+	var tracked_idx: int = int(dock.tracked_contract_idx)
+	summary_lbl.text = "AKTYWNE ZLECENIA: %d / 4  |  UKOŃCZONE: %d" % [contracts.size(), int(dock.deliveries)]
+
+	for ch in list_container.get_children():
+		ch.queue_free()
+
+	if contracts.is_empty():
+		var empty_lbl = Label.new()
+		empty_lbl.text = "Brak aktywnych zleceń.\nZadokuj na stacji i otwórz Terminal [B], aby przyjąć kontrakty."
+		empty_lbl.position = Vector2(4, 12)
+		empty_lbl.add_theme_font_size_override("font_size", 11)
+		empty_lbl.modulate = Color(0.68, 0.74, 0.76)
+		list_container.add_child(empty_lbl)
+		return
+
+	var type_map := {"FREIGHT": "FRACHT", "FRAGILE": "DELIKATNY", "SALVAGE": "WRAK", "COMBAT": "BOJOWY"}
+	for i in range(contracts.size()):
+		var c: Dictionary = contracts[i]
+		var y: float = float(i) * 66.0
+		var is_tracked: bool = (i == tracked_idx)
+		var c_type: String = str(c.get("type", "FREIGHT"))
+		var tag: String = type_map.get(c_type, "FRACHT")
+
+		var row_bg = ColorRect.new()
+		row_bg.position = Vector2(0, y)
+		row_bg.size = Vector2(406, 58)
+		row_bg.color = Color(0.14, 0.22, 0.18, 0.9) if is_tracked else Color(0.10, 0.12, 0.13, 0.85)
+		list_container.add_child(row_bg)
+
+		var dist_str: String = "--"
+		if ship:
+			var t_pos: Vector2 = c.get("target_pos", Vector2.ZERO)
+			if c_type in ["FREIGHT", "FRAGILE"]:
+				var t_idx: int = int(c.get("target_idx", -1))
+				if t_idx >= 0 and t_idx < dock.map_data.stations.size():
+					t_pos = dock.map_data.stations[t_idx]["pos"]
+			dist_str = UiTheme.format_distance(ship.global_position.distance_to(t_pos))
+
+		var extra: String = ""
+		if c_type == "FRAGILE":
+			extra = " | Stan: %d%%" % int(c.get("fragile_integrity", 100.0))
+		elif c_type == "SALVAGE":
+			extra = " | WRÓĆ NA STACJĘ" if bool(c.get("salvage_collected", false)) else (" | Skan: %d%%" % int(float(c.get("salvage_scan", 0.0)) * 100.0))
+
+		var lbl = Label.new()
+		lbl.position = Vector2(8, y + 6)
+		lbl.size = Vector2(258, 46)
+		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.text = "[%s] %s\nDyst: %s | +%d CR%s" % [tag, str(c.get("name", "CEL")), dist_str, int(c.get("payout", 0)), extra]
+		lbl.modulate = UiTheme.CRT_GREEN if is_tracked else Color(0.88, 0.92, 0.92)
+		list_container.add_child(lbl)
+
+		var track_btn = Button.new()
+		track_btn.text = "ŚLEDZONY" if is_tracked else "ŚLEDŹ"
+		track_btn.position = Vector2(270, y + 6)
+		track_btn.size = Vector2(68, 44)
+		track_btn.disabled = is_tracked
+		track_btn.focus_mode = Control.FOCUS_NONE
+		track_btn.add_theme_font_size_override("font_size", 10)
+		var idx: int = i
+		track_btn.pressed.connect(func():
+			dock.tracked_contract_idx = idx
+			_play_click()
+			_refresh_ui()
+		)
+		list_container.add_child(track_btn)
+
+		var drop_btn = Button.new()
+		drop_btn.text = "PORZUĆ"
+		drop_btn.position = Vector2(342, y + 6)
+		drop_btn.size = Vector2(58, 44)
+		drop_btn.focus_mode = Control.FOCUS_NONE
+		drop_btn.add_theme_font_size_override("font_size", 10)
+		drop_btn.modulate = Color(1.0, 0.45, 0.4)
+		drop_btn.pressed.connect(func():
+			if dock.has_method("abandon_contract"):
+				dock.abandon_contract(idx)
+			_play_click()
+			_refresh_ui()
+		)
+		list_container.add_child(drop_btn)

@@ -4,6 +4,7 @@ extends Node
 # life support graphs, inventory, ship progression, and modular upgrades.
 
 signal automation_triggered(rule_label: String, action_id: String)
+signal event_logged(timestamp: String, category: String, msg: String)
 
 const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 
@@ -86,6 +87,8 @@ var reactor_rods: float = 100.0
 var cooling_valve: float = 1.0
 var radar_gain: float = 1.0
 var fuel_percent: float = 100.0
+var sim_time_seconds: float = 28800.0 # Start: Dzień 1, 08:00:00 (2184-04-12)
+var event_history: Array[Dictionary] = []
 
 var simulation_timer: Timer
 var _last_pump_enabled: Variant = null
@@ -294,6 +297,7 @@ func step_warp(extra_dt: float) -> void:
 		_step_subsystems(extra_dt)
 
 func _step_subsystems(dt: float) -> void:
+	sim_time_seconds += dt
 	var reactor = get_node_or_null("reactor_01")
 	if reactor:
 		if reactor.is_enabled and reactor.fault_state == SystemNodeScript.FaultState.OK:
@@ -502,6 +506,40 @@ func buy_kinetic_ammo() -> bool:
 	kinetic_ammo = mini(max_kinetic_ammo, kinetic_ammo + 16)
 	return true
 
+func get_clock_string() -> String:
+	var total_sec: int = int(floor(sim_time_seconds))
+	var day_idx: int = total_sec / 86400
+	var rem: int = total_sec % 86400
+	var hh: int = rem / 3600
+	var mm: int = (rem % 3600) / 60
+	var ss: int = rem % 60
+	var month_days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+	var y: int = 2184
+	var m: int = 3 # kwiecień (0-indexed)
+	var d: int = 12 + day_idx
+	while d > month_days[m]:
+		d -= month_days[m]
+		m += 1
+		if m >= 12:
+			m = 0
+			y += 1
+	return "%04d-%02d-%02d | %02d:%02d:%02d" % [y, m + 1, d, hh, mm, ss]
+
+func get_short_timestamp() -> String:
+	var total_sec: int = int(floor(sim_time_seconds))
+	var day: int = (total_sec / 86400) + 1
+	var rem: int = total_sec % 86400
+	var hh: int = rem / 3600
+	var mm: int = (rem % 3600) / 60
+	return "D%02d %02d:%02d" % [day, hh, mm]
+
+func log_event(category: String, msg: String) -> void:
+	var ts: String = get_short_timestamp()
+	event_history.append({"ts": ts, "cat": category, "msg": msg})
+	if event_history.size() > 60:
+		event_history.remove_at(0)
+	event_logged.emit(ts, category, msg)
+
 func add_reputation(delta_rep: int) -> void:
 	reputation = clampi(reputation + delta_rep, -100, 100)
 
@@ -560,6 +598,65 @@ func trigger_random_fault() -> String:
 			radar.fault_state = SystemNodeScript.FaultState.JAMMED
 			return "radar"
 	return "none"
+
+func get_repair_requirement(node_id: String) -> Dictionary:
+	var n = get_node_or_null(node_id)
+	if not n or (n.fault_state == SystemNodeScript.FaultState.OK and n.health >= 50.0):
+		return {"can_repair": false, "hint": "Brak awarii."}
+
+	if node_id == "cooling_01":
+		if n.is_enabled or cooling_valve > 0.25:
+			return {"can_repair": false, "hint": "KROK 1/2: Wyłącz pompę [OFF] i skręć zawór na 20%!"}
+		if seal_patches < 1 and scrap_parts < 1:
+			return {"can_repair": false, "hint": "KROK 2/2: Brak łaty lub złomu (stwórz w [M])!"}
+		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — uszczelnij (-1 łata/złom)"}
+
+	elif node_id == "reactor_01":
+		if n.is_enabled or reactor_rods > 30.0:
+			return {"can_repair": false, "hint": "KROK 1/2: Wciśnij SCRAM [OFF] i opuść pręty <= 30%!"}
+		if scrap_parts < 1:
+			return {"can_repair": false, "hint": "KROK 2/2: Potrzeba 1 szt. złomu do naprawy napędu!"}
+		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — odblokuj pręty (-1 złom)"}
+
+	elif node_id == "rcs_01":
+		if n.is_enabled:
+			return {"can_repair": false, "hint": "KROK 1/2: Zamknij zawór główny RCS przed serwisem!"}
+		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — przedmuchaj i odblokuj zawór"}
+
+	elif node_id == "life_support_01":
+		if n.is_enabled:
+			return {"can_repair": false, "hint": "KROK 1/2: Wyłącz płuczkę O2 [OFF] przed wymianą filtra!"}
+		if seal_patches < 1 and scrap_parts < 1:
+			return {"can_repair": false, "hint": "KROK 2/2: Brak łaty lub złomu (stwórz w [M])!"}
+		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — wymień filtr (-1 łata/złom)"}
+
+	elif node_id == "radar_01":
+		if n.is_enabled:
+			return {"can_repair": false, "hint": "KROK 1/2: Wyłącz zasilanie radaru [OFF] przed kalibracją!"}
+		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — skalibruj antenę radaru"}
+
+	return {"can_repair": true, "hint": "Gotowe do naprawy."}
+
+func repair_system_stepped(node_id: String) -> bool:
+	var req := get_repair_requirement(node_id)
+	if not bool(req["can_repair"]):
+		return false
+	if node_id in ["cooling_01", "life_support_01"]:
+		if seal_patches > 0:
+			seal_patches -= 1
+		elif scrap_parts > 0:
+			scrap_parts -= 1
+		else:
+			return false
+	elif node_id == "reactor_01":
+		if scrap_parts > 0:
+			scrap_parts -= 1
+		else:
+			return false
+	var ok := repair_system(node_id)
+	if ok:
+		log_event("SYSTEM", "Naprawiono moduł %s (przywróć zasilanie/zawory)." % node_id)
+	return ok
 
 func repair_system(node_id: String) -> bool:
 	var n = get_node_or_null(node_id)

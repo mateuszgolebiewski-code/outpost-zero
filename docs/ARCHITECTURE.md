@@ -48,6 +48,7 @@
 * `scenes/panels/panel_automation.tscn` — scena terminala automatyzacji i reguł alarmowych (`panel_automation.gd`).
 * `scenes/panels/panel_mining.tscn` — scena modułu górniczego i naprawy kadłuba (`panel_mining.gd`).
 * `scenes/panels/panel_cargo.tscn` — scena panelu ładowni statku (`panel_cargo.gd`).
+* `scenes/panels/panel_journal.tscn` — scena Dziennika Misji (`panel_journal.gd`).
 
 ---
 
@@ -78,6 +79,7 @@
 * `scripts/panels/panel_automation.gd` — UI terminala automatyzacji (`[U]`): budowanie i zarządzanie regułami `IF [czujnik] [>/<] [próg] THEN [akcja]`.
 * `scripts/panels/panel_mining.gd` — UI lasera górniczego (`[G]`) i łatania kadłuba ze złomu.
 * `scripts/panels/panel_cargo.gd` — UI ładowni (`[L]`): podgląd wydobytej rudy, towarów, kontraktu, wyrzucanie ładunku i rozkład `CoM`.
+* `scripts/panels/panel_journal.gd` — UI Dziennika Misji (`[J]`): podgląd do 4 aktywnych kontraktów, postęp skanowania/ładunku, śledzenie celu i porzucanie zleceń.
 
 ### `/scripts/ship` (Statek 2D)
 * `scripts/ship/ship_view.gd` — rdzeń fizyki `RigidBody2D`, obsługa ciągu/RCS/hamowania, paliwo, temperatura, ładunek (`CoM`), stany podsystemów, losowe awarie, Time Warp oraz koordynacja modułów potomnych.

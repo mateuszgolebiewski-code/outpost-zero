@@ -286,13 +286,15 @@ func _refresh_ui() -> void:
 	if current_tab == 0:
 		var slot_names: Array[String] = ["", "PRZÓD (wyważony)", "TYŁ LEWO (moment CCW)", "TYŁ PRAWO (moment CW)"]
 		slot_btn.text = "SLOT ZAŁADUNKU: " + slot_names[selected_slot]
-		var has_active: bool = dock_node != null and dock_node.active_target_index != -1
-		var free_cap: float = maxf(0.0, cap - trade_mass)
+		var active_cnt: int = dock_node.active_contracts.size() if (dock_node and "active_contracts" in dock_node) else 0
+		var has_max: bool = active_cnt >= 4
+		var contract_m: float = _get_active_contract_mass()
+		var free_cap: float = maxf(0.0, cap - trade_mass - contract_m)
 		var st_type: String = "HUB"
 		if dock_node and dock_node.docked_index >= 0 and dock_node.docked_index < dock_node.map_data.stations.size():
 			st_type = str(dock_node.map_data.stations[dock_node.docked_index].get("type", "HUB"))
-		contract_info_label.text = "[%s] WOLNE: %.1f/%.0ft | CR: %d | REP: %d" % [
-			st_type, free_cap, cap, sim.credits, sim.reputation
+		contract_info_label.text = "[%s] ZLECENIA: %d/4 | WOLNE: %.1f/%.0ft | CR: %d | REP: %d" % [
+			st_type, active_cnt, free_cap, cap, sim.credits, sim.reputation
 		]
 
 		var offers: Array = dock_node.contract_offers if dock_node else []
@@ -304,7 +306,7 @@ func _refresh_ui() -> void:
 			btn.visible = true
 			var o: Dictionary = offers[i]
 			var too_heavy: bool = float(o["mass"]) > free_cap
-			var can_take: bool = (not has_active) and (not too_heavy) and (dock_node != null and dock_node.docked_index != -1)
+			var can_take: bool = (not has_max) and (not too_heavy) and (dock_node != null and dock_node.docked_index != -1)
 			btn.disabled = not can_take
 			var heavy_tag: String = " [ZA CIĘŻKI!]" if too_heavy else ""
 			var d_txt: String = UiTheme.format_distance(float(o["dist"]))

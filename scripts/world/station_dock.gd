@@ -26,6 +26,9 @@ var combat_system: Node
 var sim: Node
 var ship: RigidBody2D
 var docked_index: int = -1
+var active_contracts: Array[Dictionary] = []
+var tracked_contract_idx: int = 0
+var _next_contract_uid: int = 1
 var active_target_index: int = -1
 var active_contract_type: String = "FREIGHT"
 var active_target_pos: Vector2 = Vector2.ZERO
@@ -254,27 +257,34 @@ func _physics_process(delta: float) -> void:
 		if speed >= hard_impact_speed and hard_impact_cooldown <= 0.0:
 			_on_hard_impact()
 
-	if active_contract_type == "SALVAGE" and not active_salvage_collected and active_target_pos != Vector2.ZERO:
-		if s.global_position.distance_to(active_target_pos) <= 450.0:
-			salvage_scan_progress = minf(1.0, salvage_scan_progress + world_dt * 0.45)
-			if salvage_scan_progress >= 1.0:
-				active_salvage_collected = true
-				active_target_index = active_origin_index
-				if sim:
-					sim.scrap_parts += 1
-				if "hud" in s and s.hud and s.hud.has_method("show_alert"):
-					s.hud.show_alert("ODZYSKANO CZARNĄ SKRZYNKĘ (+1 ZŁOM)! WRÓĆ NA STACJĘ!", 5.0)
-		else:
-			salvage_scan_progress = maxf(0.0, salvage_scan_progress - delta * 0.2)
+	for c in active_contracts:
+		if str(c.get("type", "")) == "SALVAGE" and not bool(c.get("salvage_collected", false)):
+			var t_pos: Vector2 = c.get("target_pos", Vector2.ZERO)
+			if s.global_position.distance_to(t_pos) <= 450.0:
+				var sc: float = minf(1.0, float(c.get("salvage_scan", 0.0)) + world_dt * 0.45)
+				c["salvage_scan"] = sc
+				if sc >= 1.0:
+					c["salvage_collected"] = true
+					c["target_idx"] = int(c.get("origin_idx", 0))
+					if sim:
+						sim.scrap_parts += 1
+						sim.log_event("CONTRACT", "Odzyskano czarną skrzynkę (+1 złom)! Wróć na stację.")
+					if "hud" in s and s.hud and s.hud.has_method("show_alert"):
+						s.hud.show_alert("ODZYSKANO CZARNĄ SKRZYNKĘ (+1 ZŁOM)! WRÓĆ NA STACJĘ!", 5.0)
+			else:
+				c["salvage_scan"] = maxf(0.0, float(c.get("salvage_scan", 0.0)) - delta * 0.2)
 
 	if combat_system and not map_editor.editor_mode:
 		combat_system.step_combat(delta, s, sim, self)
-		if active_contract_type == "COMBAT" and active_target_index == -2:
-			for e in combat_system.enemies:
-				if bool(e.get("is_bounty", false)):
-					active_target_pos = e["pos"]
-					break
+		for c in active_contracts:
+			if str(c.get("type", "")) == "COMBAT":
+				var uid: int = int(c.get("uid", -1))
+				for e in combat_system.enemies:
+					if int(e.get("contract_uid", -2)) == uid or (uid == -1 and bool(e.get("is_bounty", false))):
+						c["target_pos"] = e["pos"]
+						break
 
+	_sync_tracked_fields()
 	_update_status(s, current_zone, nearest_idx, nearest_dist, speed)
 	world_renderer.queue_redraw()
 
@@ -296,29 +306,42 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 	docked_index = station_idx
 	s.linear_velocity = Vector2.ZERO
 	s.angular_velocity = 0.0
+	if sim and station_idx >= 0 and station_idx < map_data.stations.size():
+		sim.log_event("SYSTEM", "Zadokowano: %s" % map_data.stations[station_idx]["name"])
 
-	if active_target_index == station_idx and (active_contract_type in ["FREIGHT", "FRAGILE"] or (active_contract_type == "SALVAGE" and active_salvage_collected)):
-		var final_pay: int = active_contract_payout
-		var rep_gain: int = 5
-		if active_contract_type == "FRAGILE":
-			final_pay = int(roundf(float(active_contract_payout) * (fragile_integrity / 100.0)))
-			rep_gain = 8 if fragile_integrity >= 80.0 else 2
-		elif active_contract_type == "SALVAGE":
-			rep_gain = 9
-		if sim:
-			sim.add_credits(final_pay)
-			sim.add_reputation(rep_gain)
-		else:
-			credits += final_pay
-		deliveries += 1
+	var completed_any: bool = false
+	for i in range(active_contracts.size() - 1, -1, -1):
+		var c: Dictionary = active_contracts[i]
+		var c_type: String = str(c.get("type", "FREIGHT"))
+		var tgt_idx: int = int(c.get("target_idx", -1))
+		if tgt_idx == station_idx and (c_type in ["FREIGHT", "FRAGILE"] or (c_type == "SALVAGE" and bool(c.get("salvage_collected", false)))):
+			var base_pay: int = int(c.get("payout", 500))
+			var final_pay: int = base_pay
+			var rep_gain: int = 5
+			if c_type == "FRAGILE":
+				var integ: float = float(c.get("fragile_integrity", 100.0))
+				final_pay = int(roundf(float(base_pay) * (integ / 100.0)))
+				rep_gain = 8 if integ >= 80.0 else 2
+			elif c_type == "SALVAGE":
+				rep_gain = 9
+			if sim:
+				sim.add_credits(final_pay)
+				sim.add_reputation(rep_gain)
+				sim.log_event("CONTRACT", "Ukończono [%s]: +%d CR, +%d REP" % [str(c.get("name", "")), final_pay, rep_gain])
+			else:
+				credits += final_pay
+			deliveries += 1
+			active_contracts.remove_at(i)
+			completed_any = true
+			if "hud" in s and s.hud and s.hud.has_method("show_alert"):
+				s.hud.show_alert("ZLECENIE UKOŃCZONE! +%d CR | +%d REPUTACJI" % [final_pay, rep_gain], 4.5)
+
+	if completed_any:
+		tracked_contract_idx = clampi(tracked_contract_idx, 0, maxi(0, active_contracts.size() - 1))
+		_sync_tracked_fields()
 		if s.has_method("set_cargo_slot"):
-			s.set_cargo_slot(0, 0.0)
-		active_target_index = -1
-		active_contract_type = "FREIGHT"
-		active_salvage_collected = false
-		fragile_integrity = 100.0
-		if "hud" in s and s.hud and s.hud.has_method("show_alert"):
-			s.hud.show_alert("ZLECENIE UKOŃCZONE! +%d CR | +%d REPUTACJI" % [final_pay, rep_gain], 4.5)
+			var rem_m: float = get_total_contract_cargo_mass()
+			s.set_cargo_slot(s.cargo_slot if rem_m > 0.0 else 0, rem_m)
 
 	if market_system:
 		market_system.step_market()
@@ -396,27 +419,90 @@ func _generate_contract_offers(origin_idx: int) -> void:
 			"enemy_class": 1 if c_type != "COMBAT" else (0 if "SCOUT" in label_name else (2 if "CORVETTE" in label_name else 1))
 		})
 
+func get_total_contract_cargo_mass() -> float:
+	var tot: float = 0.0
+	for c in active_contracts:
+		tot += float(c.get("mass", 0.0))
+	return tot
+
+func _sync_tracked_fields() -> void:
+	if active_contracts.is_empty():
+		active_target_index = -1
+		active_contract_type = "FREIGHT"
+		active_target_pos = Vector2.ZERO
+		active_approx_pos = Vector2.ZERO
+		active_salvage_collected = false
+		salvage_scan_progress = 0.0
+		fragile_integrity = 100.0
+		active_contract_payout = 0
+		return
+	tracked_contract_idx = clampi(tracked_contract_idx, 0, active_contracts.size() - 1)
+	var c: Dictionary = active_contracts[tracked_contract_idx]
+	active_contract_type = str(c.get("type", "FREIGHT"))
+	active_target_index = int(c.get("target_idx", -1))
+	active_target_pos = c.get("target_pos", Vector2.ZERO)
+	active_approx_pos = c.get("approx_pos", active_target_pos)
+	active_origin_index = int(c.get("origin_idx", 0))
+	active_salvage_collected = bool(c.get("salvage_collected", false))
+	salvage_scan_progress = float(c.get("salvage_scan", 0.0))
+	fragile_integrity = float(c.get("fragile_integrity", 100.0))
+	active_contract_payout = int(c.get("payout", 500))
+
+func abandon_contract(idx: int) -> void:
+	if idx < 0 or idx >= active_contracts.size():
+		return
+	var c: Dictionary = active_contracts[idx]
+	var uid: int = int(c.get("uid", -1))
+	if str(c.get("type", "")) == "COMBAT" and combat_system:
+		for j in range(combat_system.enemies.size() - 1, -1, -1):
+			if int(combat_system.enemies[j].get("contract_uid", -2)) == uid:
+				combat_system.enemies.remove_at(j)
+	active_contracts.remove_at(idx)
+	if sim:
+		sim.add_reputation(-5)
+		sim.log_event("CONTRACT", "Porzucono zlecenie: %s (-5 REP)" % str(c.get("name", "")))
+	tracked_contract_idx = clampi(tracked_contract_idx, 0, maxi(0, active_contracts.size() - 1))
+	_sync_tracked_fields()
+	var s = _find_ship()
+	if s and s.has_method("set_cargo_slot"):
+		var rem_m: float = get_total_contract_cargo_mass()
+		s.set_cargo_slot(s.cargo_slot if rem_m > 0.0 else 0, rem_m)
+
 func accept_contract_offer(o: Dictionary, slot: int) -> void:
 	var s = _find_ship()
-	if not s:
+	if not s or active_contracts.size() >= 4:
 		return
-	active_contract_type = str(o.get("type", "FREIGHT"))
-	active_target_index = int(o["target_idx"])
-	active_target_pos = o.get("target_pos", Vector2.ZERO)
-	active_approx_pos = active_target_pos + Vector2.RIGHT.rotated(randf_range(0.0, TAU)) * randf_range(1600.0, 3800.0)
-	active_origin_index = int(o.get("origin_idx", 0))
-	active_contract_payout = int(o["payout"])
-	active_salvage_collected = false
-	salvage_scan_progress = 0.0
-	fragile_integrity = 100.0
-	if active_contract_type == "COMBAT":
-		active_target_index = -2 # Specjalny cel bojowy poza stacjami
+	var c_type: String = str(o.get("type", "FREIGHT"))
+	var t_pos: Vector2 = o.get("target_pos", Vector2.ZERO)
+	var approx_p: Vector2 = t_pos + Vector2.RIGHT.rotated(randf_range(0.0, TAU)) * randf_range(1600.0, 3800.0)
+	var uid: int = _next_contract_uid
+	_next_contract_uid += 1
+	var entry := {
+		"uid": uid,
+		"type": c_type,
+		"target_idx": -2 if c_type == "COMBAT" else int(o["target_idx"]),
+		"target_pos": t_pos,
+		"approx_pos": approx_p,
+		"origin_idx": int(o.get("origin_idx", 0)),
+		"name": str(o.get("name", "CEL")),
+		"mass": float(o.get("mass", 0.0)),
+		"payout": int(o["payout"]),
+		"salvage_collected": false,
+		"salvage_scan": 0.0,
+		"fragile_integrity": 100.0
+	}
+	active_contracts.append(entry)
+	tracked_contract_idx = active_contracts.size() - 1
+	if c_type == "COMBAT":
 		var combat = get_tree().root.find_child("CombatSystem", true, false)
 		if combat and combat.has_method("spawn_bounty_enemy"):
-			combat.spawn_bounty_enemy(active_target_pos, active_contract_payout, int(o.get("enemy_class", 1)))
+			combat.spawn_bounty_enemy(t_pos, int(o["payout"]), int(o.get("enemy_class", 1)), uid)
+	if sim:
+		sim.log_event("CONTRACT", "Przyjęto [%s]: %s (+%d CR)" % [c_type, entry["name"], entry["payout"]])
+	_sync_tracked_fields()
 	if s.has_method("set_cargo_slot"):
-		var m_t: float = float(o["mass"])
-		s.set_cargo_slot(slot if m_t > 0.0 else 0, m_t)
+		var tot_m: float = get_total_contract_cargo_mass()
+		s.set_cargo_slot(slot if tot_m > 0.0 else 0, tot_m)
 
 func _on_contract_accepted(target_idx: int, cargo_mass_t: float, payout: int, slot: int) -> void:
 	var s = _find_ship()
@@ -441,11 +527,16 @@ func _on_hard_impact() -> void:
 	if sim:
 		sim.blow_fuse("fuse_01")
 		sim.apply_hull_damage(18.0)
+	for c in active_contracts:
+		if str(c.get("type", "")) == "FRAGILE":
+			c["fragile_integrity"] = maxf(0.0, float(c.get("fragile_integrity", 100.0)) - 35.0)
+	_sync_tracked_fields()
 	if active_contract_type == "FRAGILE" and active_target_index != -1:
-		fragile_integrity = maxf(0.0, fragile_integrity - 35.0)
 		var s = _find_ship()
 		if s and "hud" in s and s.hud and s.hud.has_method("show_alert"):
 			s.hud.show_alert("USZKODZONO DELIKATNY ŁADUNEK! STAN: %d%%" % int(fragile_integrity), 4.5)
+	if sim:
+		sim.log_event("FAULT", "Twarde uderzenie na stacji (-18 HP, spalony bezpiecznik)")
 
 func _fmt_dist(d_m: float) -> String:
 	return UiTheme.format_distance(d_m)

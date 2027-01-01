@@ -79,6 +79,8 @@ func reset_new_game(sim: Node) -> void:
 	sim.reactor_rods = 100.0
 	sim.cooling_valve = 1.0
 	sim.radar_gain = 1.0
+	sim.sim_time_seconds = 28800.0
+	sim.event_history.clear()
 
 	for id in ["battery_01", "breaker_01", "fuse_01", "pump_01", "reactor_01", "cooling_01", "rcs_01", "life_support_01", "engine_01", "radar_01", "mining_01", "weapon_01"]:
 		var n = sim.get_node_or_null(id)
@@ -123,12 +125,15 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 			"fuse_is_improvised": sim.fuse_is_improvised,
 			"reactor_rods": sim.reactor_rods,
 			"cooling_valve": sim.cooling_valve,
-			"radar_gain": sim.radar_gain
+			"radar_gain": sim.radar_gain,
+			"sim_time_seconds": sim.sim_time_seconds
 		},
 		"dock": {
 			"active_target_index": dock.active_target_index,
 			"active_contract_payout": dock.active_contract_payout,
-			"deliveries": dock.deliveries
+			"deliveries": dock.deliveries,
+			"active_contracts": dock.active_contracts,
+			"tracked_contract_idx": dock.tracked_contract_idx
 		}
 	}
 
@@ -178,6 +183,7 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	sim.reactor_rods = float(sim_d.get("reactor_rods", 100.0))
 	sim.cooling_valve = float(sim_d.get("cooling_valve", 1.0))
 	sim.radar_gain = float(sim_d.get("radar_gain", 1.0))
+	sim.sim_time_seconds = float(sim_d.get("sim_time_seconds", 28800.0))
 	sim.propagate_voltage()
 
 	var ship_d: Dictionary = parsed.get("ship", {})
@@ -195,4 +201,18 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	dock.active_target_index = int(dock_d.get("active_target_index", -1))
 	dock.active_contract_payout = int(dock_d.get("active_contract_payout", 500))
 	dock.deliveries = int(dock_d.get("deliveries", 0))
+	if "active_contracts" in dock and dock_d.has("active_contracts"):
+		dock.active_contracts.clear()
+		for ac in dock_d["active_contracts"]:
+			var item: Dictionary = ac.duplicate()
+			if item.has("target_pos") and typeof(item["target_pos"]) == TYPE_STRING:
+				var v = str_to_var("Vector2" + str(item["target_pos"]))
+				item["target_pos"] = v if typeof(v) == TYPE_VECTOR2 else Vector2.ZERO
+			if item.has("approx_pos") and typeof(item["approx_pos"]) == TYPE_STRING:
+				var v2 = str_to_var("Vector2" + str(item["approx_pos"]))
+				item["approx_pos"] = v2 if typeof(v2) == TYPE_VECTOR2 else Vector2.ZERO
+			dock.active_contracts.append(item)
+		dock.tracked_contract_idx = int(dock_d.get("tracked_contract_idx", 0))
+		if dock.has_method("_sync_tracked_fields"):
+			dock._sync_tracked_fields()
 	return true

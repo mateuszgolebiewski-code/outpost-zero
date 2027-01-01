@@ -118,10 +118,15 @@
 - [x] System samoobrony: działko kinetyczne (`[X]` uzbrojenie, śledzenie kursora, przewidywana trajektoria, strzał `LPM` z dziedziczeniem prędkości i odrzutem, limit amunicji + zakup na stacji lub crafting ze złomu w `[M]`).
 - [x] Warunki przegranej (`GAME OVER`: zniszczenie kadłuba lub brak `O2`) i ekran podsumowania.
 
-## Faza 14: Wieloetapowe procedury naprawcze (Głęboka inżynieria) (ACTIVE)
-- [ ] Zastąpienie prostego przycisku naprawy wieloetapowymi procedurami na kartach systemów (zamykanie zaworów, SCRAM reaktora, odcięcie zasilania przed kalibracją, zużywanie łat/złomu).
+## Faza 13.5: Kalendarz/Zegar, Dziennik Zdarzeń (Log) i Dziennik Misji [J] (DONE)
+- [x] Kalendarz i zegar pokładowy w skali gry (`2184-04-12 | HH:MM:SS`) zsynchronizowany z Time Warp (`ShipSimulation`, `SaveManager`, panel czasu w `ship_hud.gd`).
+- [x] Panel logów wydarzeń w lewym dolnym rogu (styl MMO/CRT, kolory kategorii, zwijanie `[-]`, timestampy z zegara gry).
+- [x] Możliwość przyjmowania do 4 zleceń jednocześnie (`active_contracts` w `station_dock.gd`) oraz panel `DZIENNIK MISJI` (`panel_journal.tscn/.gd`, `[J]`) z opcją śledzenia i porzucania misji.
 
-## Faza 15: Finalna Oprawa Cassette Futurism i Audio
+## Faza 14: Wieloetapowe procedury naprawcze (Głęboka inżynieria) (DONE)
+- [x] Zastąpienie prostego przycisku naprawy wieloetapowymi procedurami na kartach systemów (`cooling_01`, `reactor_01`, `rcs_01`, `life_support_01`, `radar_01`): zamykanie zaworów/pompy, SCRAM reaktora i opuszczenie prętów, odcięcie zasilania przed kalibracją, zużywanie łat/złomu.
+
+## Faza 15: Finalna Oprawa Cassette Futurism i Audio (ACTIVE)
 - [ ] Docelowe sprite'y paneli, statku, planet i asteroid w `assets/sprites/` (zgodnie z `docs/ASSETS_SPEC.md`).
 - [ ] Pełne dźwięki ciągu, pomp, wentylatorów, zaworów, górnictwa, działek i alarmów w `assets/audio/`.
 
@@ -163,3 +168,4 @@
 - `[WARP, RADAR & TEMPO PODRÓŻY]` Zsynchronizowano Time Warp dla całego świata (`combat_system`, `npc_traffic`, skanowanie wraków w `station_dock.gd`), dodano przybliżoną strefę poszukiwań dla misji `SALVAGE`/`COMBAT` poza zasięgiem radaru (`world_renderer.gd`), wykrywanie bliskiego przelotu pocisku przez wroga (`combat_system.gd`) oraz spowolniono wizualny przelot w `1x` przy zachowaniu szybkiego obrotu RCS.
 - `[ORBITA KSP-STYLE]` Zastąpiono prostą linię lotu pełną trajektorią grawitacyjną (`world_renderer.gd`) ze znacznikami `PE` (Periapsis), `AP` (Apoapsis), `KOLIZJA`, wektorami `PROGRADE`/`RETROGRADE` oraz dodano autopilot `[V] SAS` (`ship_view.gd`, `panel_cockpit.gd`).
 - `[KOLIZJE & PASEK CZASU]` Dodano zderzenia z planetami/gwiazdą `SOL` (`GAME OVER` przy dużej prędkości, odbicie + `-25 HP` przy niskiej) i automatyczny zrzut Time Warp do `1x` w strefie blisko powierzchni (`ship_view.gd`) oraz nowy panel sterowania czasem w prawym górnym rogu (`1x`, `<<`, `>>`, wskaźnik) w `ship_hud.gd`.
+- `[FAZA 13.5 & 14]` Dodano zegar/kalendarz zsynchronizowany z Time Warp (`ship_simulation.gd`, `save_system.gd`), zwijany log zdarzeń MMO w lewym dolnym rogu (`ship_hud.gd`), do 4 aktywnych kontraktów + `panel_journal.tscn/.gd` (`[J]`) oraz wieloetapowe procedury naprawcze na 5 kartach systemów (`repair_system_stepped()`). Zaktualizowano `ARCHITECTURE.md`, `IDEAS.md` i `README.md`.

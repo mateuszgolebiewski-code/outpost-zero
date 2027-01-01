@@ -73,10 +73,11 @@ func _refresh_ui() -> void:
 	pressure_bar.value = node.pressure_in
 	valve_label.text = "ZAWÓR PRZEPŁYWU: %d%%" % int(sim.cooling_valve * 100.0)
 
-	if node.fault_state != 0:
-		status_label.text = "STAN: WYCIEK CHŁODZIWA! (2.5x grzanie)"
-		status_label.modulate = Color(1.0, 0.35, 0.3)
-		repair_btn.disabled = false
+	if node.fault_state != 0 or node.health < 50.0:
+		var req: Dictionary = sim.get_repair_requirement("cooling_01")
+		status_label.text = "AWARIA! " + str(req["hint"])
+		status_label.modulate = Color(1.0, 0.35, 0.3) if not bool(req["can_repair"]) else Color(1.0, 0.78, 0.25)
+		repair_btn.disabled = not bool(req["can_repair"])
 	elif node.voltage_in <= 0.0:
 		status_label.text = "STAN: BRAK ZASILANIA"
 		status_label.modulate = Color(1.0, 0.78, 0.25)
@@ -101,6 +102,6 @@ func _on_valve_changed(val: float) -> void:
 		_refresh_ui()
 
 func _on_repair_pressed() -> void:
-	if sim and sim.repair_system("cooling_01"):
+	if sim and sim.repair_system_stepped("cooling_01"):
 		_play_click()
 		_refresh_ui()

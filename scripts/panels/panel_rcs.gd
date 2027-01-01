@@ -55,10 +55,11 @@ func _refresh_ui() -> void:
 	var ok: bool = sim.is_rcs_powered()
 	pwr_led.color = Color(0.2, 0.95, 0.2) if ok else Color(0.95, 0.2, 0.2)
 
-	if node.fault_state != 0:
-		status_label.text = "STAN: ZACIĘTY ZAWÓR RCS!"
-		status_label.modulate = Color(1.0, 0.35, 0.3)
-		repair_btn.disabled = false
+	if node.fault_state != 0 or node.health < 50.0:
+		var req: Dictionary = sim.get_repair_requirement("rcs_01")
+		status_label.text = "AWARIA! " + str(req["hint"])
+		status_label.modulate = Color(1.0, 0.35, 0.3) if not bool(req["can_repair"]) else Color(1.0, 0.78, 0.25)
+		repair_btn.disabled = not bool(req["can_repair"])
 	elif node.voltage_in <= 0.0:
 		status_label.text = "STAN: BRAK ZASILANIA (%.2f V)" % node.voltage_in
 		status_label.modulate = Color(1.0, 0.78, 0.25)
@@ -78,6 +79,6 @@ func _on_valve_pressed() -> void:
 		_refresh_ui()
 
 func _on_repair_pressed() -> void:
-	if sim and sim.repair_system("rcs_01"):
+	if sim and sim.repair_system_stepped("rcs_01"):
 		_play_click()
 		_refresh_ui()
