@@ -19,6 +19,10 @@
 - [x] **Progresja floty (start małą jednostką o ograniczonym zasięgu, zarabianie na większą)** -> Dodano do **Fazy 7**.
 - [x] **Radar jako moduł (awarie, moc/zasięg) oraz widoczność statków NPC** -> Dodano do **Fazy 8**.
 - [x] **Menu Główne (Nowa Gra, Zapis/Wczytanie, Edytor Świata z poziomu menu, Wyjście)** -> Dodano do **Fazy 9**.
+- [x] **Specyfikacja assetów 2D (`docs/ASSETS_SPEC.md`), odświeżony HUD i okno Opcji (regulacja ilości NPC)** -> Dodano do **Fazy 10**.
+- [x] **Większa skala układu, masa/grawitacja obiektów oraz Time Warp do `3000x`** -> Dodano do **Fazy 11**.
+- [x] **HP kadłuba i każdego modułu z zależnościami + górnictwo na proceduralnych polach asteroid/szczątków** -> Dodano do **Fazy 12**.
+- [x] **Specjalizacje stacji, nowe pętle rozgrywki (ratownictwo/serwis/delikatny fracht) i walka działkami kinetycznymi na długi dystans** -> Dodano do **Fazy 13**.
 
 ---
 

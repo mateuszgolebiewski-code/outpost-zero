@@ -69,9 +69,28 @@
 - [x] System zapisu i wczytania stanu gry (`user://savegame.json`: statek, moduły, kredyty, ekwipunek, aktywny kontrakt).
 - [x] Bezpośrednie przejście do edytora świata z poziomu Menu Głównego i powrót do menu.
 
-## Faza 10: Oprawa Cassette Futurism i Audio (ACTIVE)
-- [ ] Docelowe sprite'y paneli i statku w `assets/sprites/`.
-- [ ] Dźwięki ciągu, pomp, wentylatorów, zaworów i alarmów w `assets/audio/`.
+## Faza 10: Szlify HUD, Opcje i Specyfikacja Assetów (ACTIVE)
+- [ ] Dokument `docs/ASSETS_SPEC.md` (konkretne cechy modeli 2D w rzucie prostokątnym, rozdzielczości w px, formaty, nazwy plików i foldery docelowe w `assets/sprites/`).
+- [ ] Odświeżenie HUD i okien w kierunku docelowej estetyki *Cassette Futurism* (spójna paleta, pasy ostrzegawcze, czytelniejsze paski i kontrolki).
+- [ ] Okno **OPCJE** w Menu Głównym (m.in. suwak ilości statków NPC oraz konfiguracja zapisu).
+
+## Faza 11: Skala Układu, Grawitacja i Time Warp 3000x
+- [ ] Zwiększenie skali układu planetarnego oraz przebudowa Time Warp do `3000x` (bezpieczny krok symulacji bez psucia fizyki i timerów UI).
+- [ ] Parametry fizyczne obiektów (masa gwiazdy, planet, baz i statków) oraz przyciąganie grawitacyjne (SOI) z wektorem grawitacji na HUD.
+
+## Faza 12: HP Kadłuba, Degradacja Modułów i Górnictwo
+- [ ] System HP kadłuba oraz stopniowa degradacja modułów przy uszkodzeniach i kolizjach (wpływ na sprawność i zależności w `ShipSimulation`).
+- [ ] Proceduralne pola asteroid i szczątków na mapie.
+- [ ] Moduł wydobywczy (wiertło/laser górniczy: pobór mocy, grzanie, awarie) umożliwiający samodzielne wydobycie złomu i rudy.
+
+## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji i Samoobrona
+- [ ] Specjalizacje stacji w `MarketSystem` (Przemysłowa, Górnicza, Badawcza, Hub) wpływające na ceny i dostępność usług.
+- [ ] Nowe typy kontraktów poza przewozem (ratownictwo wraków, serwis bojowy, delikatny ładunek wrażliwy na przeciążenia).
+- [ ] Prosty system walki / samoobrony oparty o działka kinetyczne na długi dystans z pełną fizyką newtonowską (dziedziczenie prędkości pocisku, odrzut, pobór mocy).
+
+## Faza 14: Finalna Oprawa Cassette Futurism i Audio
+- [ ] Docelowe sprite'y paneli, statku, planet i asteroid w `assets/sprites/` (zgodnie z `docs/ASSETS_SPEC.md`).
+- [ ] Pełne dźwięki ciągu, pomp, wentylatorów, zaworów, górnictwa, działek i alarmów w `assets/audio/`.
 
 ---
 
@@ -91,3 +110,4 @@
 - `[FAZA 8A]` Dodano moduł radaru (`radar_01`, `radar_array`, `get_radar_range()`), kartę `panel_radar.tscn/.gd` z listą kontaktów, symulację ruchu statków NPC (`scripts/world/npc_traffic.gd`) oraz rysowanie zasięgu radaru i kontaktów NPC w `world_renderer.gd`. Zaktualizowano `ARCHITECTURE.md`.
 - `[FAZA 8B]` Dodano giełdę surowców (`scripts/world/market_system.gd`, zakładka `GIEŁDA` z wykresem cen w `panel_station.gd`) oraz terminal automatyzacji (`panel_automation.tscn/.gd`, `[U]`, reguły `IF/THEN` w `ship_simulation.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
 - `[FAZA 9]` Dodano `SaveManager` (`scripts/core/save_system.gd`), Menu Główne (`scenes/main_menu.tscn`, `scripts/ui/main_menu.gd`), menu pauzy/zapisu pod `[ESC]` w `ship_hud.gd` oraz bezpośrednie wejście do Edytora Świata z menu i powrót (`map_editor.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
+- `[ROADMAPA]` Rozbudowano `docs/ROADMAP.md` o Fazy 10–14 na podstawie zaakceptowanych pomysłów z `docs/IDEAS.md`.
