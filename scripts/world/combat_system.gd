@@ -5,17 +5,17 @@ extends Node
 const ENEMY_CLASSES: Array[Dictionary] = [
 	{
 		"id": "scout", "name": "SCOUT-DRONE", "tier_tag": "NISKI",
-		"hp": 80.0, "mass": 6.0, "thrust": 280.0, "turn_speed": 2.4,
+		"hp": 80.0, "mass": 6.0, "thrust": 110.0, "turn_speed": 2.4,
 		"radius": 18.0, "damage": 10.0, "fire_cd": 1.5, "proj_speed": 1500.0, "pay_mult": 0.9
 	},
 	{
 		"id": "raider", "name": "PIRAT-RAIDER", "tier_tag": "ŚREDNI",
-		"hp": 150.0, "mass": 11.0, "thrust": 420.0, "turn_speed": 1.7,
+		"hp": 150.0, "mass": 11.0, "thrust": 170.0, "turn_speed": 1.7,
 		"radius": 26.0, "damage": 16.0, "fire_cd": 2.0, "proj_speed": 1650.0, "pay_mult": 1.4
 	},
 	{
 		"id": "corvette", "name": "CORVETTE-MK2", "tier_tag": "WYSOKI",
-		"hp": 260.0, "mass": 18.0, "thrust": 560.0, "turn_speed": 1.15,
+		"hp": 260.0, "mass": 18.0, "thrust": 230.0, "turn_speed": 1.15,
 		"radius": 36.0, "damage": 22.0, "fire_cd": 2.5, "proj_speed": 1750.0, "pay_mult": 2.1
 	}
 ]
@@ -110,13 +110,20 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 			for j in range(enemies.size() - 1, -1, -1):
 				var e: Dictionary = enemies[j]
 				var closest: Vector2 = Geometry2D.get_closest_point_to_segment(e["pos"], prev_pos, next_pos)
-				if closest.distance_to(e["pos"]) <= float(e["radius"]):
+				var d_miss: float = closest.distance_to(e["pos"])
+				if d_miss <= float(e["radius"]):
 					e["hp"] = float(e["hp"]) - float(p["damage"])
 					e["aggro"] = true
 					hit = true
 					if float(e["hp"]) <= 0.0:
 						_on_enemy_destroyed(j, ship, sim, dock)
 					break
+				elif not bool(e["aggro"]) and d_miss <= 1800.0:
+					e["aggro"] = true
+					if "time_scale_idx" in ship and ship.time_scale_idx > 0:
+						ship._set_time_warp_idx(0)
+					if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
+						ship.hud.show_alert("WRÓG WYKRYŁ OSTRZAŁ I RUSZA DO ATAKU!", 4.0)
 		else:
 			var closest_s: Vector2 = Geometry2D.get_closest_point_to_segment(ship.global_position, prev_pos, next_pos)
 			if closest_s.distance_to(ship.global_position) <= 58.0:
@@ -144,12 +151,16 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 		if not bool(e["aggro"]):
 			if dist < 9000.0 and not player_safe:
 				e["aggro"] = true
+				if "time_scale_idx" in ship and ship.time_scale_idx > 0:
+					ship._set_time_warp_idx(0)
+				if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
+					ship.hud.show_alert("WYKRYTO WROGA (%s) — ZWOLNIONO CZAS DO 1x!" % e["name"], 4.0)
 		elif dist > 24000.0 or player_safe:
 			e["aggro"] = false
 
 		if bool(e["aggro"]) and dist > 1.0:
 			var dir_to_p: Vector2 = to_player / dist
-			var desired_vel: Vector2 = dir_to_p * 260.0 if dist > 1900.0 else dir_to_p.rotated(PI * 0.45) * 160.0
+			var desired_vel: Vector2 = dir_to_p * 145.0 if dist > 1900.0 else dir_to_p.rotated(PI * 0.45) * 95.0
 			var delta_v: Vector2 = desired_vel - e["vel"]
 			if delta_v.length() > 15.0:
 				var target_ang: float = delta_v.angle()

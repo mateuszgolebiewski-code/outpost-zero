@@ -25,7 +25,7 @@ func initialize(data, target_count: int = 8) -> void:
 		var t: float = randf_range(0.1, 0.85)
 		var pos: Vector2 = p_from.lerp(p_to, t)
 		var dir: Vector2 = (p_to - p_from).normalized()
-		var speed: float = randf_range(260.0, 480.0)
+		var speed: float = randf_range(75.0, 145.0)
 		var npc_name: String = NPC_NAMES[i] if i < NPC_NAMES.size() else ("SHIP-%02d" % (i + 1))
 		npcs.append({
 			"name": npc_name,

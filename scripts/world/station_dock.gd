@@ -29,6 +29,8 @@ var docked_index: int = -1
 var active_target_index: int = -1
 var active_contract_type: String = "FREIGHT"
 var active_target_pos: Vector2 = Vector2.ZERO
+var active_approx_pos: Vector2 = Vector2.ZERO
+var active_approx_radius: float = 5500.0
 var active_origin_index: int = 0
 var active_salvage_collected: bool = false
 var salvage_scan_progress: float = 0.0
@@ -198,18 +200,25 @@ func step_world_warp(extra_dt: float) -> void:
 		if market_system._tick_timer >= 20.0:
 			market_system._tick_timer = 0.0
 			market_system.step_market()
+	if combat_system and not map_editor.editor_mode and extra_dt > 0.0:
+		var s = _find_ship()
+		var steps: int = clampi(int(ceil(extra_dt / 0.05)), 1, 16)
+		var sub_dt: float = extra_dt / float(steps)
+		for _i in range(steps):
+			combat_system.step_combat(sub_dt, s, sim, self)
 
 func _physics_process(delta: float) -> void:
+	var s = _find_ship()
+	var world_dt: float = delta * (s.warp_factor if (s and "warp_factor" in s) else 1.0)
 	pulse_time += delta
 	if hard_impact_cooldown > 0.0:
 		hard_impact_cooldown = max(0.0, hard_impact_cooldown - delta)
-	_contracts_refresh_timer -= delta
+	_contracts_refresh_timer -= world_dt
 	if _contracts_refresh_timer <= 0.0:
 		_contracts_refresh_timer = 180.0
 		if docked_index != -1:
 			_generate_contract_offers(docked_index)
 
-	var s = _find_ship()
 	if not s:
 		status_label.text = "SIEĆ STACJI: Brak wykrytego statku!"
 		return
@@ -247,7 +256,7 @@ func _physics_process(delta: float) -> void:
 
 	if active_contract_type == "SALVAGE" and not active_salvage_collected and active_target_pos != Vector2.ZERO:
 		if s.global_position.distance_to(active_target_pos) <= 450.0:
-			salvage_scan_progress = minf(1.0, salvage_scan_progress + delta * 0.45)
+			salvage_scan_progress = minf(1.0, salvage_scan_progress + world_dt * 0.45)
 			if salvage_scan_progress >= 1.0:
 				active_salvage_collected = true
 				active_target_index = active_origin_index
@@ -260,6 +269,11 @@ func _physics_process(delta: float) -> void:
 
 	if combat_system and not map_editor.editor_mode:
 		combat_system.step_combat(delta, s, sim, self)
+		if active_contract_type == "COMBAT" and active_target_index == -2:
+			for e in combat_system.enemies:
+				if bool(e.get("is_bounty", false)):
+					active_target_pos = e["pos"]
+					break
 
 	_update_status(s, current_zone, nearest_idx, nearest_dist, speed)
 	world_renderer.queue_redraw()
@@ -389,6 +403,7 @@ func accept_contract_offer(o: Dictionary, slot: int) -> void:
 	active_contract_type = str(o.get("type", "FREIGHT"))
 	active_target_index = int(o["target_idx"])
 	active_target_pos = o.get("target_pos", Vector2.ZERO)
+	active_approx_pos = active_target_pos + Vector2.RIGHT.rotated(randf_range(0.0, TAU)) * randf_range(1600.0, 3800.0)
 	active_origin_index = int(o.get("origin_idx", 0))
 	active_contract_payout = int(o["payout"])
 	active_salvage_collected = false
@@ -453,12 +468,23 @@ func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest
 		terminal_btn.visible = is_docked
 
 	var contract_line = ""
+	var r_range: float = sim.get_radar_range() if (sim and sim.has_method("get_radar_range")) else 0.0
 	if active_contract_type == "COMBAT" and active_target_index == -2:
-		var c_dist = s.global_position.distance_to(active_target_pos)
-		contract_line = "KONTRAKT BOJOWY: Pirat | DYST: %s (+%d CR)" % [_fmt_dist(c_dist), active_contract_payout]
+		var in_rdr: bool = r_range > 0.0 and s.global_position.distance_to(active_target_pos) <= r_range
+		if in_rdr:
+			var c_dist = s.global_position.distance_to(active_target_pos)
+			contract_line = "KONTRAKT BOJOWY: Cel na radarze | DYST: %s (+%d CR)" % [_fmt_dist(c_dist), active_contract_payout]
+		else:
+			var a_dist = s.global_position.distance_to(active_approx_pos)
+			contract_line = "KONTRAKT BOJOWY: Strefa poszukiwań | DYST: ~%s (+%d CR)" % [_fmt_dist(a_dist), active_contract_payout]
 	elif active_contract_type == "SALVAGE" and not active_salvage_collected and active_target_index != -1:
-		var s_dist = s.global_position.distance_to(active_target_pos)
-		contract_line = "RATOWNICTWO: Wrak | DYST: %s | SKAN: %d%%" % [_fmt_dist(s_dist), int(salvage_scan_progress * 100.0)]
+		var in_rdr_s: bool = r_range > 0.0 and s.global_position.distance_to(active_target_pos) <= r_range
+		if in_rdr_s:
+			var s_dist = s.global_position.distance_to(active_target_pos)
+			contract_line = "RATOWNICTWO: Wrak | DYST: %s | SKAN: %d%%" % [_fmt_dist(s_dist), int(salvage_scan_progress * 100.0)]
+		else:
+			var as_dist = s.global_position.distance_to(active_approx_pos)
+			contract_line = "RATOWNICTWO: Strefa wraku | DYST: ~%s" % _fmt_dist(as_dist)
 	elif active_target_index == -1 or active_target_index >= map_data.stations.size():
 		contract_line = "ZLECENIE: Brak — zadokuj i otwórz [B] Terminal Stacji"
 	else:

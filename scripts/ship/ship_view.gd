@@ -7,11 +7,11 @@ const ShipCameraScript = preload("res://scripts/ship/ship_camera.gd")
 const ShipHUDScript = preload("res://scripts/ship/ship_hud.gd")
 const ShipRendererScript = preload("res://scripts/ship/ship_renderer.gd")
 
-@export var thrust_force: float = 240.0
-@export var retro_force: float = 200.0
-@export var torque_force: float = 3200.0
+@export var thrust_force: float = 95.0
+@export var retro_force: float = 90.0
+@export var torque_force: float = 3800.0
 @export var com_torque_factor: float = 0.35
-@export var max_angular_speed: float = 2.6
+@export var max_angular_speed: float = 2.8
 @export var base_mass: float = 8.0
 @export var cargo_mass: float = 0.0
 

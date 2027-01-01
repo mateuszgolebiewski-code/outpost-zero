@@ -140,15 +140,26 @@ func _draw() -> void:
 
 		draw_string(font, p + Vector2(-dock_node.dock_radius * 0.6, -dock_node.dock_radius - 14.0 * inv_zoom), "%s [%s]" % [st["name"], st.get("type", "HUB")], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, ring_color)
 
-	# 5b. Znacznik celu kontraktów SALVAGE / COMBAT
+	# 5b. Znacznik celu kontraktów SALVAGE / COMBAT (przybliżona strefa poza radarem, dokładny cel w zasięgu radaru)
 	if dock_node.active_contract_type in ["SALVAGE", "COMBAT"] and not dock_node.active_salvage_collected and dock_node.active_target_pos != Vector2.ZERO:
 		if dock_node.active_target_index != -1:
+			var ship_ref = dock_node._find_ship()
+			var r_range_c: float = dock_node.sim.get_radar_range() if (dock_node.sim and dock_node.sim.has_method("get_radar_range")) else 0.0
 			var tp: Vector2 = dock_node.active_target_pos
+			var in_radar: bool = ship_ref != null and r_range_c > 0.0 and ship_ref.global_position.distance_to(tp) <= r_range_c
 			var pulse_t: float = 0.6 + 0.4 * sin(dock_node.pulse_time * 6.0)
-			var t_col: Color = Color(1.0, 0.35, 0.25, pulse_t) if dock_node.active_contract_type == "COMBAT" else Color(1.0, 0.80, 0.25, pulse_t)
-			draw_arc(tp, 360.0, 0.0, TAU, 36, t_col, 2.2 * inv_zoom)
-			var t_lbl: String = "CEL: PIRAT" if dock_node.active_contract_type == "COMBAT" else "CEL: WRAK (SKAN)"
-			draw_string(font, tp + Vector2(-60.0 * inv_zoom, -400.0), t_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, t_col)
+			if in_radar:
+				var t_col: Color = Color(1.0, 0.35, 0.25, pulse_t) if dock_node.active_contract_type == "COMBAT" else Color(1.0, 0.80, 0.25, pulse_t)
+				draw_arc(tp, 360.0, 0.0, TAU, 36, t_col, 2.2 * inv_zoom)
+				var t_lbl: String = "CEL: PIRAT" if dock_node.active_contract_type == "COMBAT" else "CEL: WRAK (SKAN)"
+				draw_string(font, tp + Vector2(-60.0 * inv_zoom, -400.0), t_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, t_col)
+			else:
+				var ap: Vector2 = dock_node.active_approx_pos
+				var ar: float = dock_node.active_approx_radius
+				var a_col: Color = Color(1.0, 0.55, 0.25, 0.45 * pulse_t)
+				draw_arc(ap, ar, 0.0, TAU, 48, a_col, 2.0 * inv_zoom)
+				draw_circle(ap, ar, Color(a_col.r, a_col.g, a_col.b, 0.05))
+				draw_string(font, ap + Vector2(-120.0 * inv_zoom, -ar - 20.0 * inv_zoom), "STREFA POSZUKIWAŃ (POZA RADAREM)", HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, Color(1.0, 0.68, 0.30, 0.85))
 
 	# 6. Zasięg radaru, wiązka lasera górniczego i statki NPC
 	var s = dock_node._find_ship()
@@ -215,8 +226,11 @@ func _draw() -> void:
 
 		if combat_system:
 			var enemy_tex := _get_tex("res://assets/sprites/world/enemy_drone.png")
+			var detect_r: float = maxf(radar_range, 1800.0)
 			for e in combat_system.enemies:
 				var ep: Vector2 = e["pos"]
+				if s.global_position.distance_to(ep) > detect_r:
+					continue
 				var er: float = float(e.get("radius", 24.0))
 				var e_rot: float = float(e.get("rot", 0.0))
 				var e_col := Color(1.0, 0.25, 0.22, 0.95)
