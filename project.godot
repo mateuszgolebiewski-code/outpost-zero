@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="rig"
-run/main_scene="uid://3r824rophl53"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 ShipSimulation="*uid://cx28iufetsbie"
 TestCircuit="*uid://cfr5obxa8lico"
+SaveManager="*res://scripts/core/save_system.gd"
 
 [display]
 

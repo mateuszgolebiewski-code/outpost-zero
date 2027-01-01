@@ -70,6 +70,21 @@ func _ready() -> void:
 
 	_build_hud()
 	world_renderer.queue_redraw()
+	call_deferred("_handle_startup_flags")
+
+func _handle_startup_flags() -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if not save_mgr:
+		return
+	var s = _find_ship()
+	if save_mgr.start_in_editor:
+		save_mgr.start_in_editor = false
+		map_editor.set_editor_mode(true)
+		if s and "cam" in s and s.cam:
+			s.cam.target_zoom = 0.04
+	elif save_mgr.pending_load:
+		save_mgr.pending_load = false
+		save_mgr.load_game(s, self, sim)
 
 func _build_hud() -> void:
 	ui_layer = CanvasLayer.new()

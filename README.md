@@ -6,7 +6,9 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 
 ---
 
-## Aktualny stan projektu (Fazy 0–8 ukończone)
+## Aktualny stan projektu (Fazy 0–9 ukończone — Wczesny Prototyp)
+
+* **System gry (`main_menu.tscn` + `SaveManager`):** Menu Główne (*Nowa Gra*, *Wczytaj Grę*, *Edytor Świata*, *Wyjście*), zapis i odczyt postępów do `user://savegame.json` oraz menu pauzy pod `[ESC]`.
 
 * **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i systemy statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`, `radar_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), kredyty, zapasy naprawcze, klasy statków, poziomy modułów, ładunek handlowy i reguły automatyzacji `IF/THEN`.
 * **Przeciągane okna (Tactile UI, natywne `1920×1080`):** Dedykowane panele dla rozdzielni, chłodzenia, reaktora, RCS, O2, silnika, radaru, kokpitu (`[K]`), multimetru/warsztatu (`[M]`), automatyzacji (`[U]`) i terminala stacji (`[B]`) — wszystkie można otwierać równocześnie, przesuwać myszką i zamykać przyciskiem `×`.
@@ -32,6 +34,7 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `U` — terminal automatyzacji (reguły `IF / THEN`)
 * `B` (po zadokowaniu) — Terminal Stacji (zlecenia, giełda, moduły, flota, serwis)
 * `E` — zamknięcie otwartych paneli systemowych
+* `ESC` — menu pauzy / zapis gry / powrót do Menu Głównego
 * `C` — zmiana slotu ładunku (`BRAK` / `PRZÓD` / `TYŁ LEWO` / `TYŁ PRAWO`) i przeliczenie `CoM`
 * `T` — linia predykcji toru lotu
 * `,` / `.` (lub `[` / `]`) — Time Warp (`1x`–`500x`)

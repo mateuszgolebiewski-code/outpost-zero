@@ -6,9 +6,10 @@
 ---
 
 ## 1. Konfiguracja i Autoloads
-* `project.godot` — główna konfiguracja projektu (Godot 4.8), rozdzielczość/stretch (`canvas_items` / `expand`), definicje Autoloadów:
+* `project.godot` — główna konfiguracja projektu (Godot 4.8), scena startowa `res://scenes/main_menu.tscn`, definicje Autoloadów:
   * `ShipSimulation` -> `res://scripts/core/ship_simulation.gd`
   * `TestCircuit` -> `res://scripts/core/test_circuit.gd`
+  * `SaveManager` -> `res://scripts/core/save_system.gd`
 * `.gitignore` — ignoruje `.godot/`, `/android/` oraz `*.exe` (w tym lokalną binarkę `Godot_v4.8-stable_win64.exe`).
 * `README.md` — opis projektu, sterowanie i komenda testu headless.
 
@@ -29,7 +30,8 @@
 ---
 
 ## 4. Sceny (`/scenes`)
-* `scenes/main.tscn` — główna scena startowa; zawiera instancję `ShipView` (`scenes/ship/ship_view.tscn`) oraz węzeł świata `Node2D` ze skryptem `station_dock.gd`.
+* `scenes/main_menu.tscn` — scena startowa z Menu Głównym (Nowa Gra, Wczytaj Grę, Edytor Świata, Wyjście).
+* `scenes/main.tscn` — główna scena gry; zawiera instancję `ShipView` (`scenes/ship/ship_view.tscn`) oraz węzeł świata `Node2D` ze skryptem `station_dock.gd`.
 * `scenes/ship/ship_view.tscn` — scena statku (`RigidBody2D` ze skryptem `ship_view.gd`).
 * `scenes/panels/panel_breaker_box.tscn` — scena karty rozdzielni elektrycznej (`Control` ze skryptem `panel_breaker_box.gd`).
 * `scenes/panels/panel_cooling.tscn` — scena karty układu chłodzenia (`panel_cooling.gd`).
@@ -51,6 +53,10 @@
 * `scripts/core/system_node.gd` — bazowa klasa węzła systemu (`id`, `node_type`, `inputs`, `outputs`, `health`, `is_enabled`, `voltage_in`, `pressure_in`, `fault_state`, `apply_damage()`).
 * `scripts/core/ship_simulation.gd` *(Autoload `ShipSimulation`)* — pętla tick (`0.2 s`), propagacja napięcia w obwodzie, metody `toggle_breaker()`, `blow_fuse()`, `replace_fuse()`, `add_credits()`, `buy_spare_fuse()` oraz stan `credits`, `spare_fuses`, `fuse_price`.
 * `scripts/core/test_circuit.gd` *(Autoload `TestCircuit`)* — tworzy testowy obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01` i wykonuje weryfikację startową w konsoli.
+* `scripts/core/save_system.gd` *(Autoload `SaveManager`)* — zapis/odczyt gry (`user://savegame.json`), flagi startowe menu i reset stanu nowej gry.
+
+### `/scripts/ui` (Interfejs globalny)
+* `scripts/ui/main_menu.gd` — logika Menu Głównego (`scenes/main_menu.tscn`).
 
 ### `/scripts/panels` (Karty systemów — Tactile UI)
 * `scripts/panels/panel_base.gd` — wspólna klasa bazowa kart (ramka, dźwięk kliknięcia `AudioStreamWAV`, timer odświeżania `0.1 s`, przycisk `ZAMKNIJ [E]`).

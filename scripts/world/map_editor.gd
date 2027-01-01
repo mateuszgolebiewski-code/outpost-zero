@@ -22,7 +22,7 @@ func _build_editor_ui() -> void:
 
 	editor_panel = Panel.new()
 	editor_panel.position = Vector2(400, 12)
-	editor_panel.size = Vector2(548, 60)
+	editor_panel.size = Vector2(640, 60)
 	editor_panel.visible = false
 	ui_layer.add_child(editor_panel)
 
@@ -72,6 +72,14 @@ func _build_editor_ui() -> void:
 	btn_load.pressed.connect(_on_load_pressed)
 	editor_panel.add_child(btn_load)
 
+	var btn_menu = Button.new()
+	btn_menu.text = "MENU GŁÓWNE"
+	btn_menu.position = Vector2(544, 28)
+	btn_menu.size = Vector2(86, 24)
+	btn_menu.add_theme_font_size_override("font_size", 10)
+	btn_menu.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	editor_panel.add_child(btn_menu)
+
 	editor_info_label = Label.new()
 	editor_info_label.position = Vector2(376, 6)
 	editor_info_label.add_theme_font_size_override("font_size", 11)
@@ -99,12 +107,16 @@ func _on_load_pressed() -> void:
 		editor_info_label.text = "WCZYTANO!"
 		map_changed.emit()
 
+func set_editor_mode(enabled: bool) -> void:
+	editor_mode = enabled
+	if editor_panel:
+		editor_panel.visible = enabled
+	map_changed.emit()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F2:
-			editor_mode = not editor_mode
-			editor_panel.visible = editor_mode
-			map_changed.emit()
+			set_editor_mode(not editor_mode)
 			return
 		if editor_mode:
 			if event.keycode == KEY_1:

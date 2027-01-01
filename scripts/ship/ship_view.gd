@@ -172,6 +172,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			cam.lock_to_ship(global_position)
 		elif event.keycode == KEY_E:
 			hud.close_all_panels()
+		elif event.keycode == KEY_ESCAPE:
+			hud.toggle_pause_menu()
 		elif event.keycode == KEY_K:
 			hud.open_component_panel("cockpit")
 		elif event.keycode == KEY_M:

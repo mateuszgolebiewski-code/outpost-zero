@@ -28,11 +28,14 @@ var sys_indicators: Dictionary = {}
 
 var panels: Dictionary = {}
 var _ship_ref: Node
+var pause_panel: Panel
+var pause_status_lbl: Label
 
 func _ready() -> void:
 	_build_hud()
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
+	_build_pause_panel()
 
 func set_ship_reference(ship_node: Node) -> void:
 	_ship_ref = ship_node
@@ -106,6 +109,58 @@ func _build_hud() -> void:
 
 	auto_btn = _make_compact_button(hud_panel, "[U] AUTOMAT.", Vector2(252, 176), Vector2(118, 24))
 	auto_btn.pressed.connect(func(): automation_toggle_requested.emit())
+
+	var esc_btn = _make_compact_button(hud_panel, "[ESC]", Vector2(326, 6), Vector2(44, 20))
+	esc_btn.pressed.connect(toggle_pause_menu)
+
+func _build_pause_panel() -> void:
+	pause_panel = Panel.new()
+	pause_panel.position = Vector2(810, 390)
+	pause_panel.size = Vector2(300, 230)
+	pause_panel.visible = false
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.12, 0.13, 0.97)
+	style.border_color = Color(0.45, 0.55, 0.58, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(5)
+	pause_panel.add_theme_stylebox_override("panel", style)
+	add_child(pause_panel)
+
+	var title := _make_compact_label(pause_panel, "MENU GRY", Vector2(20, 14), 14)
+	title.size = Vector2(260, 24)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var save_btn := _make_compact_button(pause_panel, "ZAPISZ GRĘ", Vector2(40, 54), Vector2(220, 32))
+	save_btn.pressed.connect(_on_save_game_pressed)
+
+	var menu_btn := _make_compact_button(pause_panel, "WRÓĆ DO MENU GŁÓWNEGO", Vector2(40, 96), Vector2(220, 32))
+	menu_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+
+	var resume_btn := _make_compact_button(pause_panel, "WZNÓW [ESC]", Vector2(40, 138), Vector2(220, 32))
+	resume_btn.pressed.connect(toggle_pause_menu)
+
+	pause_status_lbl = _make_compact_label(pause_panel, "", Vector2(20, 184), 11)
+	pause_status_lbl.size = Vector2(260, 24)
+	pause_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func toggle_pause_menu() -> void:
+	if not pause_panel:
+		return
+	pause_panel.visible = not pause_panel.visible
+	if pause_panel.visible:
+		pause_panel.move_to_front()
+		pause_status_lbl.text = ""
+
+func _on_save_game_pressed() -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	var sim = get_node_or_null("/root/ShipSimulation")
+	var dock = get_tree().root.find_child("Node2D", true, false)
+	if save_mgr and save_mgr.save_game(_ship_ref, dock, sim):
+		pause_status_lbl.text = "Zapisano grę!"
+		pause_status_lbl.modulate = Color(0.35, 0.95, 0.45)
+	else:
+		pause_status_lbl.text = "Błąd zapisu gry!"
+		pause_status_lbl.modulate = Color(1.0, 0.35, 0.3)
 
 func _build_bottom_telemetry_bar() -> void:
 	sys_bar = Panel.new()

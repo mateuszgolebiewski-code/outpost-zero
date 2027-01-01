@@ -64,12 +64,12 @@
 - [x] Giełda surowców między stacjami (popyt/podaż, wykresy cen).
 - [x] Terminal pokładowy z regułami alarmowymi (`IF [czujnik] [>/<] [wartość] THEN [akcja]`).
 
-## Faza 9: System gry (Menu Główne, Zapis/Wczytanie, Edytor) (ACTIVE)
-- [ ] Scena `main_menu.tscn` (Nowa Gra, Wczytaj Grę, Edytor Świata, Wyjście).
-- [ ] System zapisu i wczytania stanu gry (`user://savegame.json`: statek, moduły, kredyty, ekwipunek, aktywny kontrakt).
-- [ ] Bezpośrednie przejście do edytora świata z poziomu Menu Głównego i powrót do menu.
+## Faza 9: System gry (Menu Główne, Zapis/Wczytanie, Edytor) (DONE)
+- [x] Scena `main_menu.tscn` (Nowa Gra, Wczytaj Grę, Edytor Świata, Wyjście).
+- [x] System zapisu i wczytania stanu gry (`user://savegame.json`: statek, moduły, kredyty, ekwipunek, aktywny kontrakt).
+- [x] Bezpośrednie przejście do edytora świata z poziomu Menu Głównego i powrót do menu.
 
-## Faza 10: Oprawa Cassette Futurism i Audio
+## Faza 10: Oprawa Cassette Futurism i Audio (ACTIVE)
 - [ ] Docelowe sprite'y paneli i statku w `assets/sprites/`.
 - [ ] Dźwięki ciągu, pomp, wentylatorów, zaworów i alarmów w `assets/audio/`.
 
@@ -90,3 +90,4 @@
 - `[FAZA 7]` Dodano moment obrotowy od `center_of_mass` w `ship_view.gd`, klasy statków (`SKIFF-1`, `HAULER-MK2`, `BEHEMOTH-IX`) i ulepszenia 4 modułów w `ship_simulation.gd` oraz `panel_station.tscn/.gd` (`[B]` Terminal Stacji: tablica zleceń, ulepszenia, zakup statku, serwis). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
 - `[FAZA 8A]` Dodano moduł radaru (`radar_01`, `radar_array`, `get_radar_range()`), kartę `panel_radar.tscn/.gd` z listą kontaktów, symulację ruchu statków NPC (`scripts/world/npc_traffic.gd`) oraz rysowanie zasięgu radaru i kontaktów NPC w `world_renderer.gd`. Zaktualizowano `ARCHITECTURE.md`.
 - `[FAZA 8B]` Dodano giełdę surowców (`scripts/world/market_system.gd`, zakładka `GIEŁDA` z wykresem cen w `panel_station.gd`) oraz terminal automatyzacji (`panel_automation.tscn/.gd`, `[U]`, reguły `IF/THEN` w `ship_simulation.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
+- `[FAZA 9]` Dodano `SaveManager` (`scripts/core/save_system.gd`), Menu Główne (`scenes/main_menu.tscn`, `scripts/ui/main_menu.gd`), menu pauzy/zapisu pod `[ESC]` w `ship_hud.gd` oraz bezpośrednie wejście do Edytora Świata z menu i powrót (`map_editor.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
