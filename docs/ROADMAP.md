@@ -106,14 +106,19 @@
 - [x] Okno `POMOC` (`[?]` w HUD / `[F1]`): zwięzły opis pętli gry, sterowania i obsługi systemów.
 - [x] Wolniejsze zużycie paliwa (`fuel_burn_rate`, `rcs_fuel_rate`), usunięcie testowego przycisku `[R] TANKUJ`, przelewanie zapasowego towaru `H2` z ładowni do zbiornika oraz wezwanie holownika/tankowca `[SOS]` przy `0%` paliwa (za kredyty lub na dług).
 
-## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji, Reputacja i Samoobrona (ACTIVE)
-- [ ] Specjalizacje stacji w `MarketSystem` (Przemysłowa, Górnicza, Badawcza, Hub) wpływające na ceny i dostępność usług.
-- [ ] System reputacji gracza wpływający na ceny handlu i jakość/wypłaty misji.
-- [ ] Nowe typy kontraktów poza przewozem (ratownictwo wraków, serwis bojowy, delikatny ładunek wrażliwy na przeciążenia).
-- [ ] Prosty system walki / samoobrony oparty o działka kinetyczne na długi dystans celowane myszką z pełną fizyką newtonowską (dziedziczenie prędkości pocisku, odrzut, pobór mocy).
-- [ ] Warunki przegranej (`GAME OVER`: zniszczenie kadłuba, brak O2, przegrzanie krytyczne) i ekran podsumowania.
+## Faza 12.8: Poprawki z testów (zworka, alarmy modułów, wsparcie HD planet) (DONE)
+- [x] Realne uszkodzenia termiczne silnika i kadłuba przy przegrzaniu na zworce + stopienie zworki po 3.5 s.
+- [x] Pulsowanie uszkodzonych modułów na czerwono w widoku wnętrza i wskaźnik alarmowy na kadłubie (`ship_renderer.gd`).
+- [x] Wsparcie unikalnych tekstur HD dla 8 planet (`world_renderer.gd`) oraz aktualizacja specyfikacji rozdzielczości w `docs/ASSETS_SPEC.md`.
 
-## Faza 14: Wieloetapowe procedury naprawcze (Głęboka inżynieria)
+## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji, Reputacja i Samoobrona (DONE)
+- [x] Specjalizacje stacji w `MarketSystem` (`HUB`, `GÓRNICZA`, `PRZEMYSŁOWA`, `BADAWCZA`) wpływające na ceny surowców.
+- [x] System reputacji gracza (`-100..100`) wpływający na ceny handlu i wypłaty misji.
+- [x] Nowe typy kontraktów poza przewozem (`FRAGILE` delikatny ładunek, `SALVAGE` ratownictwo wraku, `COMBAT` zlecenia bojowe).
+- [x] System samoobrony: działko kinetyczne (`[X]` uzbrojenie, śledzenie kursora, przewidywana trajektoria, strzał `LPM` z dziedziczeniem prędkości i odrzutem, limit amunicji + zakup na stacji lub crafting ze złomu w `[M]`).
+- [x] Warunki przegranej (`GAME OVER`: zniszczenie kadłuba lub brak `O2`) i ekran podsumowania.
+
+## Faza 14: Wieloetapowe procedury naprawcze (Głęboka inżynieria) (ACTIVE)
 - [ ] Zastąpienie prostego przycisku naprawy wieloetapowymi procedurami na kartach systemów (zamykanie zaworów, SCRAM reaktora, odcięcie zasilania przed kalibracją, zużywanie łat/złomu).
 
 ## Faza 15: Finalna Oprawa Cassette Futurism i Audio
@@ -150,3 +155,4 @@
 - `[FAZA 12.6]` Zablokowano focus Spacji na przyciskach (`ui_theme.gd`, `panel_base.gd`), dodano ręczne `ZADOKUJ`/`ODDOKUJ` w `station_dock.gd`, prawdziwe przetasowanie ofert zleceń, jednostki w `km`, usunięto testowe `[C]` i kontenery z kadłuba (`ship_renderer.gd`) oraz dodano dedykowany panel `panel_cargo.tscn/.gd` (`[L]`). Zaktualizowano `ARCHITECTURE.md` i `README.md`.
 - `[ROADMAPA]` Dodano Fazę 12.7 (realistyczna skala wyświetlana, alerty awarii, okno Pomocy `[?]`, ekonomia paliwa + ratunek `H2`/`[SOS]` i usunięcie testowego tankowania `[R]`) na podstawie `docs/IDEAS.md`.
 - `[FAZA 12.7]` Wdrożono realistyczną skalę wyświetlaną (`1 jedn. = 100 km` w `UiTheme.format_distance`), baner ostrzegawczy Toast (`ship_hud.gd` + `ship_view.gd`), okno pomocy `[?]`/`[F1]`, wolniejsze zużycie paliwa, usunięto `[R] TANKUJ`, dodano przelewanie `H2` w `panel_cargo.gd` oraz wezwanie holownika `[!] SOS` (`+25%` paliwa za `300 CR` / dług). Dodano `export_presets.cfg` pod eksport Windows Desktop `.exe`.
+- `[FAZA 12.8 & 13]` Wdrożono uszkodzenia i stopienie zworki przy przegrzaniu (`ship_view.gd`), pulsowanie uszkodzonych modułów (`ship_renderer.gd`), wsparcie dedykowanych tekstur HD planet (`world_renderer.gd`, `ASSETS_SPEC.md`), specjalizacje stacji (`map_data.gd`, `market_system.gd`), reputację (`ship_simulation.gd`, `save_system.gd`), nowe kontrakty (`FRAGILE`/`SALVAGE`/`COMBAT` w `station_dock.gd`), działko kinetyczne `[X]` + `scripts/world/combat_system.gd` (trajektoria, odrzut, limit amunicji, crafting w `panel_workshop.gd`, zakup w `panel_station.gd`) oraz ekran `GAME OVER` (`ship_hud.gd`).

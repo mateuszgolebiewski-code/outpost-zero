@@ -54,6 +54,7 @@ const MINING_RANGE: float = 950.0
 var fuel: float = 100.0
 var engine_temp: float = 22.0
 var overheat_triggered: bool = false
+var jumper_overheat_timer: float = 0.0
 
 var prev_pump_ok: bool = true
 var prev_rcs_ok: bool = true
@@ -61,6 +62,10 @@ var next_fault_timer: float = 65.0
 
 var thruster_active: bool = false
 var retro_active: bool = false
+var weapon_armed: bool = false
+var aim_world_pos: Vector2 = Vector2.ZERO
+var weapon_cooldown: float = 0.0
+var is_game_over: bool = false
 
 # Sterowanie z karty Kokpitu (mysz)
 var ui_throttle: float = 0.0
@@ -151,6 +156,7 @@ func _connect_hud_signals() -> void:
 	hud.time_warp_cycle_requested.connect(_cycle_time_warp)
 	hud.camera_lock_requested.connect(func(): cam.lock_to_ship(global_position))
 	hud.sos_requested.connect(_on_sos_requested)
+	hud.weapon_toggle_requested.connect(_toggle_weapon_armed)
 	hud.cockpit_toggle_requested.connect(func(): hud.open_component_panel("cockpit"))
 	hud.workshop_toggle_requested.connect(func(): hud.open_component_panel("workshop"))
 	hud.automation_toggle_requested.connect(func(): hud.open_component_panel("automation"))
@@ -171,13 +177,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if cam.handle_mouse_button(event):
 			return
-		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT and cam.is_interior_view():
-			var local_pos = to_local(get_global_mouse_position())
-			for h in hotspots:
-				if h["rect"].has_point(local_pos):
-					hud.open_component_panel(h["id"])
-					get_viewport().set_input_as_handled()
-					return
+		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if cam.is_interior_view():
+				var local_pos = to_local(get_global_mouse_position())
+				for h in hotspots:
+					if h["rect"].has_point(local_pos):
+						hud.open_component_panel(h["id"])
+						get_viewport().set_input_as_handled()
+						return
+			elif weapon_armed:
+				_fire_kinetic_turret()
+				get_viewport().set_input_as_handled()
+				return
 
 	elif event is InputEventMouseMotion:
 		cam.handle_mouse_motion(event)
@@ -197,6 +208,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.open_component_panel("automation")
 		elif event.keycode == KEY_G:
 			hud.open_component_panel("mining")
+		elif event.keycode == KEY_X:
+			_toggle_weapon_armed()
 		elif event.keycode == KEY_T:
 			_toggle_trajectory()
 		elif event.keycode == KEY_PERIOD or event.keycode == KEY_BRACKETRIGHT or event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
@@ -252,6 +265,43 @@ func set_cargo_slot(slot: int, new_cargo_mass: float = 0.0) -> void:
 	_update_mass_and_com()
 	renderer.queue_redraw()
 
+func _toggle_weapon_armed() -> void:
+	weapon_armed = not weapon_armed
+
+func get_kinetic_muzzle_speed() -> float:
+	var lvl: int = sim.module_levels.get("kinetic_turret", 1) if sim else 1
+	return 2400.0 + float(lvl - 1) * 450.0
+
+func _fire_kinetic_turret() -> void:
+	if not sim or weapon_cooldown > 0.0:
+		return
+	var dock = _find_dock_node()
+	if dock and "docked_index" in dock and dock.docked_index != -1:
+		return
+	var w_node = sim.get_node_or_null("weapon_01")
+	if w_node and w_node.voltage_in <= 0.0:
+		if hud and hud.has_method("show_alert"):
+			hud.show_alert("DZIAŁKO KINETYCZNE: BRAK ZASILANIA!", 3.0)
+		return
+	if sim.kinetic_ammo <= 0:
+		if hud and hud.has_method("show_alert"):
+			hud.show_alert("BRAK AMUNICJI KINETYCZNEJ! KUP NA STACJI [B] LUB STWÓRZ ZE ZŁOMU [M]", 3.5)
+		return
+	var aim_dir: Vector2 = (get_global_mouse_position() - global_position)
+	if aim_dir.length() <= 1.0:
+		aim_dir = Vector2.RIGHT.rotated(rotation)
+	else:
+		aim_dir = aim_dir.normalized()
+
+	var muzzle_spd: float = get_kinetic_muzzle_speed()
+	var proj_vel: Vector2 = linear_velocity + aim_dir * muzzle_spd
+	if dock and "combat_system" in dock and dock.combat_system:
+		dock.combat_system.spawn_player_projectile(global_position + aim_dir * 65.0, proj_vel, 35.0)
+	sim.kinetic_ammo -= 1
+	weapon_cooldown = 0.32
+	engine_temp = minf(max_temp, engine_temp + 3.0)
+	apply_central_impulse(-aim_dir * 45.0)
+
 func add_fuel(amount: float) -> void:
 	fuel = clampf(fuel + amount, 0.0, max_fuel)
 
@@ -281,6 +331,13 @@ func is_rcs_powered() -> bool:
 	return sim != null and sim.is_rcs_powered()
 
 func _physics_process(delta: float) -> void:
+	if is_game_over:
+		return
+	if weapon_cooldown > 0.0:
+		weapon_cooldown = maxf(0.0, weapon_cooldown - delta)
+	if weapon_armed:
+		aim_world_pos = get_global_mouse_position()
+
 	sync_ship_stats()
 	cam.update_follow(global_position)
 
@@ -356,14 +413,23 @@ func _physics_process(delta: float) -> void:
 		apply_central_force(grav_accel * mass)
 
 	if sim:
+		sim.fuel_percent = (fuel / max_fuel) * 100.0 if max_fuel > 0.0 else 0.0
 		var engine_node = sim.get_node_or_null("engine_01")
 		if engine_node:
 			engine_node.pressure_in = engine_temp
-			engine_node.health = (fuel / max_fuel) * 100.0 if max_fuel > 0.0 else 0.0
 
 	hud.update_hud(self, cam)
 	hud.update_telemetry(pump_ok, rcs_ok, sim, engine_temp)
 	renderer.queue_redraw()
+
+	if sim and not is_game_over:
+		var life_n = sim.get_node_or_null("life_support_01")
+		if sim.hull_hp <= 0.0:
+			is_game_over = true
+			hud.show_game_over("ZNISZCZENIE KADŁUBA (0 HP)", sim, dock)
+		elif life_n and life_n.pressure_in <= 0.0:
+			is_game_over = true
+			hud.show_game_over("BRAK TLENU (O2 = 0%)", sim, dock)
 
 func _process_mining(delta: float, dock: Node) -> void:
 	mining_beam_active = false
@@ -433,10 +499,11 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 	var effective_cool_rate = cool_rate * cool_mult
 
 	if pump_ok and fuel > 0.0 and abs(forward_input) > 0.01:
-		var force_dir = Vector2.RIGHT.rotated(rotation) * forward_input * thrust_force
+		var eng_eff: float = sim.get_module_efficiency("engine_01") if sim else 1.0
+		var force_dir = Vector2.RIGHT.rotated(rotation) * forward_input * thrust_force * eng_eff
 		apply_central_force(force_dir)
 		if abs(center_of_mass.y) > 0.2:
-			apply_torque(forward_input * thrust_force * center_of_mass.y * com_torque_factor)
+			apply_torque(forward_input * thrust_force * eng_eff * center_of_mass.y * com_torque_factor)
 		fuel = max(0.0, fuel - abs(forward_input) * fuel_burn_rate * delta)
 		engine_temp = min(max_temp, engine_temp + abs(forward_input) * effective_heat_rate * delta)
 		thruster_active = forward_input > 0.0
@@ -446,15 +513,36 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 
 	if engine_temp < 75.0:
 		overheat_triggered = false
+	if engine_temp < max_temp - 5.0:
+		jumper_overheat_timer = maxf(0.0, jumper_overheat_timer - delta)
 
-	if engine_temp >= max_temp and not overheat_triggered:
-		overheat_triggered = true
-		if time_scale_idx > 0:
-			_set_time_warp_idx(0)
-		if sim:
-			sim.blow_fuse("fuse_01")
-		if hud and hud.has_method("show_alert"):
-			hud.show_alert("ALERT: PRZEGRZANIE SILNIKA — SPALONY BEZPIECZNIK! CZAS 1x", 5.0)
+	if engine_temp >= max_temp:
+		if sim and sim.fuse_jumper_active:
+			jumper_overheat_timer += delta
+			sim.hull_hp = maxf(0.0, sim.hull_hp - 4.0 * delta)
+			var eng_n = sim.get_node_or_null("engine_01")
+			if eng_n:
+				eng_n.apply_damage(6.0 * delta)
+			if not overheat_triggered:
+				overheat_triggered = true
+				if time_scale_idx > 0:
+					_set_time_warp_idx(0)
+				if hud and hud.has_method("show_alert"):
+					hud.show_alert("ALERT: PRZEGRZANIE NA ZWORCE — USZKODZENIA SILNIKA I KADŁUBA!", 5.0)
+			if jumper_overheat_timer >= 3.5:
+				sim.fuse_jumper_active = false
+				sim.propagate_voltage()
+				jumper_overheat_timer = 0.0
+				if hud and hud.has_method("show_alert"):
+					hud.show_alert("ZWORKA STOPIONA! ODCIĘTO ZASILANIE SILNIKA!", 5.0)
+		elif not overheat_triggered:
+			overheat_triggered = true
+			if time_scale_idx > 0:
+				_set_time_warp_idx(0)
+			if sim:
+				sim.blow_fuse("fuse_01")
+			if hud and hud.has_method("show_alert"):
+				hud.show_alert("ALERT: PRZEGRZANIE SILNIKA — SPALONY BEZPIECZNIK! CZAS 1x", 5.0)
 
 	if rcs_ok and fuel > 0.0 and abs(turn_input) > 0.01:
 		apply_torque(turn_input * torque_force)

@@ -9,6 +9,7 @@ signal trajectory_toggle_requested
 signal time_warp_cycle_requested
 signal camera_lock_requested
 signal sos_requested
+signal weapon_toggle_requested
 signal cockpit_toggle_requested
 signal workshop_toggle_requested
 signal automation_toggle_requested
@@ -26,6 +27,7 @@ var cockpit_btn: Button
 var workshop_btn: Button
 var auto_btn: Button
 var sos_btn: Button
+var weapon_btn: Button
 
 var sys_bar: Panel
 var sys_indicators: Dictionary = {}
@@ -35,6 +37,8 @@ var panels: Dictionary = {}
 var _ship_ref: Node
 var pause_panel: Panel
 var pause_status_lbl: Label
+var game_over_panel: Panel
+var game_over_lbl: Label
 var help_panel: Panel
 var toast_panel: Panel
 var toast_label: Label
@@ -46,6 +50,7 @@ func _ready() -> void:
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
 	_build_pause_panel()
+	_build_game_over_panel()
 	_build_help_panel()
 	_build_toast_banner()
 
@@ -124,14 +129,17 @@ func _build_hud() -> void:
 	UiTheme.apply_progress_style(temp_bar, UiTheme.AMBER)
 	hud_panel.add_child(temp_bar)
 
-	# Rząd 1: Ładownia | Tor | SOS
-	cargo_btn = _make_compact_button(hud_panel, "[L] ŁADOWNIA", Vector2(10, 138), Vector2(178, 24))
+	# Rząd 1: Ładownia | Tor | Broń | SOS
+	cargo_btn = _make_compact_button(hud_panel, "[L] ŁAD.", Vector2(10, 138), Vector2(104, 24))
 	cargo_btn.pressed.connect(func(): cargo_panel_requested.emit())
 
-	traj_btn = _make_compact_button(hud_panel, "[T] TOR: WŁ", Vector2(194, 138), Vector2(86, 24))
+	traj_btn = _make_compact_button(hud_panel, "[T] TOR: WŁ", Vector2(120, 138), Vector2(78, 24))
 	traj_btn.pressed.connect(func(): trajectory_toggle_requested.emit())
 
-	sos_btn = _make_compact_button(hud_panel, "[!] SOS", Vector2(286, 138), Vector2(84, 24))
+	weapon_btn = _make_compact_button(hud_panel, "[X] BROŃ", Vector2(204, 138), Vector2(88, 24))
+	weapon_btn.pressed.connect(func(): weapon_toggle_requested.emit())
+
+	sos_btn = _make_compact_button(hud_panel, "[!] SOS", Vector2(298, 138), Vector2(72, 24))
 	sos_btn.disabled = true
 	sos_btn.pressed.connect(func(): sos_requested.emit())
 
@@ -257,12 +265,70 @@ func _build_help_panel() -> void:
 		+ "• [b][L] ŁADOWNIA[/b] — Podgląd ładunku, zmiana rozkładu masy (CoM) i przelewanie zapasowego [b]H2[/b] do baku.\n"
 		+ "• [b][G] GÓRNICTWO[/b] — Włącz laser w pobliżu złoża rudy (MET) lub wraku (ZŁOM).\n"
 		+ "• [b][M] MULTIMETR / WARSZTAT[/b] — Diagnostyka napięć, tworzenie prowizorycznych bezpieczników i łat ze złomu.\n"
-		+ "• [b][K] KOKPIT[/b] / [b][U] AUTOMATYZACJA[/b] — Sterowanie myszką oraz reguły alarmowe (IF/THEN).\n\n"
+		+ "• [b][K] KOKPIT[/b] / [b][U] AUTOMATYZACJA[/b] — Sterowanie myszką oraz reguły alarmowe (IF/THEN).\n"
+		+ "• [b][X] DZIAŁKO KINETYCZNE[/b] — Uzbraja wieżyczkę: śledzi kursor, rysuje tor pocisku i strzela na [b]LPM[/b] (z odrzutem!). Amunicję kupisz na stacji [B] lub stworzysz ze złomu [M].\n\n"
 		+ "[b][color=#eab028]4. AWARIE I BRAK PALIWA[/color][/b]\n"
 		+ "• Gdy wybuchnie awaria (np. spalony bezpiecznik, wyciek chłodzenia), przybliż kamerę na statek i kliknij migający moduł.\n"
 		+ "• Jeśli skończy się paliwo (0%), użyj zapasu [b]H2[/b] z Ładowni [L] albo kliknij [b][!] SOS[/b] w HUD (holownik: +25% paliwa za 300 CR, możliwy kredyt/dług)."
 	)
 	help_panel.add_child(body)
+
+func _build_game_over_panel() -> void:
+	game_over_panel = Panel.new()
+	game_over_panel.position = Vector2(710, 320)
+	game_over_panel.size = Vector2(500, 320)
+	game_over_panel.visible = false
+	UiTheme.apply_panel_style(game_over_panel, UiTheme.ALERT_RED, Color(0.10, 0.05, 0.05, 0.98))
+	add_child(game_over_panel)
+
+	var title := _make_compact_label(game_over_panel, "KATASTROFA — GAME OVER", Vector2(20, 18), 18)
+	title.size = Vector2(460, 28)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.modulate = UiTheme.ALERT_RED
+
+	game_over_lbl = _make_compact_label(game_over_panel, "", Vector2(24, 58), 13)
+	game_over_lbl.size = Vector2(452, 130)
+	game_over_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var load_btn := _make_compact_button(game_over_panel, "WCZYTAJ OSTATNI ZAPIS", Vector2(90, 198), Vector2(320, 32))
+	load_btn.pressed.connect(func():
+		var save_mgr = get_node_or_null("/root/SaveManager")
+		if save_mgr and save_mgr.has_save():
+			save_mgr.pending_load = true
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/main.tscn")
+	)
+
+	var restart_btn := _make_compact_button(game_over_panel, "NOWA GRA", Vector2(90, 236), Vector2(320, 32))
+	restart_btn.pressed.connect(func():
+		var save_mgr = get_node_or_null("/root/SaveManager")
+		var sim = get_node_or_null("/root/ShipSimulation")
+		if save_mgr and sim:
+			save_mgr.reset_new_game(sim)
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
+	)
+
+	var menu_btn := _make_compact_button(game_over_panel, "MENU GŁÓWNE", Vector2(90, 274), Vector2(320, 30))
+	menu_btn.pressed.connect(func():
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	)
+
+func show_game_over(reason: String, sim: Node, dock: Node) -> void:
+	if not game_over_panel or game_over_panel.visible:
+		return
+	var deliv: int = dock.deliveries if (dock and "deliveries" in dock) else 0
+	var cr: int = sim.credits if sim else 0
+	var rep: int = sim.reputation if (sim and "reputation" in sim) else 0
+	game_over_lbl.text = (
+		"PRZYCZYNA: %s\n\n" % reason
+		+ "UKOŃCZONE KONTRAKTY: %d\n" % deliv
+		+ "KREDYTY: %d CR  |  REPUTACJA: %d" % [cr, rep]
+	)
+	game_over_panel.visible = true
+	game_over_panel.move_to_front()
+	get_tree().paused = true
 
 func toggle_help_panel() -> void:
 	if not help_panel:
@@ -420,6 +486,10 @@ func update_hud(ship: Node, cam: Node) -> void:
 		var empty_fuel: bool = ship.fuel <= 0.01
 		sos_btn.disabled = not empty_fuel
 		sos_btn.modulate = Color(1.0, 0.35, 0.30) if empty_fuel else Color(0.65, 0.70, 0.72)
+	if weapon_btn and ship.sim and "kinetic_ammo" in ship.sim:
+		var armed: bool = bool(ship.weapon_armed) if "weapon_armed" in ship else false
+		weapon_btn.text = "[X] %s (%d)" % [("ON" if armed else "OFF"), ship.sim.kinetic_ammo]
+		weapon_btn.modulate = Color(1.0, 0.38, 0.25) if armed else Color(0.86, 0.91, 0.92)
 
 func _set_indicator(key: String, title: String, value_str: String, color: Color) -> void:
 	var lbl: Label = sys_indicators.get(key)

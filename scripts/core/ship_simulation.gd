@@ -51,6 +51,7 @@ const SHIP_CLASSES: Array[Dictionary] = [
 ]
 
 var credits: int = 0
+var reputation: int = 0
 var hull_hp: float = 100.0
 var hull_max_hp: float = 100.0
 var spare_fuses: int = 2
@@ -58,6 +59,9 @@ var improvised_fuses: int = 0
 var spare_jumpers: int = 1
 var seal_patches: int = 1
 var scrap_parts: int = 3
+var kinetic_ammo: int = 24
+var max_kinetic_ammo: int = 40
+var ammo_pack_price: int = 80
 
 var ship_tier: int = 0
 var module_levels: Dictionary = {
@@ -66,7 +70,8 @@ var module_levels: Dictionary = {
 	"cooling_unit": 1,
 	"cargo_bay": 1,
 	"radar_array": 1,
-	"mining_laser": 1
+	"mining_laser": 1,
+	"kinetic_turret": 1
 }
 
 var trade_cargo: Dictionary = {"H2": 0, "MET": 0, "ELC": 0, "PRT": 0}
@@ -80,6 +85,7 @@ var fuse_is_improvised: bool = false
 var reactor_rods: float = 100.0
 var cooling_valve: float = 1.0
 var radar_gain: float = 1.0
+var fuel_percent: float = 100.0
 
 var simulation_timer: Timer
 var _last_pump_enabled: Variant = null
@@ -100,6 +106,7 @@ func ensure_ship_systems() -> void:
 	_ensure_node("engine_01", SystemNodeScript.NodeType.ENGINE, 0.0, 22.0)
 	_ensure_node("radar_01", SystemNodeScript.NodeType.RADAR, 0.0, 100.0)
 	_ensure_node("mining_01", SystemNodeScript.NodeType.MINING, 0.0, 0.0)
+	_ensure_node("weapon_01", SystemNodeScript.NodeType.THRUSTER, 0.0, 100.0)
 	var m_node = get_node_or_null("mining_01")
 	if m_node:
 		m_node.is_enabled = false
@@ -236,6 +243,10 @@ func propagate_voltage() -> void:
 	if mining:
 		mining.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
 
+	var weapon = get_node_or_null("weapon_01")
+	if weapon:
+		weapon.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+
 func get_module_efficiency(node_id: String) -> float:
 	var n = get_node_or_null(node_id)
 	if not n:
@@ -348,8 +359,7 @@ func _get_sensor_value(sensor: String) -> float:
 		var react = get_node_or_null("reactor_01")
 		return react.pressure_in if react else 100.0
 	elif sensor == "PALIWO":
-		var eng = get_node_or_null("engine_01")
-		return eng.health if eng else 100.0
+		return fuel_percent
 	return 0.0
 
 func _evaluate_automation(dt: float) -> void:
@@ -478,6 +488,23 @@ func craft_seal_patch() -> bool:
 	seal_patches += 1
 	return true
 
+func craft_kinetic_ammo() -> bool:
+	if scrap_parts < 1 or kinetic_ammo >= max_kinetic_ammo:
+		return false
+	scrap_parts -= 1
+	kinetic_ammo = mini(max_kinetic_ammo, kinetic_ammo + 8)
+	return true
+
+func buy_kinetic_ammo() -> bool:
+	if credits < ammo_pack_price or kinetic_ammo >= max_kinetic_ammo:
+		return false
+	credits -= ammo_pack_price
+	kinetic_ammo = mini(max_kinetic_ammo, kinetic_ammo + 16)
+	return true
+
+func add_reputation(delta_rep: int) -> void:
+	reputation = clampi(reputation + delta_rep, -100, 100)
+
 func probe_node(node_id: String) -> Dictionary:
 	var n = get_node_or_null(node_id)
 	if not n:
@@ -561,6 +588,34 @@ func add_credits(amount: int) -> void:
 
 func charge_sos_fee(amount: int = 300) -> void:
 	credits -= amount
+	add_reputation(-4)
+
+func is_hotspot_faulted(hotspot_id: String) -> bool:
+	var id_map := {
+		"breaker": "fuse_01",
+		"engine": "engine_01",
+		"rcs": "rcs_01",
+		"cooling": "cooling_01",
+		"reactor": "reactor_01",
+		"life_support": "life_support_01",
+		"radar": "radar_01",
+		"mining": "mining_01"
+	}
+	if hotspot_id == "breaker":
+		var br = get_node_or_null("breaker_01")
+		var fu = get_node_or_null("fuse_01")
+		return fuse_jumper_active or (br != null and not br.is_enabled) or (fu != null and (not fu.is_enabled or fu.health <= 0.0))
+	var nid: String = id_map.get(hotspot_id, "")
+	if nid.is_empty():
+		return false
+	var n = get_node_or_null(nid)
+	if not n:
+		return false
+	if n.fault_state != SystemNodeScript.FaultState.OK or n.health < 50.0:
+		return true
+	if nid in ["rcs_01", "cooling_01", "reactor_01", "life_support_01"] and not n.is_enabled:
+		return true
+	return false
 
 func buy_spare_fuse() -> bool:
 	if credits < fuse_price:

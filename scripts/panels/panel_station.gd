@@ -57,15 +57,17 @@ var buy_ship_btn: Button
 var service_info_label: Label
 var buy_fuse_btn: Button
 var buy_scrap_btn: Button
+var buy_ammo_btn: Button
 var repair_hull_btn: Button
 
 var _mod_defs: Array[Array] = [
-	["fuel_tank",    "ZBIORNIK PALIWA (+30 paliwa)"],
-	["reactor_core", "RDZEŃ REAKTORA (+15% ciągu)"],
-	["cooling_unit", "CHŁODNICA (+25% chłodzenia)"],
-	["cargo_bay",    "ŁADOWNIA (+6t ładowności)"],
-	["radar_array",  "ANTENA RADARU (zwiększa zasięg)"],
-	["mining_laser", "LASER GÓRNICZY (+wydajność)"]
+	["fuel_tank",      "ZBIORNIK PALIWA (+30 paliwa)"],
+	["reactor_core",   "RDZEŃ REAKTORA (+15% ciągu)"],
+	["cooling_unit",   "CHŁODNICA (+25% chłodzenia)"],
+	["cargo_bay",      "ŁADOWNIA (+6t ładowności)"],
+	["radar_array",    "ANTENA RADARU (zwiększa zasięg)"],
+	["mining_laser",   "LASER GÓRNICZY (+wydajność)"],
+	["kinetic_turret", "DZIAŁKO KINETYCZNE (+prędkość poc.)"]
 ]
 
 func _build_ui() -> void:
@@ -192,8 +194,8 @@ func _build_modules_tab(root: Control) -> void:
 	for i in range(_mod_defs.size()):
 		var mod_id: String = _mod_defs[i][0]
 		var btn = Button.new()
-		btn.position = Vector2(12, 48 + i * 36)
-		btn.size = Vector2(406, 30)
+		btn.position = Vector2(12, 46 + i * 32)
+		btn.size = Vector2(406, 28)
 		btn.add_theme_font_size_override("font_size", 11)
 		btn.pressed.connect(func():
 			if sim and sim.upgrade_module(mod_id):
@@ -204,7 +206,7 @@ func _build_modules_tab(root: Control) -> void:
 		mod_buttons[mod_id] = btn
 
 	next_ship_label = Label.new()
-	next_ship_label.position = Vector2(12, 274)
+	next_ship_label.position = Vector2(12, 276)
 	next_ship_label.add_theme_font_size_override("font_size", 11)
 	root.add_child(next_ship_label)
 
@@ -258,6 +260,17 @@ func _build_service_tab(root: Control) -> void:
 	)
 	root.add_child(repair_hull_btn)
 
+	buy_ammo_btn = Button.new()
+	buy_ammo_btn.position = Vector2(12, 186)
+	buy_ammo_btn.size = Vector2(406, 34)
+	buy_ammo_btn.add_theme_font_size_override("font_size", 11)
+	buy_ammo_btn.pressed.connect(func():
+		if sim and sim.buy_kinetic_ammo():
+			_play_click()
+			_refresh_ui()
+	)
+	root.add_child(buy_ammo_btn)
+
 func _refresh_ui() -> void:
 	for i in range(tab_containers.size()):
 		tab_containers[i].visible = (i == current_tab)
@@ -275,8 +288,11 @@ func _refresh_ui() -> void:
 		slot_btn.text = "SLOT ZAŁADUNKU: " + slot_names[selected_slot]
 		var has_active: bool = dock_node != null and dock_node.active_target_index != -1
 		var free_cap: float = maxf(0.0, cap - trade_mass)
-		contract_info_label.text = "WOLNE: %.1f/%.0ft | CR: %d | %s" % [
-			free_cap, cap, sim.credits, ("ZLECENIE W TOKU" if has_active else "WYBIERZ KONTRAKT:")
+		var st_type: String = "HUB"
+		if dock_node and dock_node.docked_index >= 0 and dock_node.docked_index < dock_node.map_data.stations.size():
+			st_type = str(dock_node.map_data.stations[dock_node.docked_index].get("type", "HUB"))
+		contract_info_label.text = "[%s] WOLNE: %.1f/%.0ft | CR: %d | REP: %d" % [
+			st_type, free_cap, cap, sim.credits, sim.reputation
 		]
 
 		var offers: Array = dock_node.contract_offers if dock_node else []
@@ -292,26 +308,32 @@ func _refresh_ui() -> void:
 			btn.disabled = not can_take
 			var heavy_tag: String = " [ZA CIĘŻKI!]" if too_heavy else ""
 			var d_txt: String = UiTheme.format_distance(float(o["dist"]))
-			btn.text = "%s\nDystans: %s | Masa: %.0ft | Wypłata: +%d CR%s" % [
-				o["name"], d_txt, o["mass"], o["payout"], heavy_tag
+			var type_map := {"FREIGHT": "FRACHT", "FRAGILE": "DELIKATNY", "SALVAGE": "WRAK", "COMBAT": "BOJOWY"}
+			var t_tag: String = type_map.get(str(o.get("type", "FREIGHT")), "FRACHT")
+			btn.text = "[%s] %s\nDystans: %s | Masa: %.0ft | Wypłata: +%d CR%s" % [
+				t_tag, o["name"], d_txt, o["mass"], o["payout"], heavy_tag
 			]
 
 	elif current_tab == 1:
 		var st_idx: int = dock_node.docked_index if dock_node else -1
 		var mkt = dock_node.market_system if dock_node else null
-		market_info_label.text = "KREDYTY: %d CR | ŁADUNEK HANDLOWY: %.1f / %.0f t" % [sim.credits, trade_mass, cap]
+		var st_type_m: String = "HUB"
+		if st_idx >= 0 and dock_node and st_idx < dock_node.map_data.stations.size():
+			st_type_m = str(dock_node.map_data.stations[st_idx].get("type", "HUB"))
+		market_info_label.text = "[%s] CR: %d | REP: %d | ŁAD: %.1f/%.0ft" % [st_type_m, sim.credits, sim.reputation, trade_mass, cap]
 		if st_idx >= 0 and mkt:
 			var hist: Array[int] = mkt.get_history(st_idx, selected_comm_id)
 			market_chart.history = hist
 			market_chart.queue_redraw()
-			var price: int = mkt.get_price(st_idx, selected_comm_id)
+			var buy_p: int = mkt.get_buy_price(st_idx, selected_comm_id, sim)
+			var sell_p: int = mkt.get_sell_price(st_idx, selected_comm_id, sim)
 			var owned: int = int(sim.trade_cargo.get(selected_comm_id, 0))
 			var unit_m: float = float(sim.trade_unit_masses.get(selected_comm_id, 1.0))
-			market_price_label.text = "TOWAR: %s | CENA: %d CR | MASA: %.1ft | POSIADASZ: %d szt." % [
-				selected_comm_id, price, unit_m, owned
+			market_price_label.text = "%s | KUP: %d CR | SPRZED: %d CR | POSIADASZ: %d" % [
+				selected_comm_id, buy_p, sell_p, owned
 			]
 			var contract_m: float = _get_active_contract_mass()
-			market_buy_btn.disabled = (sim.credits < price) or (contract_m + trade_mass + unit_m > cap)
+			market_buy_btn.disabled = (sim.credits < buy_p) or (contract_m + trade_mass + unit_m > cap)
 			market_sell_btn.disabled = owned <= 0
 
 	elif current_tab == 2:
@@ -345,8 +367,8 @@ func _refresh_ui() -> void:
 			buy_ship_btn.disabled = sim.credits < price
 
 	elif current_tab == 3:
-		service_info_label.text = "KREDYTY: %d CR | KADŁUB: %.0f/%.0f | BEZP: %d | ZŁOM: %d" % [
-			sim.credits, sim.hull_hp, sim.hull_max_hp, sim.spare_fuses, sim.scrap_parts
+		service_info_label.text = "CR: %d | KADŁUB: %.0f/%.0f | BEZP: %d | ZŁOM: %d | AMMO: %d/%d" % [
+			sim.credits, sim.hull_hp, sim.hull_max_hp, sim.spare_fuses, sim.scrap_parts, sim.kinetic_ammo, sim.max_kinetic_ammo
 		]
 		buy_fuse_btn.text = "KUP ZAPASOWY BEZPIECZNIK (%d CR)" % sim.fuse_price
 		buy_fuse_btn.disabled = sim.credits < sim.fuse_price
@@ -354,6 +376,9 @@ func _refresh_ui() -> void:
 		buy_scrap_btn.disabled = sim.credits < sim.scrap_pack_price
 		repair_hull_btn.text = "NAPRAW KADŁUB DO 100%% (80 CR)"
 		repair_hull_btn.disabled = (sim.hull_hp >= sim.hull_max_hp) or (sim.credits < 80)
+		if buy_ammo_btn:
+			buy_ammo_btn.text = "KUP AMUNICJĘ KINETYCZNĄ +16 (%d CR)" % sim.ammo_pack_price
+			buy_ammo_btn.disabled = (sim.credits < sim.ammo_pack_price) or (sim.kinetic_ammo >= sim.max_kinetic_ammo)
 
 func _get_active_contract_mass() -> float:
 	if dock_node:
@@ -385,6 +410,9 @@ func _on_accept_contract(offer_idx: int) -> void:
 	if not dock_node or offer_idx >= dock_node.contract_offers.size():
 		return
 	var o: Dictionary = dock_node.contract_offers[offer_idx]
-	contract_accepted.emit(int(o["target_idx"]), float(o["mass"]), int(o["payout"]), selected_slot)
+	if dock_node.has_method("accept_contract_offer"):
+		dock_node.accept_contract_offer(o, selected_slot)
+	else:
+		contract_accepted.emit(int(o["target_idx"]), float(o["mass"]), int(o["payout"]), selected_slot)
 	_play_click()
 	_refresh_ui()

@@ -183,7 +183,7 @@ func save_to_json() -> bool:
 		})
 	for st in stations:
 		var p: Vector2 = st["pos"]
-		data["stations"].append({"name": st["name"], "pos": [p.x, p.y]})
+		data["stations"].append({"name": st["name"], "pos": [p.x, p.y], "type": st.get("type", "HUB")})
 	for a in asteroids:
 		var p: Vector2 = a["pos"]
 		data["asteroids"].append({"pos": [p.x, p.y], "radius": a["radius"]})
@@ -222,9 +222,23 @@ func load_from_json() -> bool:
 			})
 	if parsed.has("stations"):
 		stations.clear()
+		var default_types := {
+			"LUNA (LOVELL CITY)": "HUB",
+			"DEIMOS / MARS DOCK": "PRZEMYSŁOWA",
+			"CERES STATION": "GÓRNICZA",
+			"EROS STATION": "GÓRNICZA",
+			"TYCHO STATION": "BADAWCZA",
+			"PALLAS STATION": "GÓRNICZA",
+			"GANYMEDE STATION": "HUB",
+			"EUROPA DOCK": "PRZEMYSŁOWA",
+			"TITAN STATION": "HUB",
+			"PHOEBE STATION": "BADAWCZA"
+		}
 		for st in parsed["stations"]:
 			var pa = st["pos"]
-			stations.append({"name": str(st["name"]), "pos": Vector2(float(pa[0]), float(pa[1]))})
+			var s_name: String = str(st["name"])
+			var s_type: String = str(st.get("type", default_types.get(s_name, "HUB")))
+			stations.append({"name": s_name, "pos": Vector2(float(pa[0]), float(pa[1])), "type": s_type})
 	if parsed.has("asteroids"):
 		asteroids.clear()
 		for a in parsed["asteroids"]:

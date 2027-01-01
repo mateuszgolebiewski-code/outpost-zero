@@ -6,12 +6,11 @@
 
 ## Nowe pomysły (do analizy)
 <!-- Dopisuj kolejne punkty poniżej, np. jako "- [ ] Twój pomysł..." -->
-- [ ] *(wpisz tutaj kolejny pomysł)*
-
 ---
 
 ## Przeanalizowane / Zaakceptowane
 <!-- Przenoszone tutaj po wspólnej analizie i dopisaniu do ROADMAP.md -->
+- [x] **Wsparcie tekstur HD 8 planet i kadłubów, przegrzewanie i stopienie zworki oraz pulsowanie uszkodzonych modułów na statku** -> Dodano do **Fazy 12.8**.
 - [x] **Mapa plików projektu dla AI (`docs/ARCHITECTURE.md`)** -> Utworzono w **Fazie 4.5** ([ARCHITECTURE.md](ARCHITECTURE.md)).
 - [x] **Sterowanie statkiem myszką w widoku kokpitu (przyciski, pokrętła, przepustnice równolegle z klawiaturą)** -> Dodano do **Fazy 5**.
 - [x] **Crafting podstawowych / prowizorycznych komponentów naprawczych** -> Dodano do **Fazy 6**.

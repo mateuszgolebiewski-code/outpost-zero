@@ -7,6 +7,7 @@ const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 var map_data
 var dock_node: Node
 var npc_traffic: Node
+var combat_system: Node
 var _tex_cache: Dictionary = {}
 
 func _get_tex(path: String) -> Texture2D:
@@ -44,17 +45,33 @@ func _draw() -> void:
 	# 3. Planety + strefy SOI + nazwy
 	var rock_tex := _get_tex("res://assets/sprites/world/planet_rock.png")
 	var gas_tex := _get_tex("res://assets/sprites/world/planet_gas.png")
+	var planet_tex_map := {
+		"MERKURY": "res://assets/sprites/world/planet_mercury.png",
+		"WENUS": "res://assets/sprites/world/planet_venus.png",
+		"ZIEMIA": "res://assets/sprites/world/planet_earth.png",
+		"MARS": "res://assets/sprites/world/planet_mars.png",
+		"JOWISZ": "res://assets/sprites/world/planet_jupiter.png",
+		"SATURN": "res://assets/sprites/world/planet_saturn.png",
+		"URAN": "res://assets/sprites/world/planet_uranus.png",
+		"NEPTUN": "res://assets/sprites/world/planet_neptune.png"
+	}
 	for b in map_data.bodies:
 		var p = Vector2.RIGHT.rotated(b["angle"]) * b["orbit"]
 		var r: float = b["radius"]
 		var soi: float = map_data.get_body_soi(b)
-		var p_tex := gas_tex if r >= 850.0 else rock_tex
-		if p_tex:
-			var tint: Color = b["color"].lerp(Color.WHITE, 0.55)
-			draw_texture_rect(p_tex, Rect2(p - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, tint)
+		var unique_path: String = planet_tex_map.get(String(b["name"]).to_upper(), "")
+		var unique_tex: Texture2D = _get_tex(unique_path) if not unique_path.is_empty() else null
+		if unique_tex:
+			var aspect: float = float(unique_tex.get_width()) / maxf(1.0, float(unique_tex.get_height()))
+			draw_texture_rect(unique_tex, Rect2(p - Vector2(r * aspect, r), Vector2(r * 2.0 * aspect, r * 2.0)), false, Color.WHITE)
 		else:
-			draw_circle(p, r, b["color"])
-			draw_arc(p, r + 24.0, 0.0, TAU, 48, Color(0.7, 0.85, 0.95, 0.3), 1.5 * inv_zoom)
+			var p_tex := gas_tex if r >= 850.0 else rock_tex
+			if p_tex:
+				var tint: Color = b["color"].lerp(Color.WHITE, 0.55)
+				draw_texture_rect(p_tex, Rect2(p - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, tint)
+			else:
+				draw_circle(p, r, b["color"])
+				draw_arc(p, r + 24.0, 0.0, TAU, 48, Color(0.7, 0.85, 0.95, 0.3), 1.5 * inv_zoom)
 		draw_arc(p, soi, 0.0, TAU, 64, Color(0.35, 0.65, 0.85, 0.12), 1.2 * inv_zoom)
 		draw_string(font, p + Vector2(r + 18.0 * inv_zoom, 6.0 * inv_zoom), b["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, Color(0.78, 0.86, 0.94, 0.9))
 
@@ -121,7 +138,17 @@ func _draw() -> void:
 			draw_line(p + Vector2(-18, 0), p + Vector2(18, 0), ring_color, 2.0)
 			draw_line(p + Vector2(0, -18), p + Vector2(0, 18), ring_color, 2.0)
 
-		draw_string(font, p + Vector2(-dock_node.dock_radius * 0.6, -dock_node.dock_radius - 14.0 * inv_zoom), st["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, ring_color)
+		draw_string(font, p + Vector2(-dock_node.dock_radius * 0.6, -dock_node.dock_radius - 14.0 * inv_zoom), "%s [%s]" % [st["name"], st.get("type", "HUB")], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, ring_color)
+
+	# 5b. Znacznik celu kontraktów SALVAGE / COMBAT
+	if dock_node.active_contract_type in ["SALVAGE", "COMBAT"] and not dock_node.active_salvage_collected and dock_node.active_target_pos != Vector2.ZERO:
+		if dock_node.active_target_index != -1:
+			var tp: Vector2 = dock_node.active_target_pos
+			var pulse_t: float = 0.6 + 0.4 * sin(dock_node.pulse_time * 6.0)
+			var t_col: Color = Color(1.0, 0.35, 0.25, pulse_t) if dock_node.active_contract_type == "COMBAT" else Color(1.0, 0.80, 0.25, pulse_t)
+			draw_arc(tp, 360.0, 0.0, TAU, 36, t_col, 2.2 * inv_zoom)
+			var t_lbl: String = "CEL: PIRAT" if dock_node.active_contract_type == "COMBAT" else "CEL: WRAK (SKAN)"
+			draw_string(font, tp + Vector2(-60.0 * inv_zoom, -400.0), t_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, t_col)
 
 	# 6. Zasięg radaru, wiązka lasera górniczego i statki NPC
 	var s = dock_node._find_ship()
@@ -166,3 +193,50 @@ func _draw() -> void:
 					draw_colored_polygon(pts, npc_col)
 				var dist_str: String = UiTheme.format_distance(float(c["dist"]))
 				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s (%s)" % [c["name"], dist_str], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)
+
+		# 7. Walka kinetyczna: przewidywana trajektoria pocisku, wrogowie i pociski
+		if "weapon_armed" in s and s.weapon_armed and not (s.cam and s.cam.is_interior_view()):
+			var aim_dir: Vector2 = (s.aim_world_pos - s.global_position)
+			if aim_dir.length() > 1.0:
+				aim_dir = aim_dir.normalized()
+				var muzzle_spd: float = s.get_kinetic_muzzle_speed() if s.has_method("get_kinetic_muzzle_speed") else 2400.0
+				var proj_vel: Vector2 = s.linear_velocity + aim_dir * muzzle_spd
+				var steps_p: int = 16
+				var dt_step: float = 0.08
+				for k in range(steps_p):
+					var p0: Vector2 = s.global_position + proj_vel * (float(k) * dt_step)
+					var p1: Vector2 = s.global_position + proj_vel * ((float(k) + 0.55) * dt_step)
+					draw_line(p0, p1, Color(1.0, 0.38, 0.22, 0.80 - float(k) * 0.04), 2.0 * inv_zoom)
+				draw_arc(s.aim_world_pos, 18.0 * inv_zoom, 0.0, TAU, 24, Color(1.0, 0.35, 0.22, 0.9), 1.8 * inv_zoom)
+
+		if combat_system:
+			var enemy_tex := _get_tex("res://assets/sprites/world/enemy_drone.png")
+			for e in combat_system.enemies:
+				var ep: Vector2 = e["pos"]
+				var e_col := Color(1.0, 0.25, 0.22, 0.95)
+				if enemy_tex and cam_zoom >= 0.08:
+					draw_texture_rect(enemy_tex, Rect2(ep.x - 32, ep.y - 32, 64, 64), false)
+				else:
+					var esz: float = 14.0 * inv_zoom
+					var e_pts := PackedVector2Array([
+						ep + Vector2(0, -esz), ep + Vector2(esz, 0),
+						ep + Vector2(0, esz), ep + Vector2(-esz, 0)
+					])
+					draw_colored_polygon(e_pts, e_col)
+				var hp_ratio: float = clampf(float(e["hp"]) / maxf(1.0, float(e["max_hp"])), 0.0, 1.0)
+				var bw: float = 48.0 * inv_zoom
+				draw_rect(Rect2(ep.x - bw * 0.5, ep.y - 24.0 * inv_zoom, bw * hp_ratio, 4.0 * inv_zoom), e_col, true)
+				draw_string(font, ep + Vector2(-bw * 0.5, -30.0 * inv_zoom), e["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.85), e_col)
+
+			var proj_tex := _get_tex("res://assets/sprites/ships/projectile_slug.png")
+			for pr in combat_system.projectiles:
+				var pp: Vector2 = pr["pos"]
+				var pv: Vector2 = pr["vel"]
+				var p_dir: Vector2 = pv.normalized() if pv.length() > 1.0 else Vector2.RIGHT
+				var p_col := Color(0.45, 0.95, 1.0, 0.95) if bool(pr["from_player"]) else Color(1.0, 0.32, 0.22, 0.95)
+				if proj_tex and cam_zoom >= 0.15:
+					draw_set_transform(pp, p_dir.angle(), Vector2.ONE)
+					draw_texture_rect(proj_tex, Rect2(-16, -6, 32, 12), false, p_col)
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				else:
+					draw_line(pp - p_dir * 18.0 * inv_zoom, pp + p_dir * 18.0 * inv_zoom, p_col, 2.5 * inv_zoom)

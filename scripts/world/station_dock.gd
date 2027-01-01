@@ -7,6 +7,7 @@ const MapEditorScript = preload("res://scripts/world/map_editor.gd")
 const WorldRendererScript = preload("res://scripts/world/world_renderer.gd")
 const NpcTrafficScript = preload("res://scripts/world/npc_traffic.gd")
 const MarketSystemScript = preload("res://scripts/world/market_system.gd")
+const CombatSystemScript = preload("res://scripts/world/combat_system.gd")
 const PanelStationScene = preload("res://scenes/panels/panel_station.tscn")
 const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
@@ -20,11 +21,18 @@ var map_editor: Node2D
 var world_renderer: Node2D
 var npc_traffic: Node
 var market_system: Node
+var combat_system: Node
 
 var sim: Node
 var ship: RigidBody2D
 var docked_index: int = -1
 var active_target_index: int = -1
+var active_contract_type: String = "FREIGHT"
+var active_target_pos: Vector2 = Vector2.ZERO
+var active_origin_index: int = 0
+var active_salvage_collected: bool = false
+var salvage_scan_progress: float = 0.0
+var fragile_integrity: float = 100.0
 var active_contract_payout: int = 500
 var contract_offers: Array[Dictionary] = []
 
@@ -62,13 +70,18 @@ func _ready() -> void:
 
 	market_system = MarketSystemScript.new()
 	market_system.name = "MarketSystem"
-	market_system.initialize(map_data.stations.size())
+	market_system.initialize(map_data.stations.size(), map_data.stations)
 	add_child(market_system)
+
+	combat_system = CombatSystemScript.new()
+	combat_system.name = "CombatSystem"
+	add_child(combat_system)
 
 	world_renderer = WorldRendererScript.new()
 	world_renderer.map_data = map_data
 	world_renderer.dock_node = self
 	world_renderer.npc_traffic = npc_traffic
+	world_renderer.combat_system = combat_system
 	add_child(world_renderer)
 
 	map_editor = MapEditorScript.new()
@@ -232,6 +245,22 @@ func _physics_process(delta: float) -> void:
 		if speed >= hard_impact_speed and hard_impact_cooldown <= 0.0:
 			_on_hard_impact()
 
+	if active_contract_type == "SALVAGE" and not active_salvage_collected and active_target_pos != Vector2.ZERO:
+		if s.global_position.distance_to(active_target_pos) <= 450.0:
+			salvage_scan_progress = minf(1.0, salvage_scan_progress + delta * 0.45)
+			if salvage_scan_progress >= 1.0:
+				active_salvage_collected = true
+				active_target_index = active_origin_index
+				if sim:
+					sim.scrap_parts += 1
+				if "hud" in s and s.hud and s.hud.has_method("show_alert"):
+					s.hud.show_alert("ODZYSKANO CZARNĄ SKRZYNKĘ (+1 ZŁOM)! WRÓĆ NA STACJĘ!", 5.0)
+		else:
+			salvage_scan_progress = maxf(0.0, salvage_scan_progress - delta * 0.2)
+
+	if combat_system and not map_editor.editor_mode:
+		combat_system.step_combat(delta, s, sim, self)
+
 	_update_status(s, current_zone, nearest_idx, nearest_dist, speed)
 	world_renderer.queue_redraw()
 
@@ -254,16 +283,28 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 	s.linear_velocity = Vector2.ZERO
 	s.angular_velocity = 0.0
 
-	if active_target_index == station_idx:
-		if "cargo_slot" in s and s.cargo_slot > 0:
-			if sim:
-				sim.add_credits(active_contract_payout)
-			else:
-				credits += active_contract_payout
-			deliveries += 1
-			if s.has_method("set_cargo_slot"):
-				s.set_cargo_slot(0, 0.0)
+	if active_target_index == station_idx and (active_contract_type in ["FREIGHT", "FRAGILE"] or (active_contract_type == "SALVAGE" and active_salvage_collected)):
+		var final_pay: int = active_contract_payout
+		var rep_gain: int = 5
+		if active_contract_type == "FRAGILE":
+			final_pay = int(roundf(float(active_contract_payout) * (fragile_integrity / 100.0)))
+			rep_gain = 8 if fragile_integrity >= 80.0 else 2
+		elif active_contract_type == "SALVAGE":
+			rep_gain = 9
+		if sim:
+			sim.add_credits(final_pay)
+			sim.add_reputation(rep_gain)
+		else:
+			credits += final_pay
+		deliveries += 1
+		if s.has_method("set_cargo_slot"):
+			s.set_cargo_slot(0, 0.0)
 		active_target_index = -1
+		active_contract_type = "FREIGHT"
+		active_salvage_collected = false
+		fragile_integrity = 100.0
+		if "hud" in s and s.hud and s.hud.has_method("show_alert"):
+			s.hud.show_alert("ZLECENIE UKOŃCZONE! +%d CR | +%d REPUTACJI" % [final_pay, rep_gain], 4.5)
 
 	if market_system:
 		market_system.step_market()
@@ -288,24 +329,81 @@ func _generate_contract_offers(origin_idx: int) -> void:
 		candidates.append({"idx": i, "name": map_data.stations[i]["name"], "dist": dist})
 
 	candidates.shuffle()
+	var rep_bonus_mult: float = 1.0 + (clampf(float(sim.reputation), -100.0, 100.0) / 100.0) * 0.15 if sim else 1.0
 	var count: int = mini(4, candidates.size())
 	for i in range(count):
 		var c: Dictionary = candidates[i]
 		var dist: float = c["dist"]
+		var c_type: String = "FREIGHT"
+		if i == 1:
+			c_type = "FRAGILE"
+		elif i == 2:
+			c_type = "SALVAGE"
+		elif i == 3:
+			c_type = "COMBAT"
+
 		var mass_t: float = clampf(roundf(4.0 + dist / 18000.0 + randf_range(0.0, 12.0)), 4.0, 32.0)
-		var payout: int = int(roundf(220.0 + (dist / 1000.0) * 6.5 + mass_t * 22.0))
+		var base_pay: float = 220.0 + (dist / 1000.0) * 6.5 + mass_t * 22.0
+		var target_pos: Vector2 = map_data.stations[c["idx"]]["pos"]
+		var label_name: String = c["name"]
+
+		if c_type == "FRAGILE":
+			base_pay *= 1.40
+		elif c_type == "SALVAGE":
+			mass_t = 2.0
+			var ang: float = randf_range(0.0, TAU)
+			var r_dist: float = randf_range(12000.0, 26000.0)
+			target_pos = origin_pos + Vector2.RIGHT.rotated(ang) * r_dist
+			dist = r_dist
+			base_pay = 360.0 + (dist / 1000.0) * 14.0
+			label_name = "WRAK / CZARNA SKRZYNKA"
+		elif c_type == "COMBAT":
+			mass_t = 0.0
+			var ang_c: float = randf_range(0.0, TAU)
+			var c_dist: float = randf_range(10000.0, 22000.0)
+			target_pos = origin_pos + Vector2.RIGHT.rotated(ang_c) * c_dist
+			dist = c_dist
+			base_pay = 420.0 + (dist / 1000.0) * 15.0
+			label_name = "PIRAT / DRON BOJOWY"
+
+		var payout: int = int(roundf(base_pay * rep_bonus_mult))
 		contract_offers.append({
+			"type": c_type,
 			"target_idx": c["idx"],
-			"name": c["name"],
+			"target_pos": target_pos,
+			"origin_idx": origin_idx,
+			"name": label_name,
 			"dist": dist,
 			"mass": mass_t,
 			"payout": payout
 		})
 
+func accept_contract_offer(o: Dictionary, slot: int) -> void:
+	var s = _find_ship()
+	if not s:
+		return
+	active_contract_type = str(o.get("type", "FREIGHT"))
+	active_target_index = int(o["target_idx"])
+	active_target_pos = o.get("target_pos", Vector2.ZERO)
+	active_origin_index = int(o.get("origin_idx", 0))
+	active_contract_payout = int(o["payout"])
+	active_salvage_collected = false
+	salvage_scan_progress = 0.0
+	fragile_integrity = 100.0
+	if active_contract_type == "COMBAT":
+		active_target_index = -2 # Specjalny cel bojowy poza stacjami
+		var combat = get_tree().root.find_child("CombatSystem", true, false)
+		if combat and combat.has_method("spawn_bounty_enemy"):
+			combat.spawn_bounty_enemy(active_target_pos, active_contract_payout)
+	if s.has_method("set_cargo_slot"):
+		var m_t: float = float(o["mass"])
+		s.set_cargo_slot(slot if m_t > 0.0 else 0, m_t)
+
 func _on_contract_accepted(target_idx: int, cargo_mass_t: float, payout: int, slot: int) -> void:
 	var s = _find_ship()
 	if not s:
 		return
+	active_contract_type = "FREIGHT"
 	active_target_index = target_idx
 	active_contract_payout = payout
 	if s.has_method("set_cargo_slot"):
@@ -324,6 +422,11 @@ func _on_hard_impact() -> void:
 	if sim:
 		sim.blow_fuse("fuse_01")
 		sim.apply_hull_damage(18.0)
+	if active_contract_type == "FRAGILE" and active_target_index != -1:
+		fragile_integrity = maxf(0.0, fragile_integrity - 35.0)
+		var s = _find_ship()
+		if s and "hud" in s and s.hud and s.hud.has_method("show_alert"):
+			s.hud.show_alert("USZKODZONO DELIKATNY ŁADUNEK! STAN: %d%%" % int(fragile_integrity), 4.5)
 
 func _fmt_dist(d_m: float) -> String:
 	return UiTheme.format_distance(d_m)
@@ -346,12 +449,19 @@ func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest
 		terminal_btn.visible = is_docked
 
 	var contract_line = ""
-	if active_target_index == -1 or active_target_index >= map_data.stations.size():
+	if active_contract_type == "COMBAT" and active_target_index == -2:
+		var c_dist = s.global_position.distance_to(active_target_pos)
+		contract_line = "KONTRAKT BOJOWY: Pirat | DYST: %s (+%d CR)" % [_fmt_dist(c_dist), active_contract_payout]
+	elif active_contract_type == "SALVAGE" and not active_salvage_collected and active_target_index != -1:
+		var s_dist = s.global_position.distance_to(active_target_pos)
+		contract_line = "RATOWNICTWO: Wrak | DYST: %s | SKAN: %d%%" % [_fmt_dist(s_dist), int(salvage_scan_progress * 100.0)]
+	elif active_target_index == -1 or active_target_index >= map_data.stations.size():
 		contract_line = "ZLECENIE: Brak — zadokuj i otwórz [B] Terminal Stacji"
 	else:
 		var tgt_pos: Vector2 = map_data.stations[active_target_index]["pos"]
 		var tgt_dist = s.global_position.distance_to(tgt_pos)
-		contract_line = "CEL: %s | DYST: %s (+%d CR)" % [map_data.stations[active_target_index]["name"], _fmt_dist(tgt_dist), active_contract_payout]
+		var tag: String = " [DELIKATNY %d%%]" % int(fragile_integrity) if active_contract_type == "FRAGILE" else ""
+		contract_line = "CEL: %s%s | DYST: %s (+%d CR)" % [map_data.stations[active_target_index]["name"], tag, _fmt_dist(tgt_dist), active_contract_payout]
 
 	var dock_line = ""
 	if map_editor.editor_mode:

@@ -87,22 +87,41 @@ func _draw() -> void:
 	if mining_tex:
 		draw_texture_rect(mining_tex, Rect2(-50, 21, 24, 24), false)
 
+	var turret_tex := _get_tex("res://assets/sprites/ships/turret_kinetic.png")
+	var turret_ang: float = 0.0
+	if "weapon_armed" in ship and ship.weapon_armed:
+		turret_ang = (ship.aim_world_pos - ship.global_position).angle() - ship.rotation
+	draw_set_transform(Vector2(18, 0), turret_ang, Vector2.ONE)
+	if turret_tex:
+		draw_texture_rect(turret_tex, Rect2(-16, -16, 32, 32), false)
+	else:
+		var t_col := Color(1.0, 0.42, 0.25) if ("weapon_armed" in ship and ship.weapon_armed) else Color(0.55, 0.62, 0.66)
+		draw_circle(Vector2.ZERO, 7.0, Color(0.2, 0.24, 0.26))
+		draw_line(Vector2.ZERO, Vector2(18, 0), t_col, 3.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 	var led_color = Color(0.2, 0.95, 0.2) if ship.is_pump_powered() else Color(0.95, 0.2, 0.2)
 	draw_circle(Vector2(-72, 0), 6.0, led_color)
 
-	if ship.cam and ship.cam.is_interior_view():
-		for h in ship.hotspots:
-			var r: Rect2 = h["rect"]
-			var c: Color = h["color"]
+	var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.008)
+	var is_interior: bool = ship.cam != null and ship.cam.is_interior_view()
+	for h in ship.hotspots:
+		var r: Rect2 = h["rect"]
+		var has_fault: bool = ship.sim != null and ship.sim.has_method("is_hotspot_faulted") and ship.sim.is_hotspot_faulted(h["id"])
+		if is_interior:
+			var c: Color = Color(1.0, 0.22, 0.16) if has_fault else h["color"]
 			var is_hovered = (ship.hovered_hotspot_id == h["id"])
-			var fill_alpha = 0.38 if is_hovered else 0.14
-			var border_width = 2.5 if is_hovered else 1.2
+			var fill_alpha: float = (0.28 + 0.32 * pulse) if has_fault else (0.38 if is_hovered else 0.14)
+			var border_width: float = 3.0 if (has_fault or is_hovered) else 1.2
 
 			draw_rect(r, Color(c.r, c.g, c.b, fill_alpha), true)
-			draw_rect(r, Color(c.r, c.g, c.b, 0.95 if is_hovered else 0.65), false, border_width)
+			draw_rect(r, Color(c.r, c.g, c.b, 0.95 if (has_fault or is_hovered) else 0.65), false, border_width)
 
-			if is_hovered:
-				draw_string(font, r.position + Vector2(-4, -6), h["label"] + " [LPM]", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 1.0, 1.0))
+			if is_hovered or has_fault:
+				var tag: String = ("[!] " + h["label"]) if has_fault else (h["label"] + " [LPM]")
+				draw_string(font, r.position + Vector2(-4, -6), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.45, 0.4) if has_fault else Color(1.0, 1.0, 1.0))
+		elif has_fault:
+			draw_circle(r.get_center(), 5.0 + 2.5 * pulse, Color(1.0, 0.22, 0.16, 0.55 + 0.45 * pulse))
 
 	if ship.thruster_active:
 		var t = clamp((ship.engine_temp - 22.0) / (ship.max_temp - 22.0), 0.0, 1.0)

@@ -29,9 +29,9 @@
 
 | Plik | Wymiary (px) | Cechy wizualne i warianty | Status |
 | :--- | :--- | :--- | :--- |
-| `ship_skiff_hull.png` | `180×90` | Mały holownik `SKIFF-1`: kanciasty kadłub przemysłowy, widoczne wnęki na moduły, osłona kokpitu z przodu, żółte pasy na rufie | `[x]` (wgrane i podpięte) |
-| `ship_hauler_hull.png` | `216×108` | Frachtowiec `HAULER-MK2`: szersza ładownia, podwójne żebrowanie kadłuba, stalowo-niebieskie malowanie | `[x]` (wgrane i podpięte) |
-| `ship_behemoth_hull.png` | `244×122` | Ciężki Rig `BEHEMOTH-IX`: masywny szkielet kratownicowy, grube pancerne płyty, rdzawo-stalowe malowanie | `[x]` (wgrane i podpięte) |
+| `ship_skiff_hull.png` | `720×360` (zalecane HD, kompatybilne też `180×90`) | Mały holownik `SKIFF-1`: kanciasty kadłub przemysłowy, widoczne wnęki na moduły, osłona kokpitu z przodu, żółte pasy na rufie (w świecie rysowane na `180×90` jedn. -> HD daje ostrość przy zoomie wnętrza) | `[x]` (wgrane — do podmiany na HD) |
+| `ship_hauler_hull.png` | `864×432` (zalecane HD, min. `216×108`) | Frachtowiec `HAULER-MK2`: szersza ładownia, podwójne żebrowanie kadłuba, stalowo-niebieskie malowanie | `[x]` (wgrane — do podmiany na HD) |
+| `ship_behemoth_hull.png` | `976×488` (zalecane HD, min. `244×122`) | Ciężki Rig `BEHEMOTH-IX`: masywny szkielet kratownicowy, grube pancerne płyty, rdzawo-stalowe malowanie | `[x]` (wgrane — do podmiany na HD) |
 | `cargo_container_std.png` | `42×28` | Standardowy kontener ISO: pomarańczowo-rdzawy, uchwyty dźwigowe, oznaczenia masy | `[x]` (wgrane i podpięte) |
 | `thruster_flame_main.png` | `64×40` | Płomień głównego silnika (biało-błękitny rdzeń, możliwość modulacji koloru przy przegrzaniu) | `[x]` (wgrane i podpięte) |
 | `rcs_puff.png` | `24×24` | Krótki obłok gazu manewrowego RCS (półprzezroczysty biało-błękitny) | `[x]` (wgrane i podpięte) |
@@ -45,8 +45,16 @@
 | Plik | Wymiary (px) | Cechy wizualne i warianty | Status |
 | :--- | :--- | :--- | :--- |
 | `star_sol.png` | `512×512` | Gwiazda centralna `SOL` z miękką koroną (przezroczystość na brzegach) | `[x]` (wgrane i podpięte) |
-| `planet_rock.png` | `256×256` | Skalista planeta (kratery, cieniowanie z jednej strony; modulowana kolorem z `system_map.json`) | `[x]` (wgrane i podpięte) |
-| `planet_gas.png` | `512×512` | Gazowy olbrzym (pasy chmur, delikatny pierścień atmosfery) | `[x]` (wgrane i podpięte) |
+| `planet_rock.png` | `1024×1024` | Fallback dla planet skalistych (kratery, cieniowanie; modulowana kolorem) | `[x]` (wgrane i podpięte) |
+| `planet_gas.png` | `1024×1024` | Fallback dla gazowych olbrzymów | `[x]` (wgrane i podpięte) |
+| `planet_mercury.png` | `1024×1024` | Merkury: ciemnoszara, mocno pokryta kraterami bez atmosfery (przezroczyste tło RGBA) | `[ ]` (opcjonalne HD) |
+| `planet_venus.png` | `1024×1024` | Wenus: gęste kremowo-siarkowe pasy chmur i lekka poświata atmosfery (RGBA) | `[ ]` (opcjonalne HD) |
+| `planet_earth.png` | `1024×1024` | Ziemia: niebieskie oceany, zielono-brązowe kontynenty, białe wiry chmur, błękitna otoczka (RGBA) | `[ ]` (opcjonalne HD) |
+| `planet_mars.png` | `1024×1024` | Mars: rdzawa powierzchnia, czapy polarne, kaniony i kratery (RGBA) | `[ ]` (opcjonalne HD) |
+| `planet_jupiter.png` | `2048×2048` | Jowisz: wyraźne pasy chmur w odcieniach ochry/bieli + Wielka Czerwona Plama (RGBA) | `[ ]` (opcjonalne HD) |
+| `planet_saturn.png` | `2048×1200` | Saturn z pierścieniami: złocista tarcza + szerokie pierścienie w poziomie (skala szerokości liczona z proporcji obrazu, RGBA) | `[ ]` (opcjonalne HD) |
+| `planet_uranus.png` | `1024×1024` | Uran: gładka blado-błękitna / cyjanowa tarcza lodowego olbrzyma (RGBA) | `[ ]` (opcjonalne HD) |
+| `planet_neptune.png` | `1024×1024` | Neptun: głęboki kobaltowy błękit z białymi smugami burzowymi (RGBA) | `[ ]` (opcjonalne HD) |
 | `station_outpost.png` | `128×128` | Stacja orbitalna: centralny moduł + 4 ramiona dokujące + lądowisko z krzyżem naprowadzającym | `[x]` (wgrane i podpięte) |
 | `asteroid_01.png` .. `03.png` | `128×128` | 3 warianty nieregularnych skalistych asteroid w rzucie z góry | `[x]` (wgrane i podpięte) |
 | `ore_asteroid.png` | `128×128` | Asteroida z wyraźnymi bursztynowymi żyłami rudy metali | `[x]` (wgrane i podpięte) |
@@ -104,4 +112,8 @@
 ---
 
 ## 8. Planowane assety dla kolejnych faz (Faza 13)
-* **Faza 13 (Samoobrona kinetyczna):** `turret_kinetic.png` (`32×32`), `projectile_slug.png` (`16×6`), `sfx_railgun_shot.wav`.
+* **Faza 13 (Samoobrona kinetyczna i wrogowie):**
+  * `assets/sprites/ships/turret_kinetic.png` (`64×64`, wieżyczka działka kinetycznego na burcie statku, RGBA)
+  * `assets/sprites/ships/projectile_slug.png` (`32×12`, jasny pocisk kinetyczny ze smugą, RGBA)
+  * `assets/sprites/world/enemy_drone.png` (`64×64`, wrogi dron/pirat w odcieniach czerwieni i grafitu, RGBA)
+  * `assets/audio/sfx/sfx_railgun_shot.wav` (44.1 kHz WAV, ostry strzał kinetyczny/railgun)

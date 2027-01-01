@@ -91,4 +91,5 @@
 * `scripts/world/map_editor.gd` *(klasa `Node2D` + `CanvasLayer`)* — tryb edytora mapy (`F2`), panel narzędzi (`1` Planeta, `2` Stacja, `3` Asteroida, `ZAPISZ`/`WCZYTAJ JSON`) oraz obsługa kliknięć na mapie.
 * `scripts/world/world_renderer.gd` *(klasa `Node2D`)* — rysowanie orbit, Słońca (`SOL`), planet, asteroid, stacji, zasięgu radaru, statków NPC i skalowanych etykiet.
 * `scripts/world/npc_traffic.gd` *(klasa `Node`)* — symulacja ruchu 8 statków NPC między stacjami oraz filtrowanie widoczności na podstawie zasięgu radaru.
-* `scripts/world/market_system.gd` *(klasa `Node`)* — giełda surowców między stacjami (`H2`, `MET`, `ELC`, `PRT`), historia cen do wykresów oraz kupno/sprzedaż z kontrolą ładowności.
+* `scripts/world/market_system.gd` *(klasa `Node`)* — giełda surowców między stacjami (`H2`, `MET`, `ELC`, `PRT`) ze specjalizacjami stacji i wpływem reputacji, historia cen do wykresów oraz kupno/sprzedaż z kontrolą ładowności.
+* `scripts/world/combat_system.gd` *(klasa `Node`)* — samoobrona kinetyczna: pociski z fizyką newtonowską, wykrywanie trafień i wrogie drony/piraci dla kontraktów bojowych.

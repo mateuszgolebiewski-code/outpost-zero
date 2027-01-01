@@ -11,6 +11,7 @@ var scrap_label: Label
 var craft_fuse_btn: Button
 var craft_jumper_btn: Button
 var craft_patch_btn: Button
+var craft_ammo_btn: Button
 
 var probe_defs: Array[Array] = [
 	["BATT", "battery_01"],
@@ -24,7 +25,7 @@ var probe_defs: Array[Array] = [
 ]
 
 func _build_ui() -> void:
-	_setup_frame("MULTIMETR I WARSZTAT AWARYJNY", Vector2(360, 368))
+	_setup_frame("MULTIMETR I WARSZTAT AWARYJNY", Vector2(360, 404))
 
 	mode_btn = Button.new()
 	mode_btn.text = "TRYB: NAPIĘCIE [VDC]"
@@ -93,6 +94,14 @@ func _build_ui() -> void:
 	craft_patch_btn.pressed.connect(_on_craft_patch)
 	add_child(craft_patch_btn)
 
+	craft_ammo_btn = Button.new()
+	craft_ammo_btn.text = "AMUNICJA KINETYCZNA +8 (-1 ZŁOM)"
+	craft_ammo_btn.position = Vector2(12, 332)
+	craft_ammo_btn.size = Vector2(336, 28)
+	craft_ammo_btn.add_theme_font_size_override("font_size", 11)
+	craft_ammo_btn.pressed.connect(_on_craft_ammo)
+	add_child(craft_ammo_btn)
+
 func _refresh_ui() -> void:
 	if not sim:
 		return
@@ -115,6 +124,8 @@ func _refresh_ui() -> void:
 	craft_fuse_btn.disabled = scrap < 2
 	craft_jumper_btn.disabled = scrap < 1
 	craft_patch_btn.disabled = scrap < 1
+	if craft_ammo_btn:
+		craft_ammo_btn.disabled = (scrap < 1) or (sim.kinetic_ammo >= sim.max_kinetic_ammo)
 
 func _on_mode_pressed() -> void:
 	measure_continuity = not measure_continuity
@@ -133,5 +144,10 @@ func _on_craft_jumper() -> void:
 
 func _on_craft_patch() -> void:
 	if sim and sim.craft_seal_patch():
+		_play_click()
+		_refresh_ui()
+
+func _on_craft_ammo() -> void:
+	if sim and sim.craft_kinetic_ammo():
 		_play_click()
 		_refresh_ui()

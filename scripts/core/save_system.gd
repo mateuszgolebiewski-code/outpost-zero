@@ -52,6 +52,7 @@ func reset_new_game(sim: Node) -> void:
 	if not sim:
 		return
 	sim.credits = 0
+	sim.reputation = 0
 	sim.hull_hp = 100.0
 	sim.hull_max_hp = 100.0
 	sim.spare_fuses = 2
@@ -59,6 +60,7 @@ func reset_new_game(sim: Node) -> void:
 	sim.spare_jumpers = 1
 	sim.seal_patches = 1
 	sim.scrap_parts = 3
+	sim.kinetic_ammo = 24
 	sim.ship_tier = 0
 	sim.module_levels = {
 		"fuel_tank": 1,
@@ -66,7 +68,8 @@ func reset_new_game(sim: Node) -> void:
 		"cooling_unit": 1,
 		"cargo_bay": 1,
 		"radar_array": 1,
-		"mining_laser": 1
+		"mining_laser": 1,
+		"kinetic_turret": 1
 	}
 	sim.trade_cargo = {"H2": 0, "MET": 0, "ELC": 0, "PRT": 0}
 	sim.automation_rules.clear()
@@ -77,7 +80,7 @@ func reset_new_game(sim: Node) -> void:
 	sim.cooling_valve = 1.0
 	sim.radar_gain = 1.0
 
-	for id in ["battery_01", "breaker_01", "fuse_01", "pump_01", "reactor_01", "cooling_01", "rcs_01", "life_support_01", "engine_01", "radar_01", "mining_01"]:
+	for id in ["battery_01", "breaker_01", "fuse_01", "pump_01", "reactor_01", "cooling_01", "rcs_01", "life_support_01", "engine_01", "radar_01", "mining_01", "weapon_01"]:
 		var n = sim.get_node_or_null(id)
 		if n and n.has_method("repair"):
 			n.repair()
@@ -103,6 +106,7 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 		},
 		"sim": {
 			"credits": sim.credits,
+			"reputation": sim.reputation,
 			"hull_hp": sim.hull_hp,
 			"hull_max_hp": sim.hull_max_hp,
 			"spare_fuses": sim.spare_fuses,
@@ -110,6 +114,7 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 			"spare_jumpers": sim.spare_jumpers,
 			"seal_patches": sim.seal_patches,
 			"scrap_parts": sim.scrap_parts,
+			"kinetic_ammo": sim.kinetic_ammo,
 			"ship_tier": sim.ship_tier,
 			"module_levels": sim.module_levels,
 			"trade_cargo": sim.trade_cargo,
@@ -148,6 +153,7 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 
 	var sim_d: Dictionary = parsed.get("sim", {})
 	sim.credits = int(sim_d.get("credits", 0))
+	sim.reputation = int(sim_d.get("reputation", 0))
 	sim.hull_hp = float(sim_d.get("hull_hp", 100.0))
 	sim.hull_max_hp = float(sim_d.get("hull_max_hp", 100.0))
 	sim.spare_fuses = int(sim_d.get("spare_fuses", 2))
@@ -155,6 +161,7 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	sim.spare_jumpers = int(sim_d.get("spare_jumpers", 1))
 	sim.seal_patches = int(sim_d.get("seal_patches", 1))
 	sim.scrap_parts = int(sim_d.get("scrap_parts", 3))
+	sim.kinetic_ammo = int(sim_d.get("kinetic_ammo", 24))
 	sim.ship_tier = int(sim_d.get("ship_tier", 0))
 	if sim_d.has("module_levels"):
 		for k in sim_d["module_levels"].keys():
