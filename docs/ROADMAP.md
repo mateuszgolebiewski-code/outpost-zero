@@ -10,16 +10,7 @@
 
 ## Faza 0: Fundamenty projektu (DONE)
 - [x] Inicjalizacja projektu Godot 4.x (`project.godot`).
-- [x] Utworzenie struktury folderów:
-  - `/docs` (`GDD.md`, `TDD.md`, `ROADMAP.md`)
-  - `/scripts/core` (klasy bazowe, symulacja, graf)
-  - `/scripts/panels` (logika UI kart)
-  - `/scripts/ship` (widok i fizyka statku)
-  - `/scripts/world` (stacje, układ planetarny, dokowanie)
-  - `/scenes/panels` (sceny `.tscn` kart systemów)
-  - `/scenes/ship` (przekrój statku 2D)
-  - `/data` (pliki JSON / `.tres`)
-  - `/assets/audio`, `/assets/sprites`
+- [x] Utworzenie struktury folderów (`/docs`, `/scripts/*`, `/scenes/*`, `/data`, `/assets/*`).
 - [x] Konfiguracja `.gitignore` pod Godota.
 
 ## Faza 1: Rdzeń symulacji (Core Graph – bez grafiki) (DONE)
@@ -45,6 +36,37 @@
 - [x] Ekwipunek zapasowych bezpieczników w `ShipSimulation` (wymiana zużywa zapasowy bezpiecznik).
 - [x] Dokowanie, rozładunek kontenera, wypłata kredytów i zakup zapasowego bezpiecznika na stacji.
 
+## Faza 4.5: Refaktoryzacja i modularyzacja kodu (DONE)
+- [x] Rozbicie `scripts/ship/ship_view.gd` na niezależne moduły:
+  - `scripts/ship/ship_camera.gd` (zoom, panning MMB, blokada kamery)
+  - `scripts/ship/ship_hud.gd` (HUD, dolny pasek telemetrii, obsługa otwierania paneli)
+  - `scripts/ship/ship_renderer.gd` (rysowanie 2D statku, hotspotów, płomieni, trajektorii, CoM)
+- [x] Rozbicie `scripts/world/station_dock.gd` na niezależne moduły:
+  - `scripts/world/map_data.gd` (model danych mapy + zapis/odczyt `system_map.json`)
+  - `scripts/world/map_editor.gd` (tryb edytora `F2` i jego UI)
+  - `scripts/world/world_renderer.gd` (rysowanie orbit, gwiazdy, planet, asteroid i stacji)
+- [x] Weryfikacja działania w Godocie (`--headless --quit-after 2`) bez błędów.
+
+## Faza 5: Pełna symulacja wszystkich 6 systemów i dedykowane karty (ACTIVE)
+- [ ] Przeniesienie logiki `cooling`, `reactor`, `rcs`, `life_support` i `engine` do węzłów `SystemNode` w `ShipSimulation` z wzajemnymi zależnościami.
+- [ ] Zastąpienie ogólnego `detail_panel` osobnymi kartami Tactile UI (zawory/pokrętła chłodzenia, sterowanie reaktorem, zawór RCS, filtr O2).
+
+## Faza 6: Diagnostyka i rzemiosło (Multimetr i zworki)
+- [ ] Multimetr z sondami do odczytu napięcia/ciągłości na stykach.
+- [ ] Zworki/kable do tymczasowego mostkowania uszkodzonych linii (z ryzykiem przegrzania).
+
+## Faza 7: Fizyka ładunku i tablica kontraktów na stacji
+- [ ] Realny wpływ przesuniętego `center_of_mass` na moment obrotowy podczas pracy silnika głównego.
+- [ ] Tablica wyboru zleceń na stacji (różne trasy, masy kontenerów, stawki) + rozbudowany serwis/sklep.
+
+## Faza 8: Ekonomia surowców i automatyzacja pokładowa
+- [ ] Giełda surowców między stacjami (popyt/podaż, wykresy cen).
+- [ ] Terminal pokładowy z regułami alarmowymi (`IF [czujnik] [>/<] [wartość] THEN [akcja]`).
+
+## Faza 9: Oprawa Cassette Futurism i Audio
+- [ ] Docelowe sprite'y paneli i statku w `assets/sprites/`.
+- [ ] Dźwięki ciągu, pomp, wentylatorów, zaworów i alarmów w `assets/audio/`.
+
 ---
 
 ## Log zmian (uzupełnia agent)
@@ -54,3 +76,5 @@
 - `[PORZĄDKI]` Uporządkowano `docs/ROADMAP.md`, odhaczono Fazy 0–3 i ustawiono Fazę 4 jako aktywną.
 - `[FAZA 2–3 POLISH]` Dodano sceny `scenes/panels/panel_breaker_box.tscn` i `scenes/ship/ship_view.tscn`, dopasowano układ panelu rozdzielni (360×340 + przycisk zamknięcia), dodano proceduralny dźwięk kliknięcia (`AudioStreamWAV`) oraz wyciszono powtarzalne logi w `ship_simulation.gd`.
 - `[FAZA 4]` Dodano `credits`, `spare_fuses` i `fuse_price` do `ShipSimulation`, losowe przepalenie `fuse_01` w `ship_view.gd`, zużywanie zapasowych bezpieczników w `panel_breaker_box.gd` oraz przycisk zakupu bezpiecznika na stacji w `station_dock.gd`.
+- `[ROADMAPA]` Dodano Fazę 4.5 (refaktoryzacja/modularyzacja) oraz Fazy 5–9.
+- `[FAZA 4.5]` Rozbito `ship_view.gd` (`ship_camera.gd`, `ship_hud.gd`, `ship_renderer.gd`) oraz `station_dock.gd` (`map_data.gd`, `map_editor.gd`, `world_renderer.gd`); zweryfikowano w Godocie headless.
