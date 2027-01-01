@@ -22,7 +22,9 @@
 - [x] **Specyfikacja assetów 2D (`docs/ASSETS_SPEC.md`), odświeżony HUD i okno Opcji (regulacja ilości NPC)** -> Dodano do **Fazy 10**.
 - [x] **Większa skala układu, masa/grawitacja obiektów oraz Time Warp do `3000x`** -> Dodano do **Fazy 11**.
 - [x] **HP kadłuba i każdego modułu z zależnościami + górnictwo na proceduralnych polach asteroid/szczątków** -> Dodano do **Fazy 12**.
-- [x] **Specjalizacje stacji, nowe pętle rozgrywki (ratownictwo/serwis/delikatny fracht) i walka działkami kinetycznymi na długi dystans** -> Dodano do **Fazy 13**.
+- [x] **Pauza przy ESC, optymalizacja linii trajektorii, unieruchomienie podczas dokowania, blokada lasera przy pełnej ładowni, suwak częstotliwości awarii, odświeżanie zleceń, widok radarowy przy oddaleniu** -> Dodano do **Fazy 12.5**.
+- [x] **Specjalizacje stacji, nowe pętle rozgrywki, reputacja, warunki przegranej i działka kinetyczne celowane myszką** -> Dodano do **Fazy 13**.
+- [x] **Złożone, wieloetapowe procedury naprawcze systemów** -> Dodano do **Fazy 14**.
 
 ---
 

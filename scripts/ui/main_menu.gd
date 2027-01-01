@@ -20,6 +20,17 @@ func _ready() -> void:
 	_build_options_panel()
 
 func _build_ui() -> void:
+	if ResourceLoader.exists("res://assets/sprites/ui/menu_bg.png"):
+		var bg_tex: Texture2D = load("res://assets/sprites/ui/menu_bg.png")
+		if bg_tex:
+			var bg := TextureRect.new()
+			bg.texture = bg_tex
+			bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+			bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			bg.modulate = Color(0.75, 0.78, 0.82, 1.0)
+			add_child(bg)
+
 	var card := Panel.new()
 	card.position = Vector2(730, 280)
 	card.size = Vector2(460, 480)

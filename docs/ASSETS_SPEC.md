@@ -29,14 +29,14 @@
 
 | Plik | Wymiary (px) | Cechy wizualne i warianty | Status |
 | :--- | :--- | :--- | :--- |
-| `ship_skiff_hull.png` | `180×90` | Mały holownik `SKIFF-1`: kanciasty kadłub przemysłowy, widoczne wnęki na moduły, osłona kokpitu z przodu, żółte pasy na rufie | `[ ]` (placeholder `_draw`) |
-| `ship_hauler_hull.png` | `216×108` | Frachtowiec `HAULER-MK2`: szersza ładownia, podwójne żebrowanie kadłuba, stalowo-niebieskie malowanie | `[ ]` (placeholder `_draw`) |
-| `ship_behemoth_hull.png` | `244×122` | Ciężki Rig `BEHEMOTH-IX`: masywny szkielet kratownicowy, grube pancerne płyty, rdzawo-stalowe malowanie | `[ ]` (placeholder `_draw`) |
-| `cargo_container_std.png` | `42×28` | Standardowy kontener ISO: pomarańczowo-rdzawy, uchwyty dźwigowe, oznaczenia masy | `[ ]` (placeholder `_draw`) |
-| `thruster_flame_main.png` | `64×40` | Płomień głównego silnika (biało-błękitny rdzeń, możliwość modulacji koloru przy przegrzaniu) | `[ ]` (placeholder `_draw`) |
-| `rcs_puff.png` | `24×24` | Krótki obłok gazu manewrowego RCS (półprzezroczysty biało-błękitny) | `[ ]` (placeholder `_draw`) |
-| `module_mining_laser.png` | `32×32` | Głowica lasera górniczego montowana na burcie statku | `[ ]` (placeholder `_draw`) |
-| `mining_beam.png` | `64×16` | Wiązka lasera wydobywczego (bursztynowo-pomarańczowy rdzeń) | `[ ]` (placeholder `_draw`) |
+| `ship_skiff_hull.png` | `180×90` | Mały holownik `SKIFF-1`: kanciasty kadłub przemysłowy, widoczne wnęki na moduły, osłona kokpitu z przodu, żółte pasy na rufie | `[x]` (wgrane i podpięte) |
+| `ship_hauler_hull.png` | `216×108` | Frachtowiec `HAULER-MK2`: szersza ładownia, podwójne żebrowanie kadłuba, stalowo-niebieskie malowanie | `[x]` (wgrane i podpięte) |
+| `ship_behemoth_hull.png` | `244×122` | Ciężki Rig `BEHEMOTH-IX`: masywny szkielet kratownicowy, grube pancerne płyty, rdzawo-stalowe malowanie | `[x]` (wgrane i podpięte) |
+| `cargo_container_std.png` | `42×28` | Standardowy kontener ISO: pomarańczowo-rdzawy, uchwyty dźwigowe, oznaczenia masy | `[x]` (wgrane i podpięte) |
+| `thruster_flame_main.png` | `64×40` | Płomień głównego silnika (biało-błękitny rdzeń, możliwość modulacji koloru przy przegrzaniu) | `[x]` (wgrane i podpięte) |
+| `rcs_puff.png` | `24×24` | Krótki obłok gazu manewrowego RCS (półprzezroczysty biało-błękitny) | `[x]` (wgrane i podpięte) |
+| `module_mining_laser.png` | `32×32` | Głowica lasera górniczego montowana na burcie statku | `[x]` (wgrane i podpięte) |
+| `mining_beam.png` | `64×16` | Wiązka lasera wydobywczego (bursztynowo-pomarańczowy rdzeń) | `[x]` (wgrane i podpięte) |
 
 ---
 
@@ -44,14 +44,14 @@
 
 | Plik | Wymiary (px) | Cechy wizualne i warianty | Status |
 | :--- | :--- | :--- | :--- |
-| `star_sol.png` | `512×512` | Gwiazda centralna `SOL` z miękką koroną (przezroczystość na brzegach) | `[ ]` (placeholder `_draw`) |
-| `planet_rock.png` | `256×256` | Skalista planeta (kratery, cieniowanie z jednej strony; modulowana kolorem z `system_map.json`) | `[ ]` (placeholder `_draw`) |
-| `planet_gas.png` | `512×512` | Gazowy olbrzym (pasy chmur, delikatny pierścień atmosfery) | `[ ]` (placeholder `_draw`) |
-| `station_outpost.png` | `128×128` | Stacja orbitalna: centralny moduł + 4 ramiona dokujące + lądowisko z krzyżem naprowadzającym | `[ ]` (placeholder `_draw`) |
-| `asteroid_01.png` .. `03.png` | `128×128` | 3 warianty nieregularnych skalistych asteroid w rzucie z góry | `[ ]` (placeholder `_draw`) |
-| `ore_asteroid.png` | `128×128` | Asteroida z wyraźnymi bursztynowymi żyłami rudy metali | `[ ]` (placeholder `_draw`) |
-| `scrap_debris_01.png` | `96×64` | Kanciaste szczątki wraku / blachy do cięcia na złom | `[ ]` (placeholder `_draw`) |
-| `npc_ship_courier.png` | `48×32` | Sylwetka statku NPC (prosty, czytelny kształt kierunkowy pod znacznik na mapie) | `[ ]` (placeholder `_draw`) |
+| `star_sol.png` | `512×512` | Gwiazda centralna `SOL` z miękką koroną (przezroczystość na brzegach) | `[x]` (wgrane i podpięte) |
+| `planet_rock.png` | `256×256` | Skalista planeta (kratery, cieniowanie z jednej strony; modulowana kolorem z `system_map.json`) | `[x]` (wgrane i podpięte) |
+| `planet_gas.png` | `512×512` | Gazowy olbrzym (pasy chmur, delikatny pierścień atmosfery) | `[x]` (wgrane i podpięte) |
+| `station_outpost.png` | `128×128` | Stacja orbitalna: centralny moduł + 4 ramiona dokujące + lądowisko z krzyżem naprowadzającym | `[x]` (wgrane i podpięte) |
+| `asteroid_01.png` .. `03.png` | `128×128` | 3 warianty nieregularnych skalistych asteroid w rzucie z góry | `[x]` (wgrane i podpięte) |
+| `ore_asteroid.png` | `128×128` | Asteroida z wyraźnymi bursztynowymi żyłami rudy metali | `[x]` (wgrane i podpięte) |
+| `scrap_debris_01.png` | `96×64` | Kanciaste szczątki wraku / blachy do cięcia na złom | `[x]` (wgrane i podpięte) |
+| `npc_ship_courier.png` | `48×32` | Sylwetka statku NPC (prosty, czytelny kształt kierunkowy pod znacznik na mapie) | `[x]` (wgrane i podpięte) |
 
 ---
 
@@ -76,7 +76,7 @@
 
 | Plik | Wymiary (px) | Cechy wizualne i warianty | Status |
 | :--- | :--- | :--- | :--- |
-| `menu_bg.png` | `1920×1080` | Tło Menu Głównego (ciemny kosmos + zarys hangaru/stacji w stylu *Cassette Futurism*) | `[ ]` (brak) |
+| `menu_bg.png` | `1920×1080` | Tło Menu Głównego (ciemny kosmos + zarys hangaru/stacji w stylu *Cassette Futurism*) | `[x]` (wgrane i podpięte) |
 | `hazard_stripe_tile.png` | `64×16` | Powtarzalny pasek ostrzegawczy żółto-czarny do ramek alarmowych | `[ ]` (brak) |
 | `icon_systems_atlas.png` | `256×64` | Zestaw 8 ikon `32×32` (elektryka, silnik, RCS, chłodzenie, reaktor, O2, radar, warsztat) | `[ ]` (brak) |
 

@@ -83,12 +83,26 @@
 - [x] Proceduralne pola asteroid i szczątków na mapie.
 - [x] Moduł wydobywczy (wiertło/laser górniczy: pobór mocy, grzanie, awarie) umożliwiający samodzielne wydobycie złomu i rudy.
 
-## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji i Samoobrona (ACTIVE)
-- [ ] Specjalizacje stacji w `MarketSystem` (Przemysłowa, Górnicza, Badawcza, Hub) wpływające na ceny i dostępność usług.
-- [ ] Nowe typy kontraktów poza przewozem (ratownictwo wraków, serwis bojowy, delikatny ładunek wrażliwy na przeciążenia).
-- [ ] Prosty system walki / samoobrony oparty o działka kinetyczne na długi dystans z pełną fizyką newtonowską (dziedziczenie prędkości pocisku, odrzut, pobór mocy).
+## Faza 12.5: Poprawki z testów, optymalizacja i widok radarowy (ACTIVE)
+- [ ] Pauza symulacji i fizyki przy otwartym menu `[ESC]` (`get_tree().paused`).
+- [ ] Optymalizacja rysowania trajektorii lotu (pojedyncza cienka linia zamiast pętli kresek).
+- [ ] Unieruchomienie zadokowanego statku (brak oddziaływania grawitacji podczas dokowania).
+- [ ] Blokada lasera górniczego przy pełnej ładowni + komunikat w panelu `[G]`.
+- [ ] Precyzyjny suwak częstotliwości awarii (`0.00` – `1.00`) w Opcjach Menu Głównego.
+- [ ] Odświeżanie listy zleceń na stacji (przycisk + timer co kilka minut).
+- [ ] Widok radarowy przy oddalonej kamerze (`zoom < 0.08`: statek gracza i NPC jako trójkąty; detale przy przybliżeniu).
 
-## Faza 14: Finalna Oprawa Cassette Futurism i Audio
+## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji, Reputacja i Samoobrona
+- [ ] Specjalizacje stacji w `MarketSystem` (Przemysłowa, Górnicza, Badawcza, Hub) wpływające na ceny i dostępność usług.
+- [ ] System reputacji gracza wpływający na ceny handlu i jakość/wypłaty misji.
+- [ ] Nowe typy kontraktów poza przewozem (ratownictwo wraków, serwis bojowy, delikatny ładunek wrażliwy na przeciążenia).
+- [ ] Prosty system walki / samoobrony oparty o działka kinetyczne na długi dystans celowane myszką z pełną fizyką newtonowską (dziedziczenie prędkości pocisku, odrzut, pobór mocy).
+- [ ] Warunki przegranej (`GAME OVER`: zniszczenie kadłuba, brak O2, przegrzanie krytyczne) i ekran podsumowania.
+
+## Faza 14: Wieloetapowe procedury naprawcze (Głęboka inżynieria)
+- [ ] Zastąpienie prostego przycisku naprawy wieloetapowymi procedurami na kartach systemów (zamykanie zaworów, SCRAM reaktora, odcięcie zasilania przed kalibracją, zużywanie łat/złomu).
+
+## Faza 15: Finalna Oprawa Cassette Futurism i Audio
 - [ ] Docelowe sprite'y paneli, statku, planet i asteroid w `assets/sprites/` (zgodnie z `docs/ASSETS_SPEC.md`).
 - [ ] Pełne dźwięki ciągu, pomp, wentylatorów, zaworów, górnictwa, działek i alarmów w `assets/audio/`.
 
@@ -116,3 +130,5 @@
 - `[FAZA 10 - OPCJE]` Dodano okno **OPCJE** w `main_menu.gd` (suwak liczby NPC `0–20`, przełącznik losowych awarii, usuwanie zapisu), zapis/odczyt opcji w `save_system.gd` (`user://options.json`) oraz obsługę w `npc_traffic.gd` i `ship_view.gd`.
 - `[FAZA 11]` Przeskalowano `data/system_map.json` (5×), dodano masy obiektów i grawitację SOI (`map_data.gd`, `world_renderer.gd`, wektor i odczyt `G` na HUD), przeskalowano zasięg kamery i radaru oraz przebudowano Time Warp do `3000x` na bezpiecznych sub-krokach symulacji w `ship_view.gd` (z zachowaniem `Engine.time_scale = 1.0`).
 - `[FAZA 12]` Dodano HP kadłuba (`hull_hp`, pasek na HUD, łatanie ze złomu, pełna naprawa na stacji) oraz stopniową degradację modułów przy `health < 50%` w `ship_simulation.gd`, proceduralne pola asteroid/szczątków (`map_data.gd`, `world_renderer.gd`) oraz moduł wydobywczy `mining_01` + `panel_mining.tscn/.gd` (`[G]`). Zaktualizowano `ASSETS_SPEC.md`, `ARCHITECTURE.md` i `README.md`.
+- `[GRAFIKI]` Podpięto 19 nowych sprite'ów z `assets/sprites/` (`ships/`, `world/`, `ui/menu_bg.png`) w `ship_renderer.gd`, `world_renderer.gd` oraz `main_menu.gd`; zaktualizowano `docs/ASSETS_SPEC.md`.
+- `[ROADMAPA]` Dodano Fazę 12.5 (poprawki z testów), Fazę 14 (wieloetapowe naprawy) oraz rozszerzono Fazę 13 o reputację i warunki przegranej na podstawie `docs/IDEAS.md`.
