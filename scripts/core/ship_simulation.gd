@@ -1,6 +1,8 @@
 extends Node
 
-# ShipSimulation: Core simulation system for the ship's electrical and hydraulic systems
+# ShipSimulation: Core simulation system for the ship's electrical, thermal, RCS, reactor, and life support graphs.
+
+const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 
 @export var tick_interval: float = 0.2
 @export var fuse_price: int = 150
@@ -8,47 +10,67 @@ extends Node
 var credits: int = 0
 var spare_fuses: int = 2
 
+var reactor_rods: float = 100.0
+var cooling_valve: float = 1.0
+
 var simulation_timer: Timer
 var _last_pump_enabled: Variant = null
 
 func _ready() -> void:
-	# Dynamiczne utworzenie Timera, ponieważ skrypt działa jako Autoload bez sceny
 	simulation_timer = Timer.new()
 	simulation_timer.wait_time = tick_interval
 	simulation_timer.autostart = true
 	simulation_timer.timeout.connect(_on_Timer_timeout)
 	add_child(simulation_timer)
+	call_deferred("ensure_ship_systems")
+
+func ensure_ship_systems() -> void:
+	_ensure_node("reactor_01", SystemNodeScript.NodeType.REACTOR, 12.0, 100.0)
+	_ensure_node("cooling_01", SystemNodeScript.NodeType.COOLER, 0.0, 100.0)
+	_ensure_node("rcs_01", SystemNodeScript.NodeType.THRUSTER, 0.0, 100.0)
+	_ensure_node("life_support_01", SystemNodeScript.NodeType.LIFE_SUPPORT, 0.0, 100.0)
+	_ensure_node("engine_01", SystemNodeScript.NodeType.ENGINE, 0.0, 22.0)
+	propagate_voltage()
+
+func _ensure_node(node_id: String, n_type: int, init_voltage: float, init_pressure: float) -> Node:
+	var existing = get_node_or_null(node_id)
+	if existing:
+		return existing
+	var n = SystemNodeScript.new()
+	n.name = node_id
+	n.id = node_id
+	n.node_type = n_type
+	n.voltage_in = init_voltage
+	n.pressure_in = init_pressure
+	n.health = 100.0
+	add_child(n)
+	return n
 
 func _on_Timer_timeout() -> void:
 	propagate_voltage()
+	_step_subsystems(tick_interval)
 
 func propagate_voltage() -> void:
-	# Pobieramy węzły bezpiecznie (zabezpieczenie przed brakiem węzła na starcie)
-	var battery = get_node_or_null("/root/ShipSimulation/battery_01")
-	var breaker = get_node_or_null("/root/ShipSimulation/breaker_01")
-	var fuse = get_node_or_null("/root/ShipSimulation/fuse_01")
-	var pump = get_node_or_null("/root/ShipSimulation/pump_01")
-
+	var battery = get_node_or_null("battery_01")
+	var breaker = get_node_or_null("breaker_01")
+	var fuse = get_node_or_null("fuse_01")
+	var pump = get_node_or_null("pump_01")
 	if not (battery and breaker and fuse and pump):
 		return
 
-	# Propagacja napięcia z zerowaniem w przypadku przerwy w obwodzie
-	if battery.is_enabled:
-		breaker.voltage_in = battery.voltage_in
-	else:
-		breaker.voltage_in = 0.0
+	var reactor = get_node_or_null("reactor_01")
+	var reactor_factor: float = 1.0
+	if reactor:
+		if not reactor.is_enabled or reactor.pressure_in <= 20.0:
+			reactor_factor = 0.0
+		else:
+			reactor_factor = clamp(reactor.pressure_in / 100.0, 0.2, 1.0)
 
-	if breaker.is_enabled:
-		fuse.voltage_in = breaker.voltage_in
-	else:
-		fuse.voltage_in = 0.0
+	var source_v: float = battery.voltage_in * reactor_factor if battery.is_enabled else 0.0
+	breaker.voltage_in = source_v
+	fuse.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+	pump.voltage_in = fuse.voltage_in if fuse.is_enabled else 0.0
 
-	if fuse.is_enabled:
-		pump.voltage_in = fuse.voltage_in
-	else:
-		pump.voltage_in = 0.0
-
-	# Sprawdzenie stanu pompy (loguj tylko przy zmianie stanu)
 	var next_enabled: bool = pump.voltage_in > 0.0
 	pump.is_enabled = next_enabled
 	if _last_pump_enabled != next_enabled:
@@ -57,6 +79,73 @@ func propagate_voltage() -> void:
 			print("Pump %s is ON (voltage: %.2f)" % [pump.id, pump.voltage_in])
 		else:
 			print("Pump %s is OFF (no voltage)" % [pump.id])
+
+	var cooling = get_node_or_null("cooling_01")
+	if cooling:
+		cooling.voltage_in = fuse.voltage_in if fuse.is_enabled else 0.0
+
+	var rcs = get_node_or_null("rcs_01")
+	if rcs:
+		rcs.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+
+	var life = get_node_or_null("life_support_01")
+	if life:
+		life.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+
+	var engine = get_node_or_null("engine_01")
+	if engine:
+		engine.voltage_in = pump.voltage_in
+		engine.is_enabled = pump.is_enabled
+
+func _step_subsystems(dt: float) -> void:
+	var reactor = get_node_or_null("reactor_01")
+	if reactor:
+		if reactor.is_enabled and reactor.fault_state == SystemNodeScript.FaultState.OK:
+			reactor.pressure_in = move_toward(reactor.pressure_in, reactor_rods, 8.0 * dt)
+		elif not reactor.is_enabled:
+			reactor.pressure_in = max(0.0, reactor.pressure_in - 14.0 * dt)
+		else:
+			reactor.pressure_in = max(18.0, reactor.pressure_in - 7.0 * dt)
+
+	var cooling = get_node_or_null("cooling_01")
+	if cooling:
+		if cooling.is_enabled and cooling.voltage_in > 0.0 and cooling.fault_state == SystemNodeScript.FaultState.OK:
+			var target_p = 100.0 * cooling_valve
+			cooling.pressure_in = move_toward(cooling.pressure_in, target_p, 8.0 * dt)
+		else:
+			cooling.pressure_in = max(15.0, cooling.pressure_in - 6.0 * dt)
+
+	var life = get_node_or_null("life_support_01")
+	if life:
+		if life.is_enabled and life.voltage_in > 0.0 and life.fault_state == SystemNodeScript.FaultState.OK:
+			life.pressure_in = min(100.0, life.pressure_in + 1.5 * dt)
+		else:
+			life.pressure_in = max(0.0, life.pressure_in - 0.8 * dt)
+
+func is_pump_powered() -> bool:
+	var pump = get_node_or_null("pump_01")
+	var reactor = get_node_or_null("reactor_01")
+	var reactor_ok = reactor == null or (reactor.is_enabled and reactor.pressure_in > 20.0)
+	return pump != null and pump.is_enabled and pump.voltage_in > 0.0 and reactor_ok
+
+func is_rcs_powered() -> bool:
+	var rcs = get_node_or_null("rcs_01")
+	if not rcs:
+		return is_pump_powered()
+	return rcs.is_enabled and rcs.voltage_in > 0.0 and rcs.fault_state == SystemNodeScript.FaultState.OK
+
+func get_heat_multiplier() -> float:
+	var cooling = get_node_or_null("cooling_01")
+	if not cooling or not cooling.is_enabled or cooling.voltage_in <= 0.0 or cooling.fault_state != SystemNodeScript.FaultState.OK:
+		return 2.5
+	var eff = clamp(cooling.pressure_in / 100.0, 0.25, 1.0)
+	return lerpf(2.2, 1.0, eff)
+
+func get_cool_multiplier() -> float:
+	var cooling = get_node_or_null("cooling_01")
+	if not cooling or not cooling.is_enabled or cooling.voltage_in <= 0.0 or cooling.fault_state != SystemNodeScript.FaultState.OK:
+		return 0.25
+	return clamp(cooling.pressure_in / 100.0, 0.25, 1.0)
 
 func toggle_breaker(node_name: String = "breaker_01") -> bool:
 	var breaker = get_node_or_null(node_name)
@@ -81,11 +170,58 @@ func replace_fuse(node_name: String = "fuse_01") -> bool:
 	if not fuse:
 		return false
 	spare_fuses -= 1
-	fuse.health = 100.0
-	fuse.fault_state = 0
-	fuse.is_enabled = true
+	fuse.repair()
 	propagate_voltage()
 	return true
+
+func trigger_random_fault() -> String:
+	var roll = randi() % 5
+	if roll == 0:
+		var cooling = get_node_or_null("cooling_01")
+		if cooling:
+			cooling.fault_state = SystemNodeScript.FaultState.LEAK
+			return "cooling"
+	elif roll == 1:
+		var life = get_node_or_null("life_support_01")
+		if life:
+			life.fault_state = SystemNodeScript.FaultState.LEAK
+			return "life_support"
+	elif roll == 2:
+		var reactor = get_node_or_null("reactor_01")
+		if reactor:
+			reactor.fault_state = SystemNodeScript.FaultState.JAMMED
+			return "reactor"
+	elif roll == 3:
+		var rcs = get_node_or_null("rcs_01")
+		if rcs:
+			rcs.fault_state = SystemNodeScript.FaultState.JAMMED
+			return "rcs"
+	elif roll == 4:
+		if blow_fuse("fuse_01"):
+			return "fuse"
+	return "none"
+
+func repair_system(node_id: String) -> bool:
+	var n = get_node_or_null(node_id)
+	if not n:
+		return false
+	n.repair()
+	if node_id == "cooling_01":
+		n.pressure_in = 100.0
+	elif node_id == "life_support_01":
+		n.pressure_in = min(100.0, n.pressure_in + 25.0)
+	elif node_id == "reactor_01":
+		n.pressure_in = reactor_rods
+	propagate_voltage()
+	return true
+
+func refuel_ship_systems() -> void:
+	var life = get_node_or_null("life_support_01")
+	if life:
+		life.pressure_in = 100.0
+	var cooling = get_node_or_null("cooling_01")
+	if cooling:
+		cooling.pressure_in = 100.0
 
 func add_credits(amount: int) -> void:
 	credits = max(0, credits + amount)

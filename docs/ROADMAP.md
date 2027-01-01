@@ -42,12 +42,12 @@
 - [x] Weryfikacja działania w Godocie (`--headless --quit-after 2`) bez błędów.
 - [x] Utworzenie `docs/ARCHITECTURE.md` z pełnym opisem struktury plików projektu.
 
-## Faza 5: Pełna symulacja 6 systemów, dedykowane karty i sterowanie kokpitem (ACTIVE)
-- [ ] Przeniesienie logiki `cooling`, `reactor`, `rcs`, `life_support` i `engine` do węzłów `SystemNode` w `ShipSimulation` z wzajemnymi zależnościami.
-- [ ] Zastąpienie ogólnego `detail_panel` osobnymi kartami Tactile UI (zawory/pokrętła chłodzenia, sterowanie reaktorem, zawór RCS, filtr O2).
-- [ ] Karta kokpitu sterowana myszką (przepustnica ciągu, przyciski obrotu/hamowania RCS, wskaźniki kursu) działająca równolegle z klawiaturą `WASD`.
+## Faza 5: Pełna symulacja 6 systemów, dedykowane karty i sterowanie kokpitem (DONE)
+- [x] Przeniesienie logiki `cooling`, `reactor`, `rcs`, `life_support` i `engine` do węzłów `SystemNode` w `ShipSimulation` z wzajemnymi zależnościami.
+- [x] Zastąpienie ogólnego `detail_panel` osobnymi kartami Tactile UI (zawory/pokrętła chłodzenia, sterowanie reaktorem, zawór RCS, filtr O2).
+- [x] Karta kokpitu sterowana myszką (przepustnica ciągu, przyciski obrotu/hamowania RCS, wskaźniki kursu) działająca równolegle z klawiaturą `WASD`.
 
-## Faza 6: Diagnostyka i rzemiosło awaryjne
+## Faza 6: Diagnostyka i rzemiosło awaryjne (ACTIVE)
 - [ ] Multimetr z sondami do odczytu napięcia/ciągłości na stykach.
 - [ ] Zworki/kable do tymczasowego mostkowania uszkodzonych linii (z ryzykiem przegrzania).
 - [ ] Prosty warsztat pokładowy: crafting podstawowych/prowizorycznych komponentów naprawczych ze złomu/części (np. prowizoryczny bezpiecznik, łata uszczelniająca).
@@ -85,3 +85,4 @@
 - `[ROADMAPA]` Dodano Fazę 4.5 (refaktoryzacja/modularyzacja) oraz Fazy 5–9.
 - `[FAZA 4.5]` Rozbito `ship_view.gd` (`ship_camera.gd`, `ship_hud.gd`, `ship_renderer.gd`) oraz `station_dock.gd` (`map_data.gd`, `map_editor.gd`, `world_renderer.gd`); zweryfikowano w Godocie headless.
 - `[ARCHITEKTURA + ROADMAPA]` Utworzono `docs/ARCHITECTURE.md` i włączono pomysły z `docs/IDEAS.md` do Faz 5–9 w `docs/ROADMAP.md`.
+- `[FAZA 5]` Przeniesiono podsystemy (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`) do `ShipSimulation`, utworzono wspólną bazę `panel_base.gd` oraz 6 dedykowanych scen/skryptów kart (`panel_cooling`, `panel_reactor`, `panel_rcs`, `panel_life_support`, `panel_engine`, `panel_cockpit`) ze sterowaniem myszką (`[K]`).

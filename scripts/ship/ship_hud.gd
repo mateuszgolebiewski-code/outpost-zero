@@ -1,13 +1,13 @@
 extends CanvasLayer
 
-# ShipHUD: Warstwa interfejsu statku (HUD lotu, dolny pasek telemetrii, panele systemów).
+# ShipHUD: Warstwa interfejsu statku (HUD lotu, dolny pasek telemetrii, dedykowane panele systemów).
 
 signal cargo_cycle_requested
 signal trajectory_toggle_requested
 signal time_warp_cycle_requested
 signal camera_lock_requested
 signal refuel_requested
-signal repair_requested(detail_id: String)
+signal cockpit_toggle_requested
 
 var hud_label: Label
 var fuel_bar: ProgressBar
@@ -16,21 +16,25 @@ var cargo_btn: Button
 var traj_btn: Button
 var warp_btn: Button
 var cam_btn: Button
+var cockpit_btn: Button
 
 var sys_bar: Panel
 var sys_indicators: Dictionary = {}
 
-var breaker_panel: Control
-var detail_panel: Panel
-var detail_title: Label
-var detail_body: Label
-var detail_repair_btn: Button
-var active_detail_id: String = ""
+var panels: Dictionary = {}
+var _ship_ref: Node
 
 func _ready() -> void:
 	_build_hud()
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
+
+func set_ship_reference(ship_node: Node) -> void:
+	_ship_ref = ship_node
+	for id in ["engine", "cockpit"]:
+		var p = panels.get(id)
+		if p and "ship" in p:
+			p.ship = ship_node
 
 func _build_hud() -> void:
 	hud_label = Label.new()
@@ -63,6 +67,13 @@ func _build_hud() -> void:
 	cargo_btn.size = Vector2(240, 32)
 	cargo_btn.pressed.connect(func(): cargo_cycle_requested.emit())
 	add_child(cargo_btn)
+
+	cockpit_btn = Button.new()
+	cockpit_btn.text = "[K] KOKPIT (MYSZ)"
+	cockpit_btn.position = Vector2(270, 158)
+	cockpit_btn.size = Vector2(180, 32)
+	cockpit_btn.pressed.connect(func(): cockpit_toggle_requested.emit())
+	add_child(cockpit_btn)
 
 	traj_btn = Button.new()
 	traj_btn.text = "[T] TOR LOTU: WŁ"
@@ -120,81 +131,47 @@ func _build_bottom_telemetry_bar() -> void:
 		x_pos += 190
 
 func _build_component_panels() -> void:
-	var panel_scene = load("res://scenes/panels/panel_breaker_box.tscn")
-	if panel_scene:
-		breaker_panel = panel_scene.instantiate()
-	else:
-		var panel_script = load("res://scripts/panels/panel_breaker_box.gd")
-		if panel_script:
-			breaker_panel = Control.new()
-			breaker_panel.set_script(panel_script)
+	var panel_paths = {
+		"breaker":      "res://scenes/panels/panel_breaker_box.tscn",
+		"cooling":      "res://scenes/panels/panel_cooling.tscn",
+		"reactor":      "res://scenes/panels/panel_reactor.tscn",
+		"rcs":          "res://scenes/panels/panel_rcs.tscn",
+		"life_support": "res://scenes/panels/panel_life_support.tscn",
+		"engine":       "res://scenes/panels/panel_engine.tscn",
+		"cockpit":      "res://scenes/panels/panel_cockpit.tscn"
+	}
 
-	if breaker_panel:
-		breaker_panel.anchor_left = 1.0
-		breaker_panel.anchor_right = 1.0
-		breaker_panel.offset_left = -380
-		breaker_panel.offset_right = -20
-		breaker_panel.offset_top = 40
-		breaker_panel.offset_bottom = 380
-		breaker_panel.visible = false
-		if breaker_panel.has_signal("close_requested"):
-			breaker_panel.close_requested.connect(close_all_panels)
-		add_child(breaker_panel)
-
-	detail_panel = Panel.new()
-	detail_panel.anchor_left = 1.0
-	detail_panel.anchor_right = 1.0
-	detail_panel.offset_left = -380
-	detail_panel.offset_right = -20
-	detail_panel.offset_top = 40
-	detail_panel.offset_bottom = 250
-	detail_panel.visible = false
-	add_child(detail_panel)
-
-	detail_title = Label.new()
-	detail_title.position = Vector2(14, 12)
-	detail_panel.add_child(detail_title)
-
-	detail_body = Label.new()
-	detail_body.position = Vector2(14, 48)
-	detail_panel.add_child(detail_body)
-
-	detail_repair_btn = Button.new()
-	detail_repair_btn.text = "NAPRAW / RESETUJ"
-	detail_repair_btn.position = Vector2(14, 152)
-	detail_repair_btn.size = Vector2(180, 36)
-	detail_repair_btn.pressed.connect(func(): repair_requested.emit(active_detail_id))
-	detail_panel.add_child(detail_repair_btn)
-
-	var close_btn = Button.new()
-	close_btn.text = "ZAMKNIJ [E]"
-	close_btn.position = Vector2(210, 152)
-	close_btn.size = Vector2(130, 36)
-	close_btn.pressed.connect(close_all_panels)
-	detail_panel.add_child(close_btn)
+	for id in panel_paths.keys():
+		var scene = load(panel_paths[id])
+		if not scene:
+			continue
+		var p = scene.instantiate()
+		p.anchor_left = 1.0
+		p.anchor_right = 1.0
+		p.offset_left = -380
+		p.offset_right = -20
+		p.offset_top = 40
+		p.offset_bottom = 380
+		p.visible = false
+		if p.has_signal("close_requested"):
+			p.close_requested.connect(close_all_panels)
+		if "ship" in p and _ship_ref:
+			p.ship = _ship_ref
+		add_child(p)
+		panels[id] = p
 
 func close_all_panels() -> void:
-	if breaker_panel:
-		breaker_panel.visible = false
-	if detail_panel:
-		detail_panel.visible = false
-	active_detail_id = ""
+	for p in panels.values():
+		p.visible = false
 
 func open_component_panel(id: String) -> void:
-	if id == "breaker":
-		var was_open = breaker_panel and breaker_panel.visible
-		close_all_panels()
-		if not was_open and breaker_panel:
-			breaker_panel.visible = true
+	var target = panels.get(id)
+	if not target:
 		return
-
-	var was_same = (active_detail_id == id and detail_panel.visible)
+	var was_open: bool = target.visible
 	close_all_panels()
-	if was_same:
-		return
-
-	active_detail_id = id
-	detail_panel.visible = true
+	if not was_open:
+		target.visible = true
 
 func set_cargo_text(slot_name: String) -> void:
 	if cargo_btn:
@@ -231,53 +208,28 @@ func _set_indicator(key: String, title: String, value_str: String, color: Color)
 		lbl.text = title + "\n" + value_str
 		lbl.modulate = color
 
-func update_telemetry(pump_ok: bool, rcs_ok: bool, ship: Node) -> void:
+func update_telemetry(pump_ok: bool, rcs_ok: bool, sim: Node, engine_temp: float) -> void:
 	var c_ok = Color(0.35, 0.95, 0.45)
 	var c_warn = Color(1.0, 0.78, 0.25)
 	var c_bad = Color(1.0, 0.3, 0.25)
 
-	_set_indicator("pwr", "BUS / PWR", "OK" if (pump_ok and ship.reactor_output > 40.0) else "WARN", c_ok if pump_ok else c_bad)
-	_set_indicator("reactor", "REACTOR", str(int(ship.reactor_output)) + "%", c_ok if ship.reactor_output > 70.0 else (c_warn if ship.reactor_output > 35.0 else c_bad))
-	_set_indicator("engine", "MAIN DRV", str(int(ship.engine_temp)) + "°C", c_ok if ship.engine_temp < 70.0 else (c_warn if ship.engine_temp < 90.0 else c_bad))
+	var reactor_out: float = 100.0
+	var cooling_p: float = 100.0
+	var oxygen_lvl: float = 100.0
+	if sim:
+		var r_node = sim.get_node_or_null("reactor_01")
+		var c_node = sim.get_node_or_null("cooling_01")
+		var l_node = sim.get_node_or_null("life_support_01")
+		if r_node:
+			reactor_out = r_node.pressure_in
+		if c_node:
+			cooling_p = c_node.pressure_in
+		if l_node:
+			oxygen_lvl = l_node.pressure_in
+
+	_set_indicator("pwr", "BUS / PWR", "OK" if (pump_ok and reactor_out > 40.0) else "WARN", c_ok if pump_ok else c_bad)
+	_set_indicator("reactor", "REACTOR", str(int(reactor_out)) + "%", c_ok if reactor_out > 70.0 else (c_warn if reactor_out > 35.0 else c_bad))
+	_set_indicator("engine", "MAIN DRV", str(int(engine_temp)) + "°C", c_ok if engine_temp < 70.0 else (c_warn if engine_temp < 90.0 else c_bad))
 	_set_indicator("rcs", "RCS THR", "NOMINAL" if rcs_ok else "CHECK", c_ok if rcs_ok else c_bad)
-	_set_indicator("cooling", "COOLING", str(int(ship.cooling_pressure)) + "%", c_ok if ship.cooling_pressure > 70.0 else (c_warn if ship.cooling_pressure > 40.0 else c_bad))
-	_set_indicator("life", "O2 / LIFE", str(int(ship.oxygen_level)) + "%", c_ok if ship.oxygen_level > 65.0 else (c_warn if ship.oxygen_level > 30.0 else c_bad))
-
-func update_detail_panel(pump_ok: bool, rcs_ok: bool, ship: Node) -> void:
-	if not detail_panel or not detail_panel.visible:
-		return
-
-	if active_detail_id == "engine":
-		detail_title.text = "SILNIK GŁÓWNY / NAPĘD"
-		detail_body.text = (
-			"Zasilanie pompy: " + ("OK" if pump_ok else "BRAK") + "\n"
-			+ "Temperatura: " + str(snapped(ship.engine_temp, 0.1)) + " / " + str(int(ship.max_temp)) + " °C\n"
-			+ "Paliwo: " + str(snapped(ship.fuel, 0.1)) + " %"
-		)
-	elif active_detail_id == "rcs":
-		detail_title.text = "SYSTEM MANEWROWY RCS"
-		detail_body.text = (
-			"Zawór RCS: " + ("OK" if ship.rcs_valve_ok else "ZACIĘTY / AWARIA") + "\n"
-			+ "Zasilanie: " + ("OK" if rcs_ok else "OFFLINE") + "\n"
-			+ "Obrót: " + str(snapped(ship.angular_velocity, 0.01)) + " rad/s"
-		)
-	elif active_detail_id == "cooling":
-		detail_title.text = "UKŁAD CHŁODZENIA"
-		detail_body.text = (
-			"Pompa chłodziwa: " + ("OK" if ship.cooling_ok else "SPADEK CIŚNIENIA") + "\n"
-			+ "Ciśnienie obiegu: " + str(int(ship.cooling_pressure)) + " %\n"
-			+ "Wpływ: " + ("1.0x" if ship.cooling_ok else "2.5x") + " grzanie silnika"
-		)
-	elif active_detail_id == "reactor":
-		detail_title.text = "REAKTOR GŁÓWNY"
-		detail_body.text = (
-			"Stan prętów: " + ("STABILNY" if ship.reactor_ok else "SPADEK MOCY") + "\n"
-			+ "Moc wyjściowa: " + str(int(ship.reactor_output)) + " %\n"
-			+ "(Poniżej 20% odcina napęd)"
-		)
-	elif active_detail_id == "life_support":
-		detail_title.text = "PODTRZYMYWANIE ŻYCIA (O2)"
-		detail_body.text = (
-			"Filtr / zawór O2: " + ("OK" if ship.life_support_ok else "WYCIEK / USTERKA") + "\n"
-			+ "Poziom tlenu: " + str(int(ship.oxygen_level)) + " %"
-		)
+	_set_indicator("cooling", "COOLING", str(int(cooling_p)) + "%", c_ok if cooling_p > 70.0 else (c_warn if cooling_p > 40.0 else c_bad))
+	_set_indicator("life", "O2 / LIFE", str(int(oxygen_lvl)) + "%", c_ok if oxygen_lvl > 65.0 else (c_warn if oxygen_lvl > 30.0 else c_bad))

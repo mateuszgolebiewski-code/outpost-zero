@@ -1,7 +1,7 @@
 extends RigidBody2D
 
-# ShipView: Rdzeń fizyki statku (RigidBody2D), ładunek/CoM, stany podsystemów i Time Warp.
-# Kamera, HUD i rysowanie są wydzielone do ShipCamera, ShipHUD i ShipRenderer.
+# ShipView: Rdzeń fizyki statku (RigidBody2D), ładunek/CoM, sterowanie (klawiatura + kokpit) i Time Warp.
+# Kamera, HUD, rysowanie oraz stany podsystemów są w ShipCamera, ShipHUD, ShipRenderer i ShipSimulation.
 
 const ShipCameraScript = preload("res://scripts/ship/ship_camera.gd")
 const ShipHUDScript = preload("res://scripts/ship/ship_hud.gd")
@@ -43,20 +43,17 @@ var fuel: float = 100.0
 var engine_temp: float = 22.0
 var overheat_triggered: bool = false
 
-var cooling_ok: bool = true
-var cooling_pressure: float = 100.0
-var life_support_ok: bool = true
-var oxygen_level: float = 100.0
-var reactor_ok: bool = true
-var reactor_output: float = 100.0
-var rcs_valve_ok: bool = true
-
 var prev_pump_ok: bool = true
 var prev_rcs_ok: bool = true
 var next_fault_timer: float = 65.0
 
 var thruster_active: bool = false
 var retro_active: bool = false
+
+# Sterowanie z karty Kokpitu (mysz)
+var ui_throttle: float = 0.0
+var ui_turn_input: float = 0.0
+var ui_brake_active: bool = false
 
 var cargo_slot: int = 0
 var cargo_slot_names: Array[String] = ["BRAK", "PRZÓD", "TYŁ LEWO", "TYŁ PRAWO"]
@@ -117,6 +114,7 @@ func _ready() -> void:
 
 	hud = ShipHUDScript.new()
 	add_child(hud)
+	hud.set_ship_reference(self)
 	_connect_hud_signals()
 
 	_update_mass_and_com()
@@ -134,43 +132,11 @@ func _connect_hud_signals() -> void:
 	hud.time_warp_cycle_requested.connect(_cycle_time_warp)
 	hud.camera_lock_requested.connect(func(): cam.lock_to_ship(global_position))
 	hud.refuel_requested.connect(_refuel)
-	hud.repair_requested.connect(_repair_system)
+	hud.cockpit_toggle_requested.connect(func(): hud.open_component_panel("cockpit"))
 	hud.set_trajectory_text(show_trajectory)
 
 func get_camera_zoom() -> float:
 	return cam.target_zoom if cam else 0.45
-
-func _repair_system(detail_id: String) -> void:
-	if detail_id == "cooling":
-		cooling_ok = true
-		cooling_pressure = 100.0
-	elif detail_id == "life_support":
-		life_support_ok = true
-		oxygen_level = min(100.0, oxygen_level + 25.0)
-	elif detail_id == "reactor":
-		reactor_ok = true
-		reactor_output = 100.0
-	elif detail_id == "rcs":
-		rcs_valve_ok = true
-	elif detail_id == "engine":
-		engine_temp = max(22.0, engine_temp - 25.0)
-		overheat_triggered = false
-
-func _trigger_random_fault() -> void:
-	var roll = randi() % 5
-	if roll == 0:
-		cooling_ok = false
-	elif roll == 1:
-		life_support_ok = false
-	elif roll == 2:
-		reactor_ok = false
-	elif roll == 3:
-		rcs_valve_ok = false
-	elif roll == 4:
-		if not (sim and sim.blow_fuse("fuse_01")):
-			cooling_ok = false
-	if time_scale_idx > 0:
-		_set_time_warp_idx(0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -192,6 +158,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			cam.lock_to_ship(global_position)
 		elif event.keycode == KEY_E:
 			hud.close_all_panels()
+		elif event.keycode == KEY_K:
+			hud.open_component_panel("cockpit")
 		elif event.keycode == KEY_C:
 			_cycle_cargo_slot()
 		elif event.keycode == KEY_T:
@@ -229,8 +197,8 @@ func _refuel() -> void:
 	fuel = max_fuel
 	engine_temp = 22.0
 	overheat_triggered = false
-	oxygen_level = 100.0
-	cooling_pressure = 100.0
+	if sim:
+		sim.refuel_ship_systems()
 
 func _update_mass_and_com() -> void:
 	if cargo_slot == 0:
@@ -241,18 +209,10 @@ func _update_mass_and_com() -> void:
 		center_of_mass = cargo_slot_com[cargo_slot]
 
 func is_pump_powered() -> bool:
-	if not sim:
-		return false
-	var pump = sim.get_node_or_null("pump_01")
-	return pump != null and pump.is_enabled and pump.voltage_in > 0.0 and reactor_output > 20.0
+	return sim != null and sim.is_pump_powered()
 
 func is_rcs_powered() -> bool:
-	if not rcs_valve_ok or not sim:
-		return false
-	var rcs = sim.get_node_or_null("rcs_01")
-	if rcs != null:
-		return rcs.is_enabled and rcs.voltage_in > 0.0
-	return is_pump_powered()
+	return sim != null and sim.is_rcs_powered()
 
 func _physics_process(delta: float) -> void:
 	cam.update_follow(global_position)
@@ -265,15 +225,13 @@ func _physics_process(delta: float) -> void:
 				hovered_hotspot_id = h["id"]
 				break
 
-	if random_faults_enabled:
+	if random_faults_enabled and sim:
 		next_fault_timer -= delta
 		if next_fault_timer <= 0.0:
-			_trigger_random_fault()
+			var fault_id = sim.trigger_random_fault()
+			if fault_id != "none" and time_scale_idx > 0:
+				_set_time_warp_idx(0)
 			next_fault_timer = randf_range(fault_interval_min, fault_interval_max)
-
-	cooling_pressure = min(100.0, cooling_pressure + 4.0 * delta) if cooling_ok else max(15.0, cooling_pressure - 6.0 * delta)
-	oxygen_level = min(100.0, oxygen_level + 1.5 * delta) if life_support_ok else max(0.0, oxygen_level - 0.8 * delta)
-	reactor_output = min(100.0, reactor_output + 5.0 * delta) if reactor_ok else max(18.0, reactor_output - 7.0 * delta)
 
 	var pump_ok = is_pump_powered()
 	var rcs_ok = is_rcs_powered()
@@ -285,41 +243,48 @@ func _physics_process(delta: float) -> void:
 
 	_process_flight_controls(delta, pump_ok, rcs_ok)
 
+	if sim:
+		var engine_node = sim.get_node_or_null("engine_01")
+		if engine_node:
+			engine_node.pressure_in = engine_temp
+
 	hud.update_hud(self, cam)
-	hud.update_telemetry(pump_ok, rcs_ok, self)
-	hud.update_detail_panel(pump_ok, rcs_ok, self)
+	hud.update_telemetry(pump_ok, rcs_ok, sim, engine_temp)
 	renderer.queue_redraw()
 
 func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void:
 	thruster_active = false
 	retro_active = false
 
-	var wants_thrust = Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
-	var wants_turn = Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
-	var wants_brake = Input.is_key_pressed(KEY_SPACE)
+	var forward_input: float = ui_throttle
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		forward_input = 1.0
+	elif Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		forward_input = -0.6
 
-	if time_scale_idx > 0 and (wants_thrust or wants_turn or wants_brake):
+	var turn_input: float = ui_turn_input
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		turn_input = 1.0
+	elif Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		turn_input = -1.0
+
+	var wants_brake: bool = ui_brake_active or Input.is_key_pressed(KEY_SPACE)
+
+	if time_scale_idx > 0 and (abs(forward_input) > 0.01 or abs(turn_input) > 0.01 or wants_brake):
 		_set_time_warp_idx(0)
 
-	var effective_heat_rate = heat_rate if cooling_ok else heat_rate * 2.5
-	var effective_cool_rate = cool_rate if cooling_ok else cool_rate * 0.25
+	var heat_mult: float = sim.get_heat_multiplier() if sim else 1.0
+	var cool_mult: float = sim.get_cool_multiplier() if sim else 1.0
+	var effective_heat_rate = heat_rate * heat_mult
+	var effective_cool_rate = cool_rate * cool_mult
 
-	if pump_ok and fuel > 0.0:
-		var forward_input = 0.0
-		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-			forward_input += 1.0
-		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-			forward_input -= 0.6
-
-		if forward_input != 0.0:
-			var force_dir = Vector2.RIGHT.rotated(rotation) * forward_input * thrust_force
-			apply_central_force(force_dir)
-			fuel = max(0.0, fuel - abs(forward_input) * fuel_burn_rate * delta)
-			engine_temp = min(max_temp, engine_temp + abs(forward_input) * effective_heat_rate * delta)
-			thruster_active = forward_input > 0.0
-			retro_active = forward_input < 0.0
-		else:
-			engine_temp = max(22.0, engine_temp - effective_cool_rate * delta)
+	if pump_ok and fuel > 0.0 and abs(forward_input) > 0.01:
+		var force_dir = Vector2.RIGHT.rotated(rotation) * forward_input * thrust_force
+		apply_central_force(force_dir)
+		fuel = max(0.0, fuel - abs(forward_input) * fuel_burn_rate * delta)
+		engine_temp = min(max_temp, engine_temp + abs(forward_input) * effective_heat_rate * delta)
+		thruster_active = forward_input > 0.0
+		retro_active = forward_input < 0.0
 	else:
 		engine_temp = max(22.0, engine_temp - effective_cool_rate * delta)
 
@@ -333,15 +298,8 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 		if sim:
 			sim.blow_fuse("fuse_01")
 
-	if rcs_ok and fuel > 0.0:
-		var turn_input = 0.0
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-			turn_input += 1.0
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-			turn_input -= 1.0
-
-		if turn_input != 0.0:
-			apply_torque(turn_input * torque_force)
+	if rcs_ok and fuel > 0.0 and abs(turn_input) > 0.01:
+		apply_torque(turn_input * torque_force)
 
 	angular_velocity = clamp(angular_velocity, -max_angular_speed, max_angular_speed)
 

@@ -32,6 +32,12 @@
 * `scenes/main.tscn` — główna scena startowa; zawiera instancję `ShipView` (`scenes/ship/ship_view.tscn`) oraz węzeł świata `Node2D` ze skryptem `station_dock.gd`.
 * `scenes/ship/ship_view.tscn` — scena statku (`RigidBody2D` ze skryptem `ship_view.gd`).
 * `scenes/panels/panel_breaker_box.tscn` — scena karty rozdzielni elektrycznej (`Control` ze skryptem `panel_breaker_box.gd`).
+* `scenes/panels/panel_cooling.tscn` — scena karty układu chłodzenia (`panel_cooling.gd`).
+* `scenes/panels/panel_reactor.tscn` — scena karty reaktora głównego (`panel_reactor.gd`).
+* `scenes/panels/panel_rcs.tscn` — scena karty systemu manewrowego RCS (`panel_rcs.gd`).
+* `scenes/panels/panel_life_support.tscn` — scena karty podtrzymywania życia O2 (`panel_life_support.gd`).
+* `scenes/panels/panel_engine.tscn` — scena karty silnika głównego (`panel_engine.gd`).
+* `scenes/panels/panel_cockpit.tscn` — scena karty kokpitu do sterowania lotem myszką (`panel_cockpit.gd`).
 
 ---
 
@@ -43,7 +49,14 @@
 * `scripts/core/test_circuit.gd` *(Autoload `TestCircuit`)* — tworzy testowy obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01` i wykonuje weryfikację startową w konsoli.
 
 ### `/scripts/panels` (Karty systemów — Tactile UI)
-* `scripts/panels/panel_breaker_box.gd` — UI rozdzielni (`breaker_01`, `fuse_01`, zapasowe bezpieczniki, LED i napięcie pompy, przycisk `ZAMKNIJ [E]` emitujący `close_requested`, proceduralny dźwięk kliknięcia `AudioStreamWAV`).
+* `scripts/panels/panel_base.gd` — wspólna klasa bazowa kart (ramka, dźwięk kliknięcia `AudioStreamWAV`, timer odświeżania `0.1 s`, przycisk `ZAMKNIJ [E]`).
+* `scripts/panels/panel_breaker_box.gd` — UI rozdzielni (`breaker_01`, `fuse_01`, zapasowe bezpieczniki, LED i napięcie pompy).
+* `scripts/panels/panel_cooling.gd` — UI chłodzenia (pompa, suwak zaworu przepływu, ciśnienie obiegu, uszczelnienie wycieku).
+* `scripts/panels/panel_reactor.gd` — UI reaktora (SCRAM/ONLINE, suwak prętów kontrolnych, moc wyjściowa, stabilizacja).
+* `scripts/panels/panel_rcs.gd` — UI systemu RCS (zawór odcinający, LED zasilania, odblokowanie zaworu).
+* `scripts/panels/panel_life_support.gd` — UI podtrzymywania życia (płuczka O2, poziom tlenu, wymiana filtra).
+* `scripts/panels/panel_engine.gd` — UI silnika głównego (temperatura, zasilanie pompy, awaryjne chłodzenie).
+* `scripts/panels/panel_cockpit.gd` — UI kokpitu (przepustnica ciągu, przyciski obrotu/hamowania RCS, kurs i prędkość).
 
 ### `/scripts/ship` (Statek 2D)
 * `scripts/ship/ship_view.gd` — rdzeń fizyki `RigidBody2D`, obsługa ciągu/RCS/hamowania, paliwo, temperatura, ładunek (`CoM`), stany podsystemów, losowe awarie, Time Warp oraz koordynacja modułów potomnych.
