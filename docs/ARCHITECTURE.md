@@ -1,0 +1,58 @@
+# ARCHITECTURE: OUTPOST ZERO: HAULER & RIG
+
+> Dokument opisuje strukturę plików projektu oraz odpowiedzialność każdego skryptu i sceny.  
+> **Zasada utrzymania:** Przy każdym dodaniu, usunięciu lub podziale pliku należy zaktualizować ten dokument.
+
+---
+
+## 1. Konfiguracja i Autoloads
+* `project.godot` — główna konfiguracja projektu (Godot 4.8), rozdzielczość/stretch (`canvas_items` / `expand`), definicje Autoloadów:
+  * `ShipSimulation` -> `res://scripts/core/ship_simulation.gd`
+  * `TestCircuit` -> `res://scripts/core/test_circuit.gd`
+* `.gitignore` — ignoruje `.godot/`, `/android/` oraz `*.exe` (w tym lokalną binarkę `Godot_v4.8-stable_win64.exe`).
+* `README.md` — opis projektu, sterowanie i komenda testu headless.
+
+---
+
+## 2. Dokumentacja (`/docs`)
+* `docs/GDD.md` — Game Design Document (filary gry, pętle rozgrywki, systemy, anti-scope).
+* `docs/TDD.md` — Technical Design Document (stos technologiczny, separacja symulacji i UI).
+* `docs/ROADMAP.md` — aktualny stan faz (`DONE` / `ACTIVE`), lista zadań i `Log zmian`.
+* `docs/IDEAS.md` — skrzynka na luźne pomysły między sesjami (`Nowe` / `Zaakceptowane` / `Odrzucone`).
+* `docs/ARCHITECTURE.md` — ten plik (mapa plików i odpowiedzialności).
+
+---
+
+## 3. Dane (`/data`)
+* `data/system_map.json` — definicja układu planetarnego (`bodies`, `stations`, `asteroids`) wczytywana i zapisywana przez `MapData`.
+
+---
+
+## 4. Sceny (`/scenes`)
+* `scenes/main.tscn` — główna scena startowa; zawiera instancję `ShipView` (`scenes/ship/ship_view.tscn`) oraz węzeł świata `Node2D` ze skryptem `station_dock.gd`.
+* `scenes/ship/ship_view.tscn` — scena statku (`RigidBody2D` ze skryptem `ship_view.gd`).
+* `scenes/panels/panel_breaker_box.tscn` — scena karty rozdzielni elektrycznej (`Control` ze skryptem `panel_breaker_box.gd`).
+
+---
+
+## 5. Skrypty (`/scripts`)
+
+### `/scripts/core` (Rdzeń symulacji — bez zależności od UI)
+* `scripts/core/system_node.gd` — bazowa klasa węzła systemu (`id`, `node_type`, `inputs`, `outputs`, `health`, `is_enabled`, `voltage_in`, `pressure_in`, `fault_state`, `apply_damage()`).
+* `scripts/core/ship_simulation.gd` *(Autoload `ShipSimulation`)* — pętla tick (`0.2 s`), propagacja napięcia w obwodzie, metody `toggle_breaker()`, `blow_fuse()`, `replace_fuse()`, `add_credits()`, `buy_spare_fuse()` oraz stan `credits`, `spare_fuses`, `fuse_price`.
+* `scripts/core/test_circuit.gd` *(Autoload `TestCircuit`)* — tworzy testowy obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01` i wykonuje weryfikację startową w konsoli.
+
+### `/scripts/panels` (Karty systemów — Tactile UI)
+* `scripts/panels/panel_breaker_box.gd` — UI rozdzielni (`breaker_01`, `fuse_01`, zapasowe bezpieczniki, LED i napięcie pompy, przycisk `ZAMKNIJ [E]` emitujący `close_requested`, proceduralny dźwięk kliknięcia `AudioStreamWAV`).
+
+### `/scripts/ship` (Statek 2D)
+* `scripts/ship/ship_view.gd` — rdzeń fizyki `RigidBody2D`, obsługa ciągu/RCS/hamowania, paliwo, temperatura, ładunek (`CoM`), stany podsystemów, losowe awarie, Time Warp oraz koordynacja modułów potomnych.
+* `scripts/ship/ship_camera.gd` *(klasa `Camera2D`)* — zoom kółkiem myszy, panning (MMB), blokada kamery (`[F]`), próg trybu wnętrza (`INTERIOR_ZOOM_THRESHOLD = 1.2`).
+* `scripts/ship/ship_hud.gd` *(klasa `CanvasLayer`)* — górny HUD lotu, dolny pasek telemetrii (6 wskaźników), obsługa otwierania/zamykania `breaker_panel` i `detail_panel`.
+* `scripts/ship/ship_renderer.gd` *(klasa `Node2D`)* — rysowanie 2D statku (`_draw`): linia trajektorii, kadłub, sloty ładunku, LED, hotspoty systemów, płomień silnika, dysze RCS, znacznik `CoM`.
+
+### `/scripts/world` (Świat, stacje, edytor)
+* `scripts/world/station_dock.gd` — wykrywanie dokowania, pętla kontraktów A→B, serwis statku (tankowanie/chłodzenie), twarde uderzenia, HUD statusu i przycisk zakupu bezpiecznika.
+* `scripts/world/map_data.gd` *(klasa `RefCounted`)* — model danych (`bodies`, `stations`, `asteroids`), zapis/odczyt `data/system_map.json`, dodawanie/usuwanie obiektów.
+* `scripts/world/map_editor.gd` *(klasa `Node2D` + `CanvasLayer`)* — tryb edytora mapy (`F2`), panel narzędzi (`1` Planeta, `2` Stacja, `3` Asteroida, `ZAPISZ`/`WCZYTAJ JSON`) oraz obsługa kliknięć na mapie.
+* `scripts/world/world_renderer.gd` *(klasa `Node2D`)* — rysowanie orbit, Słońca (`SOL`), planet, asteroid, stacji, pierścieni dokowania i skalowanych etykiet.

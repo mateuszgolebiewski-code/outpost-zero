@@ -1,10 +1,10 @@
 # ROADMAP: OUTPOST ZERO: HAULER & RIG
 
 > **Instrukcja dla Agenta AI:**  
-> 1. Zawsze czytaj `docs/GDD.md`, `docs/TDD.md` i ten plik przed pisaniem kodu.  
+> 1. Zawsze czytaj `docs/GDD.md`, `docs/TDD.md`, `docs/ARCHITECTURE.md` i ten plik przed pisaniem kodu.  
 > 2. Pracuj wyłącznie nad **bieżącą fazą** (Active Phase). Nie generuj systemów z przyszłych faz.  
 > 3. Nie łącz logiki symulacji (`ShipSimulation`) z węzłami UI (`Control`).  
-> 4. Po ukończeniu zadania zaznacz `[x]` i krótko dopisz zmienione pliki w sekcji Log.
+> 4. Po ukończeniu zadania zaznacz `[x]`, krótko dopisz zmienione pliki w sekcji Log i zaktualizuj `docs/ARCHITECTURE.md`, jeśli zmieniła się struktura plików.
 
 ---
 
@@ -36,34 +36,40 @@
 - [x] Ekwipunek zapasowych bezpieczników w `ShipSimulation` (wymiana zużywa zapasowy bezpiecznik).
 - [x] Dokowanie, rozładunek kontenera, wypłata kredytów i zakup zapasowego bezpiecznika na stacji.
 
-## Faza 4.5: Refaktoryzacja i modularyzacja kodu (DONE)
-- [x] Rozbicie `scripts/ship/ship_view.gd` na niezależne moduły:
-  - `scripts/ship/ship_camera.gd` (zoom, panning MMB, blokada kamery)
-  - `scripts/ship/ship_hud.gd` (HUD, dolny pasek telemetrii, obsługa otwierania paneli)
-  - `scripts/ship/ship_renderer.gd` (rysowanie 2D statku, hotspotów, płomieni, trajektorii, CoM)
-- [x] Rozbicie `scripts/world/station_dock.gd` na niezależne moduły:
-  - `scripts/world/map_data.gd` (model danych mapy + zapis/odczyt `system_map.json`)
-  - `scripts/world/map_editor.gd` (tryb edytora `F2` i jego UI)
-  - `scripts/world/world_renderer.gd` (rysowanie orbit, gwiazdy, planet, asteroid i stacji)
+## Faza 4.5: Refaktoryzacja, modularyzacja i mapa architektury (DONE)
+- [x] Rozbicie `scripts/ship/ship_view.gd` na niezależne moduły (`ship_camera.gd`, `ship_hud.gd`, `ship_renderer.gd`).
+- [x] Rozbicie `scripts/world/station_dock.gd` na niezależne moduły (`map_data.gd`, `map_editor.gd`, `world_renderer.gd`).
 - [x] Weryfikacja działania w Godocie (`--headless --quit-after 2`) bez błędów.
+- [x] Utworzenie `docs/ARCHITECTURE.md` z pełnym opisem struktury plików projektu.
 
-## Faza 5: Pełna symulacja wszystkich 6 systemów i dedykowane karty (ACTIVE)
+## Faza 5: Pełna symulacja 6 systemów, dedykowane karty i sterowanie kokpitem (ACTIVE)
 - [ ] Przeniesienie logiki `cooling`, `reactor`, `rcs`, `life_support` i `engine` do węzłów `SystemNode` w `ShipSimulation` z wzajemnymi zależnościami.
 - [ ] Zastąpienie ogólnego `detail_panel` osobnymi kartami Tactile UI (zawory/pokrętła chłodzenia, sterowanie reaktorem, zawór RCS, filtr O2).
+- [ ] Karta kokpitu sterowana myszką (przepustnica ciągu, przyciski obrotu/hamowania RCS, wskaźniki kursu) działająca równolegle z klawiaturą `WASD`.
 
-## Faza 6: Diagnostyka i rzemiosło (Multimetr i zworki)
+## Faza 6: Diagnostyka i rzemiosło awaryjne
 - [ ] Multimetr z sondami do odczytu napięcia/ciągłości na stykach.
 - [ ] Zworki/kable do tymczasowego mostkowania uszkodzonych linii (z ryzykiem przegrzania).
+- [ ] Prosty warsztat pokładowy: crafting podstawowych/prowizorycznych komponentów naprawczych ze złomu/części (np. prowizoryczny bezpiecznik, łata uszczelniająca).
 
-## Faza 7: Fizyka ładunku i tablica kontraktów na stacji
+## Faza 7: Fizyka ładunku, moduły statku i progresja
 - [ ] Realny wpływ przesuniętego `center_of_mass` na moment obrotowy podczas pracy silnika głównego.
-- [ ] Tablica wyboru zleceń na stacji (różne trasy, masy kontenerów, stawki) + rozbudowany serwis/sklep.
+- [ ] Tablica wyboru zleceń na stacji (bliskie i dalekie trasy, różne masy i stawki) + rozbudowany serwis/sklep.
+- [ ] Modułowość statku: możliwość dokupowania i modyfikowania modułów (zbiorniki paliwa / zasięg, reaktor, chłodnica, ładownia).
+- [ ] Progresja floty: start małą jednostką o ograniczonym zasięgu i możliwość zakupu większego statku po zarobieniu kredytów.
 
-## Faza 8: Ekonomia surowców i automatyzacja pokładowa
+## Faza 8: Radar, ruch NPC, ekonomia i automatyzacja
+- [ ] Radar jako moduł `SystemNode` (zależny od zasilania, ulepszeń i awarii) — wykrywanie obiektów/statków w zasięgu.
+- [ ] Proste statki NPC przemieszczające się między stacjami, widoczne zgodnie z zasięgiem i stanem radaru.
 - [ ] Giełda surowców między stacjami (popyt/podaż, wykresy cen).
 - [ ] Terminal pokładowy z regułami alarmowymi (`IF [czujnik] [>/<] [wartość] THEN [akcja]`).
 
-## Faza 9: Oprawa Cassette Futurism i Audio
+## Faza 9: System gry (Menu Główne, Zapis/Wczytanie, Edytor)
+- [ ] Scena `main_menu.tscn` (Nowa Gra, Wczytaj Grę, Edytor Świata, Wyjście).
+- [ ] System zapisu i wczytania stanu gry (`user://savegame.json`: statek, moduły, kredyty, ekwipunek, aktywny kontrakt).
+- [ ] Bezpośrednie przejście do edytora świata z poziomu Menu Głównego i powrót do menu.
+
+## Faza 10: Oprawa Cassette Futurism i Audio
 - [ ] Docelowe sprite'y paneli i statku w `assets/sprites/`.
 - [ ] Dźwięki ciągu, pomp, wentylatorów, zaworów i alarmów w `assets/audio/`.
 
@@ -78,3 +84,4 @@
 - `[FAZA 4]` Dodano `credits`, `spare_fuses` i `fuse_price` do `ShipSimulation`, losowe przepalenie `fuse_01` w `ship_view.gd`, zużywanie zapasowych bezpieczników w `panel_breaker_box.gd` oraz przycisk zakupu bezpiecznika na stacji w `station_dock.gd`.
 - `[ROADMAPA]` Dodano Fazę 4.5 (refaktoryzacja/modularyzacja) oraz Fazy 5–9.
 - `[FAZA 4.5]` Rozbito `ship_view.gd` (`ship_camera.gd`, `ship_hud.gd`, `ship_renderer.gd`) oraz `station_dock.gd` (`map_data.gd`, `map_editor.gd`, `world_renderer.gd`); zweryfikowano w Godocie headless.
+- `[ARCHITEKTURA + ROADMAPA]` Utworzono `docs/ARCHITECTURE.md` i włączono pomysły z `docs/IDEAS.md` do Faz 5–9 w `docs/ROADMAP.md`.
