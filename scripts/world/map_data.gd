@@ -126,13 +126,45 @@ func place_object_at(tool_idx: int, world_pos: Vector2) -> void:
 	elif tool_idx == 1:
 		stations.append({
 			"name": "OUTPOST %d" % (stations.size() + 1),
-			"pos": world_pos
+			"pos": world_pos,
+			"type": "HUB"
 		})
 	elif tool_idx == 2:
 		asteroids.append({
 			"pos": world_pos,
 			"radius": randf_range(120.0, 310.0)
 		})
+
+func find_object_near(world_pos: Vector2, search_radius: float = 2200.0) -> Dictionary:
+	var best_type: String = ""
+	var best_idx: int = -1
+	var best_dist: float = search_radius
+
+	for i in range(stations.size()):
+		var d: float = world_pos.distance_to(stations[i]["pos"])
+		if d < best_dist:
+			best_dist = d
+			best_type = "station"
+			best_idx = i
+
+	for i in range(bodies.size()):
+		var p: Vector2 = get_body_pos(bodies[i])
+		var d: float = world_pos.distance_to(p)
+		if d < best_dist + float(bodies[i]["radius"]):
+			best_dist = d
+			best_type = "body"
+			best_idx = i
+
+	for i in range(asteroids.size()):
+		var d: float = world_pos.distance_to(asteroids[i]["pos"])
+		if d < best_dist + float(asteroids[i]["radius"]):
+			best_dist = d
+			best_type = "asteroid"
+			best_idx = i
+
+	if best_idx == -1:
+		return {}
+	return {"type": best_type, "index": best_idx}
 
 func remove_object_near(world_pos: Vector2, active_target_index: int) -> int:
 	var best_type: String = ""

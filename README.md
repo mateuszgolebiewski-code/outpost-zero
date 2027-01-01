@@ -42,7 +42,7 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `ESC` — pauza gry / zapis / powrót do Menu Głównego
 * `T` — linia predykcji toru lotu
 * `,` / `.` (lub `[` / `]`) — Time Warp (`1x`–`3000x`)
-* `F2` — edytor mapy (`1` Planeta, `2` Stacja, `3` Asteroida, `LPM` postaw, `PPM` usuń, zapis/odczyt `data/system_map.json`)
+* `F2` — edytor mapy (`1` Planeta, `2` Stacja, `3` Asteroida, `4` Edytuj parametry obiektu, `LPM` użyj, `PPM` usuń, zapis/odczyt `data/system_map.json`)
 
 ---
 
