@@ -56,6 +56,8 @@ var engine_temp: float = 22.0
 var overheat_triggered: bool = false
 var jumper_overheat_timer: float = 0.0
 
+var prev_in_danger_zone: bool = false
+var planet_hit_cooldown: float = 0.0
 var prev_pump_ok: bool = true
 var prev_rcs_ok: bool = true
 var next_fault_timer: float = 240.0
@@ -154,10 +156,13 @@ func _connect_hud_signals() -> void:
 	cam.lock_changed.connect(hud.set_camera_locked_text)
 	hud.cargo_panel_requested.connect(func(): hud.open_component_panel("cargo"))
 	hud.trajectory_toggle_requested.connect(_toggle_trajectory)
-	hud.time_warp_cycle_requested.connect(_cycle_time_warp)
+	hud.time_warp_reset_requested.connect(func(): _set_time_warp_idx(0))
+	hud.time_warp_slower_requested.connect(func(): _set_time_warp_idx(max(0, time_scale_idx - 1)))
+	hud.time_warp_faster_requested.connect(func(): _set_time_warp_idx(min(time_scales.size() - 1, time_scale_idx + 1)))
 	hud.camera_lock_requested.connect(func(): cam.lock_to_ship(global_position))
 	hud.sos_requested.connect(_on_sos_requested)
 	hud.weapon_toggle_requested.connect(_toggle_weapon_armed)
+	hud.sas_toggle_requested.connect(_cycle_sas_mode)
 	hud.cockpit_toggle_requested.connect(func(): hud.open_component_panel("cockpit"))
 	hud.workshop_toggle_requested.connect(func(): hud.open_component_panel("workshop"))
 	hud.automation_toggle_requested.connect(func(): hud.open_component_panel("automation"))
@@ -212,10 +217,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_X:
 			_toggle_weapon_armed()
 		elif event.keycode == KEY_V:
-			sas_mode = (sas_mode + 1) % 3
-			var sas_names := ["SAS: WYŁ", "SAS: PROGRADE", "SAS: RETROGRADE"]
-			if hud and hud.has_method("show_alert"):
-				hud.show_alert(sas_names[sas_mode], 2.0)
+			_cycle_sas_mode()
 		elif event.keycode == KEY_T:
 			_toggle_trajectory()
 		elif event.keycode == KEY_PERIOD or event.keycode == KEY_BRACKETRIGHT or event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
@@ -270,6 +272,12 @@ func set_cargo_slot(slot: int, new_cargo_mass: float = 0.0) -> void:
 	cargo_mass = new_cargo_mass if cargo_slot > 0 else 0.0
 	_update_mass_and_com()
 	renderer.queue_redraw()
+
+func _cycle_sas_mode() -> void:
+	sas_mode = (sas_mode + 1) % 3
+	var sas_names := ["SAS: WYŁ", "SAS: PROGRADE", "SAS: RETROGRADE"]
+	if hud and hud.has_method("show_alert"):
+		hud.show_alert(sas_names[sas_mode], 2.0)
 
 func _toggle_weapon_armed() -> void:
 	weapon_armed = not weapon_armed
@@ -341,6 +349,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if weapon_cooldown > 0.0:
 		weapon_cooldown = maxf(0.0, weapon_cooldown - delta)
+	if planet_hit_cooldown > 0.0:
+		planet_hit_cooldown = maxf(0.0, planet_hit_cooldown - delta)
 	if weapon_armed:
 		aim_world_pos = get_global_mouse_position()
 
@@ -428,6 +438,9 @@ func _physics_process(delta: float) -> void:
 	hud.update_telemetry(pump_ok, rcs_ok, sim, engine_temp)
 	renderer.queue_redraw()
 
+	if dock and "map_data" in dock and dock.map_data and not is_docked:
+		_check_celestial_proximity_and_collision(dock.map_data, dock)
+
 	if sim and not is_game_over:
 		var life_n = sim.get_node_or_null("life_support_01")
 		if sim.hull_hp <= 0.0:
@@ -436,6 +449,50 @@ func _physics_process(delta: float) -> void:
 		elif life_n and life_n.pressure_in <= 0.0:
 			is_game_over = true
 			hud.show_game_over("BRAK TLENU (O2 = 0%)", sim, dock)
+
+func _check_celestial_proximity_and_collision(md, dock: Node) -> void:
+	var near_name: String = ""
+	var d_star: float = global_position.distance_to(md.star_pos)
+	if d_star <= md.star_radius:
+		if sim:
+			sim.hull_hp = 0.0
+		is_game_over = true
+		hud.show_game_over("SPALENIE W KORONIE GWIAZDY SOL", sim, dock)
+		return
+	elif d_star <= md.star_radius * 1.45:
+		near_name = "SOL"
+
+	for b in md.bodies:
+		var bp: Vector2 = md.get_body_pos(b)
+		var r: float = float(b["radius"])
+		var d: float = global_position.distance_to(bp)
+		if d <= r:
+			var spd: float = linear_velocity.length()
+			if spd > 35.0:
+				if sim:
+					sim.hull_hp = 0.0
+				is_game_over = true
+				hud.show_game_over("ROZBICIE O POWIERZCHNIĘ PLANETY %s" % b["name"], sim, dock)
+				return
+			elif planet_hit_cooldown <= 0.0:
+				planet_hit_cooldown = 1.5
+				var n: Vector2 = (global_position - bp).normalized() if d > 1.0 else Vector2.RIGHT
+				global_position = bp + n * (r + 16.0)
+				linear_velocity = linear_velocity.bounce(n) * 0.35
+				if sim:
+					sim.apply_hull_damage(25.0)
+				if hud and hud.has_method("show_alert"):
+					hud.show_alert("ZDERZENIE Z PLANETĄ %s! (-25 HP)" % b["name"], 4.5)
+				return
+		elif d <= r * 1.65:
+			near_name = str(b["name"])
+
+	var in_danger: bool = not near_name.is_empty()
+	if in_danger and not prev_in_danger_zone and time_scale_idx > 0:
+		_set_time_warp_idx(0)
+		if hud and hud.has_method("show_alert"):
+			hud.show_alert("UWAGA! BLISKO %s — ZWOLNIONO CZAS DO 1x!" % near_name, 4.5)
+	prev_in_danger_zone = in_danger
 
 func _process_mining(delta: float, dock: Node) -> void:
 	mining_beam_active = false

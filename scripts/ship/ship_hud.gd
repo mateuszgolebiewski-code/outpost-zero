@@ -6,10 +6,13 @@ const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
 signal cargo_panel_requested
 signal trajectory_toggle_requested
-signal time_warp_cycle_requested
+signal time_warp_slower_requested
+signal time_warp_faster_requested
+signal time_warp_reset_requested
 signal camera_lock_requested
 signal sos_requested
 signal weapon_toggle_requested
+signal sas_toggle_requested
 signal cockpit_toggle_requested
 signal workshop_toggle_requested
 signal automation_toggle_requested
@@ -21,8 +24,13 @@ var fuel_bar: ProgressBar
 var temp_bar: ProgressBar
 var cargo_btn: Button
 var traj_btn: Button
-var warp_btn: Button
+var sas_hud_btn: Button
 var cam_btn: Button
+var time_panel: Panel
+var time_val_lbl: Label
+var time_reset_btn: Button
+var time_slower_btn: Button
+var time_faster_btn: Button
 var cockpit_btn: Button
 var workshop_btn: Button
 var auto_btn: Button
@@ -47,6 +55,7 @@ var toast_timer: float = 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_hud()
+	_build_time_panel()
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
 	_build_pause_panel()
@@ -143,9 +152,9 @@ func _build_hud() -> void:
 	sos_btn.disabled = true
 	sos_btn.pressed.connect(func(): sos_requested.emit())
 
-	# Rząd 2: Czas | Kamera | Kokpit
-	warp_btn = _make_compact_button(hud_panel, "[,/.] CZAS: 1x", Vector2(10, 168), Vector2(116, 24))
-	warp_btn.pressed.connect(func(): time_warp_cycle_requested.emit())
+	# Rząd 2: SAS | Kamera | Kokpit
+	sas_hud_btn = _make_compact_button(hud_panel, "[V] SAS: WYŁ", Vector2(10, 168), Vector2(116, 24))
+	sas_hud_btn.pressed.connect(func(): sas_toggle_requested.emit())
 
 	cam_btn = _make_compact_button(hud_panel, "[F] KAM: LOCK", Vector2(132, 168), Vector2(116, 24))
 	cam_btn.pressed.connect(func(): camera_lock_requested.emit())
@@ -198,6 +207,33 @@ func _build_pause_panel() -> void:
 	pause_status_lbl = _make_compact_label(pause_panel, "", Vector2(20, 184), 11)
 	pause_status_lbl.size = Vector2(260, 24)
 	pause_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _build_time_panel() -> void:
+	time_panel = Panel.new()
+	time_panel.anchor_left = 1.0
+	time_panel.anchor_right = 1.0
+	time_panel.anchor_top = 0.0
+	time_panel.anchor_bottom = 0.0
+	time_panel.offset_left = -268
+	time_panel.offset_right = -12
+	time_panel.offset_top = 12
+	time_panel.offset_bottom = 54
+	UiTheme.apply_panel_style(time_panel, UiTheme.BORDER_STEEL)
+	add_child(time_panel)
+
+	time_reset_btn = _make_compact_button(time_panel, "1x", Vector2(8, 8), Vector2(42, 26))
+	time_reset_btn.pressed.connect(func(): time_warp_reset_requested.emit())
+
+	time_slower_btn = _make_compact_button(time_panel, "<<", Vector2(56, 8), Vector2(42, 26))
+	time_slower_btn.pressed.connect(func(): time_warp_slower_requested.emit())
+
+	time_val_lbl = _make_compact_label(time_panel, "1x", Vector2(104, 10), 14)
+	time_val_lbl.size = Vector2(96, 22)
+	time_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	time_val_lbl.modulate = UiTheme.CRT_GREEN
+
+	time_faster_btn = _make_compact_button(time_panel, ">>", Vector2(206, 8), Vector2(42, 26))
+	time_faster_btn.pressed.connect(func(): time_warp_faster_requested.emit())
 
 func _process(delta: float) -> void:
 	if toast_panel and toast_panel.visible and not get_tree().paused:
@@ -459,8 +495,16 @@ func set_trajectory_text(enabled: bool) -> void:
 		traj_btn.text = "[T] TOR: " + ("WŁ" if enabled else "WYŁ")
 
 func set_warp_text(scale_val: float) -> void:
-	if warp_btn:
-		warp_btn.text = "[,/.] CZAS: " + str(int(scale_val)) + "x"
+	var txt: String = str(int(scale_val)) + "x"
+	if time_val_lbl:
+		time_val_lbl.text = txt
+		time_val_lbl.modulate = UiTheme.CRT_GREEN if scale_val <= 1.0 else UiTheme.AMBER
+	if time_reset_btn:
+		time_reset_btn.disabled = (scale_val <= 1.0)
+	if time_slower_btn:
+		time_slower_btn.disabled = (scale_val <= 1.0)
+	if time_faster_btn:
+		time_faster_btn.disabled = (scale_val >= 3000.0)
 
 func set_camera_locked_text(locked: bool) -> void:
 	if cam_btn:
@@ -492,6 +536,10 @@ func update_hud(ship: Node, cam: Node) -> void:
 		var armed: bool = bool(ship.weapon_armed) if "weapon_armed" in ship else false
 		weapon_btn.text = "[X] %s (%d)" % [("ON" if armed else "OFF"), ship.sim.kinetic_ammo]
 		weapon_btn.modulate = Color(1.0, 0.38, 0.25) if armed else Color(0.86, 0.91, 0.92)
+	if sas_hud_btn and "sas_mode" in ship:
+		var sas_names := ["[V] SAS: WYŁ", "[V] SAS: PRO", "[V] SAS: RET"]
+		sas_hud_btn.text = sas_names[clampi(ship.sas_mode, 0, 2)]
+		sas_hud_btn.modulate = UiTheme.CRT_GREEN if ship.sas_mode == 1 else (UiTheme.AMBER if ship.sas_mode == 2 else Color(0.86, 0.91, 0.92))
 
 func _set_indicator(key: String, title: String, value_str: String, color: Color) -> void:
 	var lbl: Label = sys_indicators.get(key)
