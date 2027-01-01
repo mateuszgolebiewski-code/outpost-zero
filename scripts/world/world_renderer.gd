@@ -194,20 +194,24 @@ func _draw() -> void:
 				var dist_str: String = UiTheme.format_distance(float(c["dist"]))
 				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s (%s)" % [c["name"], dist_str], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)
 
-		# 7. Walka kinetyczna: przewidywana trajektoria pocisku, wrogowie i pociski
+		# 7. Walka kinetyczna: przewidywana trajektoria balistyczna z grawitacją, wrogowie i pociski
 		if "weapon_armed" in s and s.weapon_armed and not (s.cam and s.cam.is_interior_view()):
 			var aim_dir: Vector2 = (s.aim_world_pos - s.global_position)
 			if aim_dir.length() > 1.0:
 				aim_dir = aim_dir.normalized()
-				var muzzle_spd: float = s.get_kinetic_muzzle_speed() if s.has_method("get_kinetic_muzzle_speed") else 2400.0
-				var proj_vel: Vector2 = s.linear_velocity + aim_dir * muzzle_spd
-				var steps_p: int = 16
-				var dt_step: float = 0.08
+				var muzzle_spd: float = s.get_kinetic_muzzle_speed() if s.has_method("get_kinetic_muzzle_speed") else 1600.0
+				var sim_pos: Vector2 = s.global_position
+				var sim_vel: Vector2 = s.linear_velocity + aim_dir * muzzle_spd
+				var steps_p: int = 12
+				var dt_step: float = 0.06
 				for k in range(steps_p):
-					var p0: Vector2 = s.global_position + proj_vel * (float(k) * dt_step)
-					var p1: Vector2 = s.global_position + proj_vel * ((float(k) + 0.55) * dt_step)
-					draw_line(p0, p1, Color(1.0, 0.38, 0.22, 0.80 - float(k) * 0.04), 2.0 * inv_zoom)
-				draw_arc(s.aim_world_pos, 18.0 * inv_zoom, 0.0, TAU, 24, Color(1.0, 0.35, 0.22, 0.9), 1.8 * inv_zoom)
+					var g_acc: Vector2 = map_data.compute_gravity_at(sim_pos)["accel"]
+					sim_vel += g_acc * dt_step
+					var next_p: Vector2 = sim_pos + sim_vel * dt_step
+					var mid_p: Vector2 = sim_pos.lerp(next_p, 0.55)
+					draw_line(sim_pos, mid_p, Color(1.0, 0.38, 0.22, 0.80 - float(k) * 0.05), 1.8 * inv_zoom)
+					sim_pos = next_p
+				draw_arc(s.aim_world_pos, 14.0 * inv_zoom, 0.0, TAU, 24, Color(1.0, 0.35, 0.22, 0.9), 1.5 * inv_zoom)
 
 		if combat_system:
 			var enemy_tex := _get_tex("res://assets/sprites/world/enemy_drone.png")
@@ -215,18 +219,18 @@ func _draw() -> void:
 				var ep: Vector2 = e["pos"]
 				var e_col := Color(1.0, 0.25, 0.22, 0.95)
 				if enemy_tex and cam_zoom >= 0.08:
-					draw_texture_rect(enemy_tex, Rect2(ep.x - 32, ep.y - 32, 64, 64), false)
+					draw_texture_rect(enemy_tex, Rect2(ep.x - 20, ep.y - 20, 40, 40), false)
 				else:
-					var esz: float = 14.0 * inv_zoom
+					var esz: float = 7.0 * inv_zoom
 					var e_pts := PackedVector2Array([
 						ep + Vector2(0, -esz), ep + Vector2(esz, 0),
 						ep + Vector2(0, esz), ep + Vector2(-esz, 0)
 					])
 					draw_colored_polygon(e_pts, e_col)
 				var hp_ratio: float = clampf(float(e["hp"]) / maxf(1.0, float(e["max_hp"])), 0.0, 1.0)
-				var bw: float = 48.0 * inv_zoom
-				draw_rect(Rect2(ep.x - bw * 0.5, ep.y - 24.0 * inv_zoom, bw * hp_ratio, 4.0 * inv_zoom), e_col, true)
-				draw_string(font, ep + Vector2(-bw * 0.5, -30.0 * inv_zoom), e["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.85), e_col)
+				var bw: float = 36.0 * inv_zoom
+				draw_rect(Rect2(ep.x - bw * 0.5, ep.y - 16.0 * inv_zoom, bw * hp_ratio, 3.0 * inv_zoom), e_col, true)
+				draw_string(font, ep + Vector2(-bw * 0.5, -22.0 * inv_zoom), e["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), e_col)
 
 			var proj_tex := _get_tex("res://assets/sprites/ships/projectile_slug.png")
 			for pr in combat_system.projectiles:

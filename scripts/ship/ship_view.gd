@@ -270,7 +270,7 @@ func _toggle_weapon_armed() -> void:
 
 func get_kinetic_muzzle_speed() -> float:
 	var lvl: int = sim.module_levels.get("kinetic_turret", 1) if sim else 1
-	return 2400.0 + float(lvl - 1) * 450.0
+	return 1600.0 + float(lvl - 1) * 300.0
 
 func _fire_kinetic_turret() -> void:
 	if not sim or weapon_cooldown > 0.0:
@@ -296,7 +296,7 @@ func _fire_kinetic_turret() -> void:
 	var muzzle_spd: float = get_kinetic_muzzle_speed()
 	var proj_vel: Vector2 = linear_velocity + aim_dir * muzzle_spd
 	if dock and "combat_system" in dock and dock.combat_system:
-		dock.combat_system.spawn_player_projectile(global_position + aim_dir * 65.0, proj_vel, 35.0)
+		dock.combat_system.spawn_player_projectile(global_position + aim_dir * 65.0, proj_vel, 28.0)
 	sim.kinetic_ammo -= 1
 	weapon_cooldown = 0.32
 	engine_temp = minf(max_temp, engine_temp + 3.0)
