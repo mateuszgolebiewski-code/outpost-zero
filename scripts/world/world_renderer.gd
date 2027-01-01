@@ -4,6 +4,7 @@ extends Node2D
 
 var map_data
 var dock_node: Node
+var npc_traffic: Node
 
 func _draw() -> void:
 	if not map_data or not dock_node:
@@ -62,3 +63,24 @@ func _draw() -> void:
 		draw_line(p + Vector2(0, -18), p + Vector2(0, 18), ring_color, 2.0)
 
 		draw_string(font, p + Vector2(-dock_node.dock_radius * 0.6, -dock_node.dock_radius - 14.0 * inv_zoom), st["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, ring_color)
+
+	# 6. Zasięg radaru i wykryte statki NPC
+	var s = dock_node._find_ship()
+	if s:
+		var radar_range: float = dock_node.sim.get_radar_range() if (dock_node.sim and dock_node.sim.has_method("get_radar_range")) else 0.0
+		if radar_range > 0.0:
+			draw_arc(s.global_position, radar_range, 0.0, TAU, 96, Color(0.2, 0.9, 0.55, 0.28), 1.6 * inv_zoom)
+		if npc_traffic and npc_traffic.has_method("get_visible_npcs"):
+			var contacts: Array = npc_traffic.get_visible_npcs(s.global_position, radar_range)
+			for c in contacts:
+				var np_pos: Vector2 = c["pos"]
+				var np_dir: Vector2 = c["dir"]
+				var sz: float = 10.0 * clampf(inv_zoom * 0.55, 1.0, 14.0)
+				var pts := PackedVector2Array([
+					np_pos + np_dir * sz * 1.4,
+					np_pos + np_dir.rotated(2.4) * sz,
+					np_pos + np_dir.rotated(-2.4) * sz
+				])
+				var npc_col := Color(0.28, 0.95, 0.62, 0.92) if c["by_radar"] else Color(0.95, 0.85, 0.35, 0.92)
+				draw_colored_polygon(pts, npc_col)
+				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s (%.0fm)" % [c["name"], c["dist"]], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)

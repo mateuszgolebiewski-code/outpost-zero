@@ -1,0 +1,69 @@
+extends Node
+
+# NpcTraffic: Symulacja ruchu statków NPC między stacjami z filtrowaniem widoczności przez radar.
+
+const VISUAL_RANGE: float = 800.0
+const NPC_NAMES: Array[String] = [
+	"COURIER-04", "HAULER-11", "TANKER-07", "MINER-02",
+	"TUG-19", "FREIGHT-08", "SCOUT-03", "RIG-15"
+]
+
+var map_data
+var npcs: Array[Dictionary] = []
+
+func initialize(data) -> void:
+	map_data = data
+	npcs.clear()
+	if not map_data or map_data.stations.size() < 2:
+		return
+
+	for i in range(NPC_NAMES.size()):
+		var from_idx: int = i % map_data.stations.size()
+		var to_idx: int = (from_idx + 1 + (i % (map_data.stations.size() - 1))) % map_data.stations.size()
+		var p_from: Vector2 = map_data.stations[from_idx]["pos"]
+		var p_to: Vector2 = map_data.stations[to_idx]["pos"]
+		var t: float = randf_range(0.1, 0.85)
+		var pos: Vector2 = p_from.lerp(p_to, t)
+		var dir: Vector2 = (p_to - p_from).normalized()
+		var speed: float = randf_range(95.0, 175.0)
+		npcs.append({
+			"name": NPC_NAMES[i],
+			"pos": pos,
+			"dir": dir,
+			"speed": speed,
+			"to_idx": to_idx
+		})
+
+func _physics_process(delta: float) -> void:
+	if not map_data or map_data.stations.size() < 2:
+		return
+
+	for npc in npcs:
+		var target_pos: Vector2 = map_data.stations[npc["to_idx"]]["pos"]
+		var diff: Vector2 = target_pos - npc["pos"]
+		var dist: float = diff.length()
+		if dist < 90.0:
+			var next_idx: int = randi() % map_data.stations.size()
+			if next_idx == npc["to_idx"]:
+				next_idx = (next_idx + 1) % map_data.stations.size()
+			npc["to_idx"] = next_idx
+			target_pos = map_data.stations[next_idx]["pos"]
+			diff = target_pos - npc["pos"]
+		npc["dir"] = diff.normalized()
+		npc["pos"] += npc["dir"] * float(npc["speed"]) * delta
+
+func get_visible_npcs(ship_pos: Vector2, radar_range: float) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var detect_r: float = maxf(radar_range, VISUAL_RANGE)
+	for npc in npcs:
+		var dist: float = ship_pos.distance_to(npc["pos"])
+		if dist <= detect_r:
+			result.append({
+				"name": npc["name"],
+				"pos": npc["pos"],
+				"dir": npc["dir"],
+				"dist": dist,
+				"by_radar": dist <= radar_range
+			})
+	result.sort_custom(func(a, b): return a["dist"] < b["dist"])
+	return result

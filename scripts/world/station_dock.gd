@@ -5,6 +5,8 @@ extends Node2D
 const MapDataScript = preload("res://scripts/world/map_data.gd")
 const MapEditorScript = preload("res://scripts/world/map_editor.gd")
 const WorldRendererScript = preload("res://scripts/world/world_renderer.gd")
+const NpcTrafficScript = preload("res://scripts/world/npc_traffic.gd")
+const MarketSystemScript = preload("res://scripts/world/market_system.gd")
 const PanelStationScene = preload("res://scenes/panels/panel_station.tscn")
 
 @export var dock_radius: float = 160.0
@@ -15,6 +17,8 @@ const PanelStationScene = preload("res://scenes/panels/panel_station.tscn")
 var map_data
 var map_editor: Node2D
 var world_renderer: Node2D
+var npc_traffic: Node
+var market_system: Node
 
 var sim: Node
 var ship: RigidBody2D
@@ -42,9 +46,20 @@ func _ready() -> void:
 	map_data = MapDataScript.new()
 	map_data.load_from_json()
 
+	npc_traffic = NpcTrafficScript.new()
+	npc_traffic.name = "NpcTraffic"
+	npc_traffic.initialize(map_data)
+	add_child(npc_traffic)
+
+	market_system = MarketSystemScript.new()
+	market_system.name = "MarketSystem"
+	market_system.initialize(map_data.stations.size())
+	add_child(market_system)
+
 	world_renderer = WorldRendererScript.new()
 	world_renderer.map_data = map_data
 	world_renderer.dock_node = self
+	world_renderer.npc_traffic = npc_traffic
 	add_child(world_renderer)
 
 	map_editor = MapEditorScript.new()
@@ -182,6 +197,8 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 				s.set_cargo_slot(0, 0.0)
 		active_target_index = -1
 
+	if market_system:
+		market_system.step_market()
 	_generate_contract_offers(station_idx)
 
 func _generate_contract_offers(origin_idx: int) -> void:

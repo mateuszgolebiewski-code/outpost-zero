@@ -9,6 +9,7 @@ signal camera_lock_requested
 signal refuel_requested
 signal cockpit_toggle_requested
 signal workshop_toggle_requested
+signal automation_toggle_requested
 
 var hud_panel: Panel
 var hud_label: Label
@@ -20,6 +21,7 @@ var warp_btn: Button
 var cam_btn: Button
 var cockpit_btn: Button
 var workshop_btn: Button
+var auto_btn: Button
 
 var sys_bar: Panel
 var sys_indicators: Dictionary = {}
@@ -34,7 +36,7 @@ func _ready() -> void:
 
 func set_ship_reference(ship_node: Node) -> void:
 	_ship_ref = ship_node
-	for id in ["engine", "cockpit"]:
+	for id in ["engine", "cockpit", "radar"]:
 		var p = panels.get(id)
 		if p and "ship" in p:
 			p.ship = ship_node
@@ -98,9 +100,12 @@ func _build_hud() -> void:
 	cockpit_btn = _make_compact_button(hud_panel, "[K] KOKPIT", Vector2(254, 146), Vector2(116, 24))
 	cockpit_btn.pressed.connect(func(): cockpit_toggle_requested.emit())
 
-	# Rząd 3: Multimetr / Warsztat
-	workshop_btn = _make_compact_button(hud_panel, "[M] MULTIMETR / WARSZTAT", Vector2(10, 176), Vector2(360, 24))
+	# Rząd 3: Multimetr / Warsztat + Automatyzacja
+	workshop_btn = _make_compact_button(hud_panel, "[M] MULTIMETR / WARSZTAT", Vector2(10, 176), Vector2(236, 24))
 	workshop_btn.pressed.connect(func(): workshop_toggle_requested.emit())
+
+	auto_btn = _make_compact_button(hud_panel, "[U] AUTOMAT.", Vector2(252, 176), Vector2(118, 24))
+	auto_btn.pressed.connect(func(): automation_toggle_requested.emit())
 
 func _build_bottom_telemetry_bar() -> void:
 	sys_bar = Panel.new()
@@ -118,7 +123,8 @@ func _build_bottom_telemetry_bar() -> void:
 		["engine",  "MAIN DRV"],
 		["rcs",     "RCS THR"],
 		["cooling", "COOLING"],
-		["life",    "O2 / LIFE"]
+		["life",    "O2 / LIFE"],
+		["radar",   "RADAR"]
 	]
 	var x_pos = 16
 	for pair in keys:
@@ -135,7 +141,9 @@ func _build_component_panels() -> void:
 		"life_support": ["res://scenes/panels/panel_life_support.tscn", Vector2(780, 290)],
 		"engine":       ["res://scenes/panels/panel_engine.tscn",       Vector2(1160, 670)],
 		"cockpit":      ["res://scenes/panels/panel_cockpit.tscn",      Vector2(1540, 660)],
-		"workshop":     ["res://scenes/panels/panel_workshop.tscn",     Vector2(1540, 16)]
+		"workshop":     ["res://scenes/panels/panel_workshop.tscn",     Vector2(1540, 16)],
+		"radar":        ["res://scenes/panels/panel_radar.tscn",        Vector2(780, 560)],
+		"automation":   ["res://scenes/panels/panel_automation.tscn",   Vector2(380, 460)]
 	}
 
 	for id in panel_defs.keys():
@@ -222,3 +230,5 @@ func update_telemetry(pump_ok: bool, rcs_ok: bool, sim: Node, engine_temp: float
 	_set_indicator("rcs", "RCS THR", "NOMINAL" if rcs_ok else "CHECK", c_ok if rcs_ok else c_bad)
 	_set_indicator("cooling", "COOLING", str(int(cooling_p)) + "%", c_ok if cooling_p > 70.0 else (c_warn if cooling_p > 40.0 else c_bad))
 	_set_indicator("life", "O2 / LIFE", str(int(oxygen_lvl)) + "%", c_ok if oxygen_lvl > 65.0 else (c_warn if oxygen_lvl > 30.0 else c_bad))
+	var r_range: float = sim.get_radar_range() if (sim and sim.has_method("get_radar_range")) else 0.0
+	_set_indicator("radar", "RADAR", (str(int(r_range)) + "m") if r_range > 0.0 else "OFF", c_ok if r_range > 0.0 else c_bad)

@@ -40,6 +40,8 @@
 * `scenes/panels/panel_cockpit.tscn` — scena karty kokpitu do sterowania lotem myszką (`panel_cockpit.gd`).
 * `scenes/panels/panel_workshop.tscn` — scena multimetru i warsztatu awaryjnego (`panel_workshop.gd`).
 * `scenes/panels/panel_station.tscn` — scena terminala stacji (`panel_station.gd`).
+* `scenes/panels/panel_radar.tscn` — scena karty radaru taktycznego (`panel_radar.gd`).
+* `scenes/panels/panel_automation.tscn` — scena terminala automatyzacji i reguł alarmowych (`panel_automation.gd`).
 
 ---
 
@@ -60,7 +62,9 @@
 * `scripts/panels/panel_engine.gd` — UI silnika głównego (temperatura, zasilanie pompy, awaryjne chłodzenie).
 * `scripts/panels/panel_cockpit.gd` — UI kokpitu (przepustnica ciągu, przyciski obrotu/hamowania RCS, kurs i prędkość).
 * `scripts/panels/panel_workshop.gd` — UI multimetru (8 sond pomiarowych, tryb `VDC` / `Ω`) i warsztatu awaryjnego (crafting ze złomu).
-* `scripts/panels/panel_station.gd` — UI terminala stacji (`[B]`): tablica zleceń (wybór kontraktu i slotu załadunku), ulepszenia 4 modułów, zakup nowych klas statków i serwis.
+* `scripts/panels/panel_station.gd` — UI terminala stacji (`[B]`): tablica zleceń (wybór kontraktu i slotu załadunku), ulepszenia 5 modułów, zakup nowych klas statków i serwis.
+* `scripts/panels/panel_radar.gd` — UI radaru taktycznego (zasilanie, suwak wzmocnienia, zasięg, naprawa anteny i lista kontaktów NPC).
+* `scripts/panels/panel_automation.gd` — UI terminala automatyzacji (`[U]`): budowanie i zarządzanie regułami `IF [czujnik] [>/<] [próg] THEN [akcja]`.
 
 ### `/scripts/ship` (Statek 2D)
 * `scripts/ship/ship_view.gd` — rdzeń fizyki `RigidBody2D`, obsługa ciągu/RCS/hamowania, paliwo, temperatura, ładunek (`CoM`), stany podsystemów, losowe awarie, Time Warp oraz koordynacja modułów potomnych.
@@ -72,4 +76,6 @@
 * `scripts/world/station_dock.gd` — wykrywanie dokowania, pętla kontraktów A→B, serwis statku (tankowanie/chłodzenie), twarde uderzenia, HUD statusu i przycisk zakupu bezpiecznika.
 * `scripts/world/map_data.gd` *(klasa `RefCounted`)* — model danych (`bodies`, `stations`, `asteroids`), zapis/odczyt `data/system_map.json`, dodawanie/usuwanie obiektów.
 * `scripts/world/map_editor.gd` *(klasa `Node2D` + `CanvasLayer`)* — tryb edytora mapy (`F2`), panel narzędzi (`1` Planeta, `2` Stacja, `3` Asteroida, `ZAPISZ`/`WCZYTAJ JSON`) oraz obsługa kliknięć na mapie.
-* `scripts/world/world_renderer.gd` *(klasa `Node2D`)* — rysowanie orbit, Słońca (`SOL`), planet, asteroid, stacji, pierścieni dokowania i skalowanych etykiet.
+* `scripts/world/world_renderer.gd` *(klasa `Node2D`)* — rysowanie orbit, Słońca (`SOL`), planet, asteroid, stacji, zasięgu radaru, statków NPC i skalowanych etykiet.
+* `scripts/world/npc_traffic.gd` *(klasa `Node`)* — symulacja ruchu 8 statków NPC między stacjami oraz filtrowanie widoczności na podstawie zasięgu radaru.
+* `scripts/world/market_system.gd` *(klasa `Node`)* — giełda surowców między stacjami (`H2`, `MET`, `ELC`, `PRT`), historia cen do wykresów oraz kupno/sprzedaż z kontrolą ładowności.

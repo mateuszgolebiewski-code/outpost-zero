@@ -3,6 +3,8 @@ extends Node
 # ShipSimulation: Core simulation system for the ship's electrical, thermal, RCS, reactor,
 # life support graphs, inventory, ship progression, and modular upgrades.
 
+signal automation_triggered(rule_label: String, action_id: String)
+
 const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 
 @export var tick_interval: float = 0.2
@@ -57,14 +59,21 @@ var module_levels: Dictionary = {
 	"fuel_tank": 1,
 	"reactor_core": 1,
 	"cooling_unit": 1,
-	"cargo_bay": 1
+	"cargo_bay": 1,
+	"radar_array": 1
 }
+
+var trade_cargo: Dictionary = {"H2": 0, "MET": 0, "ELC": 0, "PRT": 0}
+var trade_unit_masses: Dictionary = {"H2": 1.0, "MET": 1.5, "ELC": 0.5, "PRT": 1.0}
+var automation_rules: Array[Dictionary] = []
+var last_automation_msg: String = "Brak aktywnych alarmów."
 
 var fuse_jumper_active: bool = false
 var fuse_is_improvised: bool = false
 
 var reactor_rods: float = 100.0
 var cooling_valve: float = 1.0
+var radar_gain: float = 1.0
 
 var simulation_timer: Timer
 var _last_pump_enabled: Variant = null
@@ -83,6 +92,7 @@ func ensure_ship_systems() -> void:
 	_ensure_node("rcs_01", SystemNodeScript.NodeType.THRUSTER, 0.0, 100.0)
 	_ensure_node("life_support_01", SystemNodeScript.NodeType.LIFE_SUPPORT, 0.0, 100.0)
 	_ensure_node("engine_01", SystemNodeScript.NodeType.ENGINE, 0.0, 22.0)
+	_ensure_node("radar_01", SystemNodeScript.NodeType.RADAR, 0.0, 100.0)
 	propagate_voltage()
 
 func _ensure_node(node_id: String, n_type: int, init_voltage: float, init_pressure: float) -> Node:
@@ -207,6 +217,20 @@ func propagate_voltage() -> void:
 		engine.voltage_in = pump.voltage_in
 		engine.is_enabled = pump.is_enabled
 
+	var radar = get_node_or_null("radar_01")
+	if radar:
+		radar.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+
+func get_radar_range() -> float:
+	var radar = get_node_or_null("radar_01")
+	if not radar or not radar.is_enabled or radar.voltage_in <= 0.0 or radar.fault_state != SystemNodeScript.FaultState.OK:
+		return 0.0
+	var lvl: int = module_levels.get("radar_array", 1)
+	var base_ranges: Array[float] = [6000.0, 12000.0, 22000.0]
+	var max_r: float = base_ranges[clampi(lvl - 1, 0, base_ranges.size() - 1)]
+	var v_factor: float = clampf(radar.voltage_in / 12.0, 0.25, 1.0)
+	return max_r * v_factor * clampf(radar_gain, 0.25, 1.0)
+
 func _step_subsystems(dt: float) -> void:
 	var reactor = get_node_or_null("reactor_01")
 	if reactor:
@@ -231,6 +255,69 @@ func _step_subsystems(dt: float) -> void:
 			life.pressure_in = min(100.0, life.pressure_in + 1.5 * dt)
 		else:
 			life.pressure_in = max(0.0, life.pressure_in - 0.8 * dt)
+
+	_evaluate_automation(dt)
+
+func get_trade_cargo_mass() -> float:
+	var total: float = 0.0
+	for k in trade_cargo.keys():
+		total += float(trade_cargo[k]) * float(trade_unit_masses.get(k, 1.0))
+	return total
+
+func add_automation_rule(sensor: String, op: String, threshold: float, action: String) -> bool:
+	if automation_rules.size() >= 4:
+		return false
+	automation_rules.append({
+		"enabled": true,
+		"sensor": sensor,
+		"op": op,
+		"threshold": threshold,
+		"action": action,
+		"cooldown": 0.0
+	})
+	return true
+
+func remove_automation_rule(idx: int) -> void:
+	if idx >= 0 and idx < automation_rules.size():
+		automation_rules.remove_at(idx)
+
+func _get_sensor_value(sensor: String) -> float:
+	if sensor == "TEMP_SILNIKA":
+		var eng = get_node_or_null("engine_01")
+		return eng.pressure_in if eng else 22.0
+	elif sensor == "TLEN_O2":
+		var life = get_node_or_null("life_support_01")
+		return life.pressure_in if life else 100.0
+	elif sensor == "CHŁODZENIE":
+		var cool = get_node_or_null("cooling_01")
+		return cool.pressure_in if cool else 100.0
+	elif sensor == "MOC_REAKTORA":
+		var react = get_node_or_null("reactor_01")
+		return react.pressure_in if react else 100.0
+	elif sensor == "PALIWO":
+		var eng = get_node_or_null("engine_01")
+		return eng.health if eng else 100.0
+	return 0.0
+
+func _evaluate_automation(dt: float) -> void:
+	for r in automation_rules:
+		if r["cooldown"] > 0.0:
+			r["cooldown"] = maxf(0.0, float(r["cooldown"]) - dt)
+		if not r["enabled"] or r["cooldown"] > 0.0:
+			continue
+		var val: float = _get_sensor_value(r["sensor"])
+		var thr: float = float(r["threshold"])
+		var matched: bool = (val > thr) if r["op"] == ">" else (val < thr)
+		if matched:
+			r["cooldown"] = 4.0
+			var label: String = "IF %s %s %.0f -> %s" % [r["sensor"], r["op"], thr, r["action"]]
+			last_automation_msg = label
+			if r["action"] == "WYŁĄCZ_BREAKER":
+				var br = get_node_or_null("breaker_01")
+				if br and br.is_enabled:
+					br.is_enabled = false
+					propagate_voltage()
+			automation_triggered.emit(label, r["action"])
 
 func is_pump_powered() -> bool:
 	var pump = get_node_or_null("pump_01")
@@ -363,7 +450,7 @@ func probe_node(node_id: String) -> Dictionary:
 	}
 
 func trigger_random_fault() -> String:
-	var roll = randi() % 5
+	var roll = randi() % 6
 	if roll == 0:
 		var cooling = get_node_or_null("cooling_01")
 		if cooling:
@@ -387,6 +474,11 @@ func trigger_random_fault() -> String:
 	elif roll == 4:
 		if blow_fuse("fuse_01"):
 			return "fuse"
+	elif roll == 5:
+		var radar = get_node_or_null("radar_01")
+		if radar:
+			radar.fault_state = SystemNodeScript.FaultState.JAMMED
+			return "radar"
 	return "none"
 
 func repair_system(node_id: String) -> bool:

@@ -1,12 +1,36 @@
 extends "res://scripts/panels/panel_base.gd"
 
-# PanelStation: Terminal Stacji (Tablica Zleceń, Ulepszenia Modułów & Flota, Serwis & Części).
+# PanelStation: Terminal Stacji (Tablica Zleceń, Giełda Surowców, Moduły & Flota, Serwis).
 
 signal contract_accepted(target_idx: int, cargo_mass: float, payout: int, slot: int)
+
+class PriceChartControl extends Control:
+	var history: Array[int] = []
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.10, 0.08, 1.0), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.25, 0.35, 0.30, 0.8), false, 1.0)
+		if history.size() < 2:
+			return
+		var min_v: float = float(history.min())
+		var max_v: float = float(history.max())
+		var span: float = maxf(max_v - min_v, 5.0)
+		var pad: float = 12.0
+		var w: float = size.x - pad * 2.0
+		var h: float = size.y - pad * 2.0
+		var pts := PackedVector2Array()
+		for i in range(history.size()):
+			var x: float = pad + (float(i) / float(history.size() - 1)) * w
+			var norm_y: float = (float(history[i]) - min_v) / span
+			var y: float = pad + (1.0 - norm_y) * h
+			pts.append(Vector2(x, y))
+		draw_polyline(pts, Color(0.35, 0.95, 0.55), 2.0)
+		for p in pts:
+			draw_circle(p, 2.5, Color(0.65, 1.0, 0.75))
 
 var dock_node: Node
 var current_tab: int = 0
 var selected_slot: int = 1
+var selected_comm_id: String = "H2"
 
 var tab_btns: Array[Button] = []
 var tab_containers: Array[Control] = []
@@ -16,13 +40,20 @@ var slot_btn: Button
 var contract_info_label: Label
 var contract_buttons: Array[Button] = []
 
-# Zakładka 1: Moduły & Flota
+# Zakładka 1: Giełda
+var market_info_label: Label
+var market_chart: PriceChartControl
+var market_price_label: Label
+var market_buy_btn: Button
+var market_sell_btn: Button
+
+# Zakładka 2: Moduły & Flota
 var ship_info_label: Label
 var mod_buttons: Dictionary = {}
 var next_ship_label: Label
 var buy_ship_btn: Button
 
-# Zakładka 2: Serwis
+# Zakładka 3: Serwis
 var service_info_label: Label
 var buy_fuse_btn: Button
 var buy_scrap_btn: Button
@@ -31,18 +62,19 @@ var _mod_defs: Array[Array] = [
 	["fuel_tank",    "ZBIORNIK PALIWA (+30 paliwa)"],
 	["reactor_core", "RDZEŃ REAKTORA (+15% ciągu)"],
 	["cooling_unit", "CHŁODNICA (+25% chłodzenia)"],
-	["cargo_bay",    "ŁADOWNIA (+6t ładowności)"]
+	["cargo_bay",    "ŁADOWNIA (+6t ładowności)"],
+	["radar_array",  "ANTENA RADARU (zwiększa zasięg)"]
 ]
 
 func _build_ui() -> void:
-	_setup_frame("TERMINAL STACJI", Vector2(430, 410))
+	_setup_frame("TERMINAL STACJI", Vector2(430, 448))
 
-	var tab_names: Array[String] = ["ZLECENIA", "MODUŁY & FLOTA", "SERWIS"]
+	var tab_names: Array[String] = ["ZLECENIA", "GIEŁDA", "MODUŁY", "SERWIS"]
 	for i in range(tab_names.size()):
 		var btn = Button.new()
 		btn.text = tab_names[i]
-		btn.position = Vector2(12 + i * 137, 38)
-		btn.size = Vector2(132, 26)
+		btn.position = Vector2(12 + i * 103, 38)
+		btn.size = Vector2(97, 26)
 		btn.add_theme_font_size_override("font_size", 11)
 		var idx: int = i
 		btn.pressed.connect(func():
@@ -55,13 +87,14 @@ func _build_ui() -> void:
 
 		var c = Control.new()
 		c.position = Vector2(0, 72)
-		c.size = Vector2(430, 338)
+		c.size = Vector2(430, 376)
 		add_child(c)
 		tab_containers.append(c)
 
 	_build_contracts_tab(tab_containers[0])
-	_build_modules_tab(tab_containers[1])
-	_build_service_tab(tab_containers[2])
+	_build_market_tab(tab_containers[1])
+	_build_modules_tab(tab_containers[2])
+	_build_service_tab(tab_containers[3])
 
 func _build_contracts_tab(root: Control) -> void:
 	contract_info_label = Label.new()
@@ -86,6 +119,55 @@ func _build_contracts_tab(root: Control) -> void:
 		root.add_child(btn)
 		contract_buttons.append(btn)
 
+func _build_market_tab(root: Control) -> void:
+	market_info_label = Label.new()
+	market_info_label.position = Vector2(12, 4)
+	market_info_label.add_theme_font_size_override("font_size", 11)
+	root.add_child(market_info_label)
+
+	var comm_list: Array[Array] = [
+		["H2", "PALIWO H2"], ["MET", "STOPY"], ["ELC", "ELEKTR."], ["PRT", "CZĘŚCI"]
+	]
+	for i in range(comm_list.size()):
+		var btn = Button.new()
+		btn.text = comm_list[i][1]
+		btn.position = Vector2(12 + i * 103, 30)
+		btn.size = Vector2(97, 26)
+		btn.add_theme_font_size_override("font_size", 11)
+		var cid: String = comm_list[i][0]
+		btn.pressed.connect(func():
+			selected_comm_id = cid
+			_play_click()
+			_refresh_ui()
+		)
+		root.add_child(btn)
+
+	market_chart = PriceChartControl.new()
+	market_chart.position = Vector2(12, 66)
+	market_chart.size = Vector2(406, 130)
+	root.add_child(market_chart)
+
+	market_price_label = Label.new()
+	market_price_label.position = Vector2(12, 206)
+	market_price_label.add_theme_font_size_override("font_size", 12)
+	root.add_child(market_price_label)
+
+	market_buy_btn = Button.new()
+	market_buy_btn.text = "KUP 1 szt."
+	market_buy_btn.position = Vector2(12, 256)
+	market_buy_btn.size = Vector2(198, 34)
+	market_buy_btn.add_theme_font_size_override("font_size", 11)
+	market_buy_btn.pressed.connect(_on_market_buy)
+	root.add_child(market_buy_btn)
+
+	market_sell_btn = Button.new()
+	market_sell_btn.text = "SPRZEDAJ 1 szt."
+	market_sell_btn.position = Vector2(220, 256)
+	market_sell_btn.size = Vector2(198, 34)
+	market_sell_btn.add_theme_font_size_override("font_size", 11)
+	market_sell_btn.pressed.connect(_on_market_sell)
+	root.add_child(market_sell_btn)
+
 func _build_modules_tab(root: Control) -> void:
 	ship_info_label = Label.new()
 	ship_info_label.position = Vector2(12, 4)
@@ -107,12 +189,12 @@ func _build_modules_tab(root: Control) -> void:
 		mod_buttons[mod_id] = btn
 
 	next_ship_label = Label.new()
-	next_ship_label.position = Vector2(12, 204)
+	next_ship_label.position = Vector2(12, 238)
 	next_ship_label.add_theme_font_size_override("font_size", 11)
 	root.add_child(next_ship_label)
 
 	buy_ship_btn = Button.new()
-	buy_ship_btn.position = Vector2(12, 248)
+	buy_ship_btn.position = Vector2(12, 282)
 	buy_ship_btn.size = Vector2(406, 36)
 	buy_ship_btn.add_theme_font_size_override("font_size", 11)
 	buy_ship_btn.pressed.connect(func():
@@ -160,13 +242,15 @@ func _refresh_ui() -> void:
 
 	var stats: Dictionary = sim.get_ship_stats()
 	var cap: float = stats["cargo_capacity"]
+	var trade_mass: float = sim.get_trade_cargo_mass()
 
 	if current_tab == 0:
 		var slot_names: Array[String] = ["", "PRZÓD (wyważony)", "TYŁ LEWO (moment CCW)", "TYŁ PRAWO (moment CW)"]
 		slot_btn.text = "SLOT ZAŁADUNKU: " + slot_names[selected_slot]
 		var has_active: bool = dock_node != null and dock_node.active_target_index != -1
-		contract_info_label.text = "ŁADOWNOŚĆ: %.0f t | KREDYTY: %d CR | %s" % [
-			cap, sim.credits, ("AKTYWNE ZLECENIE W TOKU" if has_active else "WYBIERZ KONTRAKT:")
+		var free_cap: float = maxf(0.0, cap - trade_mass)
+		contract_info_label.text = "WOLNE: %.1f/%.0ft | CR: %d | %s" % [
+			free_cap, cap, sim.credits, ("ZLECENIE W TOKU" if has_active else "WYBIERZ KONTRAKT:")
 		]
 
 		var offers: Array = dock_node.contract_offers if dock_node else []
@@ -177,7 +261,7 @@ func _refresh_ui() -> void:
 				continue
 			btn.visible = true
 			var o: Dictionary = offers[i]
-			var too_heavy: bool = float(o["mass"]) > cap
+			var too_heavy: bool = float(o["mass"]) > free_cap
 			var can_take: bool = (not has_active) and (not too_heavy) and (dock_node != null and dock_node.docked_index != -1)
 			btn.disabled = not can_take
 			var heavy_tag: String = " [ZA CIĘŻKI!]" if too_heavy else ""
@@ -186,6 +270,24 @@ func _refresh_ui() -> void:
 			]
 
 	elif current_tab == 1:
+		var st_idx: int = dock_node.docked_index if dock_node else -1
+		var mkt = dock_node.market_system if dock_node else null
+		market_info_label.text = "KREDYTY: %d CR | ŁADUNEK HANDLOWY: %.1f / %.0f t" % [sim.credits, trade_mass, cap]
+		if st_idx >= 0 and mkt:
+			var hist: Array[int] = mkt.get_history(st_idx, selected_comm_id)
+			market_chart.history = hist
+			market_chart.queue_redraw()
+			var price: int = mkt.get_price(st_idx, selected_comm_id)
+			var owned: int = int(sim.trade_cargo.get(selected_comm_id, 0))
+			var unit_m: float = float(sim.trade_unit_masses.get(selected_comm_id, 1.0))
+			market_price_label.text = "TOWAR: %s | CENA: %d CR | MASA: %.1ft | POSIADASZ: %d szt." % [
+				selected_comm_id, price, unit_m, owned
+			]
+			var contract_m: float = _get_active_contract_mass()
+			market_buy_btn.disabled = (sim.credits < price) or (contract_m + trade_mass + unit_m > cap)
+			market_sell_btn.disabled = owned <= 0
+
+	elif current_tab == 2:
 		ship_info_label.text = "STATEK: %s\nPaliwo: %.0f | Ciąg: %.0f | Ładowność: %.0ft | Kredyty: %d CR" % [
 			stats["name"], stats["max_fuel"], stats["thrust_force"], cap, sim.credits
 		]
@@ -215,7 +317,7 @@ func _refresh_ui() -> void:
 			buy_ship_btn.text = "KUP %s (%d CR)" % [next_ship["name"], price]
 			buy_ship_btn.disabled = sim.credits < price
 
-	elif current_tab == 2:
+	elif current_tab == 3:
 		service_info_label.text = "KREDYTY: %d CR | BEZPIECZNIKI: %d | ZŁOM: %d" % [
 			sim.credits, sim.spare_fuses, sim.scrap_parts
 		]
@@ -223,6 +325,27 @@ func _refresh_ui() -> void:
 		buy_fuse_btn.disabled = sim.credits < sim.fuse_price
 		buy_scrap_btn.text = "KUP PACZKĘ ZŁOMU x2 (%d CR)" % sim.scrap_pack_price
 		buy_scrap_btn.disabled = sim.credits < sim.scrap_pack_price
+
+func _get_active_contract_mass() -> float:
+	if dock_node:
+		var s = dock_node._find_ship()
+		if s and "cargo_slot" in s and s.cargo_slot > 0 and "cargo_mass" in s:
+			return float(s.cargo_mass)
+	return 0.0
+
+func _on_market_buy() -> void:
+	if not dock_node or not dock_node.market_system or dock_node.docked_index < 0:
+		return
+	if dock_node.market_system.buy_unit(dock_node.docked_index, selected_comm_id, sim, _get_active_contract_mass()):
+		_play_click()
+		_refresh_ui()
+
+func _on_market_sell() -> void:
+	if not dock_node or not dock_node.market_system or dock_node.docked_index < 0:
+		return
+	if dock_node.market_system.sell_unit(dock_node.docked_index, selected_comm_id, sim):
+		_play_click()
+		_refresh_ui()
 
 func _on_cycle_slot() -> void:
 	selected_slot = (selected_slot % 3) + 1

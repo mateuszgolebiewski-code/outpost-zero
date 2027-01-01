@@ -77,7 +77,8 @@ var hotspots: Array[Dictionary] = [
 	{"id": "rcs",          "label": "RCS",         "rect": Rect2(-86, -40, 26, 14), "color": Color(0.35, 0.85, 1.0)},
 	{"id": "cooling",      "label": "CHŁODZENIE",  "rect": Rect2(-86, 26, 26, 14),  "color": Color(0.25, 0.75, 0.95)},
 	{"id": "reactor",      "label": "REAKTOR",     "rect": Rect2(-52, -40, 26, 14), "color": Color(0.55, 0.95, 0.35)},
-	{"id": "life_support", "label": "O2 / LIFE",   "rect": Rect2(10, -40, 28, 14),  "color": Color(0.85, 0.55, 1.0)}
+	{"id": "life_support", "label": "O2 / LIFE",   "rect": Rect2(10, -40, 28, 14),  "color": Color(0.85, 0.55, 1.0)},
+	{"id": "radar",        "label": "RADAR",       "rect": Rect2(10, 26, 28, 14),   "color": Color(0.25, 0.95, 0.65)}
 ]
 var hovered_hotspot_id: String = ""
 
@@ -137,7 +138,16 @@ func _connect_hud_signals() -> void:
 	hud.refuel_requested.connect(_refuel)
 	hud.cockpit_toggle_requested.connect(func(): hud.open_component_panel("cockpit"))
 	hud.workshop_toggle_requested.connect(func(): hud.open_component_panel("workshop"))
+	hud.automation_toggle_requested.connect(func(): hud.open_component_panel("automation"))
 	hud.set_trajectory_text(show_trajectory)
+	if sim and sim.has_signal("automation_triggered"):
+		sim.automation_triggered.connect(_on_automation_triggered)
+
+func _on_automation_triggered(_rule_label: String, action_id: String) -> void:
+	if action_id == "ZRZUĆ_WARP_1X" and time_scale_idx > 0:
+		_set_time_warp_idx(0)
+	elif action_id == "ZATRZYMAJ_CIĄG":
+		ui_throttle = 0.0
 
 func get_camera_zoom() -> float:
 	return cam.target_zoom if cam else 0.45
@@ -166,6 +176,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.open_component_panel("cockpit")
 		elif event.keycode == KEY_M:
 			hud.open_component_panel("workshop")
+		elif event.keycode == KEY_U:
+			hud.open_component_panel("automation")
 		elif event.keycode == KEY_C:
 			_cycle_cargo_slot()
 		elif event.keycode == KEY_T:
@@ -224,11 +236,12 @@ func _refuel() -> void:
 		sim.refuel_ship_systems()
 
 func _update_mass_and_com() -> void:
+	var trade_m: float = sim.get_trade_cargo_mass() if (sim and sim.has_method("get_trade_cargo_mass")) else 0.0
 	if cargo_slot == 0 or cargo_mass <= 0.0:
-		mass = base_mass
+		mass = base_mass + trade_m
 		center_of_mass = Vector2.ZERO
 	else:
-		mass = base_mass + cargo_mass
+		mass = base_mass + cargo_mass + trade_m
 		# Środek ciężkości przesuwa się proporcjonalnie do stosunku masy ładunku do całkowitej masy
 		var ratio: float = cargo_mass / mass
 		center_of_mass = cargo_slot_com[cargo_slot] * ratio * 2.0
@@ -273,6 +286,7 @@ func _physics_process(delta: float) -> void:
 		var engine_node = sim.get_node_or_null("engine_01")
 		if engine_node:
 			engine_node.pressure_in = engine_temp
+			engine_node.health = (fuel / max_fuel) * 100.0 if max_fuel > 0.0 else 0.0
 
 	hud.update_hud(self, cam)
 	hud.update_telemetry(pump_ok, rcs_ok, sim, engine_temp)

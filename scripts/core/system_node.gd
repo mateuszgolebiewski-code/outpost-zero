@@ -2,7 +2,7 @@ extends Node
 
 # SystemNode: Base class for all system components in the ship
 
-enum NodeType { POWER_SOURCE, BREAKER, FUSE, PUMP, COOLER, THRUSTER, REACTOR, LIFE_SUPPORT, ENGINE }
+enum NodeType { POWER_SOURCE, BREAKER, FUSE, PUMP, COOLER, THRUSTER, REACTOR, LIFE_SUPPORT, ENGINE, RADAR }
 enum FaultState { OK, OPEN_CIRCUIT, SHORT_CIRCUIT, LEAK, JAMMED }
 
 var id: String = ""
