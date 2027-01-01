@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/panels/panel_cooling.gd" id="1_cooling"]
 
-[node name="PanelCooling" type="Control"]
+[node name="PanelCooling" type="Panel"]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 360.0

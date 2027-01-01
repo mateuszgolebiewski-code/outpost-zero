@@ -133,6 +133,7 @@ func _connect_hud_signals() -> void:
 	hud.camera_lock_requested.connect(func(): cam.lock_to_ship(global_position))
 	hud.refuel_requested.connect(_refuel)
 	hud.cockpit_toggle_requested.connect(func(): hud.open_component_panel("cockpit"))
+	hud.workshop_toggle_requested.connect(func(): hud.open_component_panel("workshop"))
 	hud.set_trajectory_text(show_trajectory)
 
 func get_camera_zoom() -> float:
@@ -160,6 +161,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.close_all_panels()
 		elif event.keycode == KEY_K:
 			hud.open_component_panel("cockpit")
+		elif event.keycode == KEY_M:
+			hud.open_component_panel("workshop")
 		elif event.keycode == KEY_C:
 			_cycle_cargo_slot()
 		elif event.keycode == KEY_T:

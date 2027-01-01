@@ -6,12 +6,14 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 
 ---
 
-## Aktualny stan projektu (Vertical Slice – Fazy 0–4 ukończone)
+## Aktualny stan projektu (Fazy 0–6 ukończone)
 
-* **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf obwodu elektrycznego (`battery_01 -> breaker_01 -> fuse_01 -> pump_01`), kredyty i ekwipunek zapasowych bezpieczników.
-* **Panel Rozdzielni (`panel_breaker_box.tscn`):** Interaktywna karta Tactile UI z hebelkiem `breaker_01`, statusem i wymianą bezpiecznika `fuse_01` (zużywa zapas), kontrolką LED, odczytem napięcia oraz proceduralnym dźwiękiem kliknięcia.
-* **Statek 2D (`ship_view.tscn`):** Fizyka `RigidBody2D` (Newtonian Lite), dynamiczne przeliczanie masy i środka ciężkości (`center_of_mass`), predykcja toru lotu, Time Warp do `500x` (z automatycznym zrzutem do `1x` przy awarii), 6 klikalnych hotspotów systemów po przybliżeniu (`>= 1.2x`), dolny pasek telemetrii oraz losowe awarie w trakcie lotu.
-* **Układ planetarny i kontrakty (`station_dock.gd` + `data/system_map.json`):** 8 planet, 10 stacji, pas asteroid, automatyczne kontrakty A→B z wypłatą kredytów, zakup zapasowych bezpieczników podczas dokowania (`150 CR`) oraz wbudowany edytor mapy (`F2`).
+* **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i 6 systemów statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), kredyty, zapasowe bezpieczniki, zworki i złom.
+* **Karty systemów (Tactile UI):** Dedykowane panele dla rozdzielni (`panel_breaker_box`), chłodzenia (`panel_cooling`), reaktora (`panel_reactor`), RCS (`panel_rcs`), O2 (`panel_life_support`) i silnika (`panel_engine`) z proceduralnym dźwiękiem kliknięcia.
+* **Kokpit sterowany myszką (`[K]`):** Panel `panel_cockpit` z przepustnicą ciągu i przyciskami RCS działający równolegle z klawiaturą `WASD`.
+* **Diagnostyka i warsztat awaryjny (`[M]`):** Multimetr (`VDC` / `CIĄGŁOŚĆ`) z 8 sondami pomiarowymi, zworka mostkująca spalony bezpiecznik (z dodatkowym ryzykiem przegrzania) oraz crafting prowizorycznych bezpieczników, zworek i łat ze złomu.
+* **Statek 2D (`ship_view.tscn`):** Fizyka `RigidBody2D` (Newtonian Lite), dynamiczny `center_of_mass`, predykcja toru lotu, Time Warp do `500x` (automatyczny zrzut do `1x` przy awarii), 6 klikalnych hotspotów po przybliżeniu (`>= 1.2x`), dolny pasek telemetrii i losowe awarie.
+* **Układ planetarny i kontrakty (`station_dock.gd` + `data/system_map.json`):** 8 planet, 10 stacji, pas asteroid, kontrakty A→B, zakup bezpieczników (`150 CR`) i złomu (`60 CR`) na stacji oraz edytor mapy (`F2`).
 
 ---
 
@@ -25,26 +27,24 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `Środkowy przycisk myszy (MMB)` — przesuwanie kamery
 * `F` — wyśrodkowanie i zablokowanie kamery na statku
 
-### Systemy i narzędzia
-* `LPM` (na podświetlonym module przy zoomie `>= 1.2x`) — otwarcie panelu systemu
+### Panele, systemy i narzędzia
+* `LPM` (na podświetlonym module przy zoomie `>= 1.2x`) — otwarcie karty systemu
+* `K` — otwarcie/zamknięcie karty kokpitu (sterowanie lotem myszką)
+* `M` — otwarcie/zamknięcie multimetru i warsztatu awaryjnego
 * `E` — zamknięcie otwartego panelu
 * `C` — zmiana slotu ładunku (`BRAK` / `PRZÓD` / `TYŁ LEWO` / `TYŁ PRAWO`) i przeliczenie `CoM`
 * `T` — włączenie / wyłączenie linii predykcji toru lotu
 * `,` / `.` (lub `[` / `]`) — zmniejszenie / zwiększenie Time Warp (`1x`–`500x`)
-* `R` — szybkie tankowanie i reset temperatury (pomocnicze)
+* `R` — szybkie tankowanie i reset systemów (pomocnicze)
 * `F2` — tryb edytora mapy (`1` Planeta, `2` Stacja, `3` Asteroida, `LPM` postaw, `PPM` usuń, zapis/odczyt `data/system_map.json`)
 
 ---
 
-## Struktura projektu
+## Dokumentacja i struktura projektu
 
-* `docs/` — dokumentacja ([GDD.md](docs/GDD.md), [TDD.md](docs/TDD.md), [ROADMAP.md](docs/ROADMAP.md))
-* `scripts/core/` — `SystemNode`, `ShipSimulation`, `TestCircuit`
-* `scripts/panels/` — logika kart UI (m.in. `panel_breaker_box.gd`)
-* `scripts/ship/` — fizyka, kamera, HUD i rysowanie statku (`ship_view.gd`)
-* `scripts/world/` — układ planetarny, dokowanie, kontrakty i edytor mapy (`station_dock.gd`)
-* `scenes/` — sceny `.tscn` (`main.tscn`, `ship/ship_view.tscn`, `panels/panel_breaker_box.tscn`)
-* `data/` — dane świata w JSON (`system_map.json`)
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — pełna mapa plików i odpowiedzialności skryptów/scen
+* [docs/ROADMAP.md](docs/ROADMAP.md) — fazy rozwoju i log zmian
+* [docs/GDD.md](docs/GDD.md) & [docs/TDD.md](docs/TDD.md) — dokumentacja projektowa i techniczna
 
 ---
 
@@ -52,7 +52,6 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 
 Projekt działa na **Godot 4.8** (lokalna binarka może znajdować się w katalogu projektu i jest ignorowana przez `.gitignore`).
 
-Test w trybie headless:
 ```powershell
 .\Godot_v4.8-stable_win64.exe --headless --quit-after 2 --path .
 ```

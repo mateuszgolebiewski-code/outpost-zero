@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-# ShipHUD: Warstwa interfejsu statku (HUD lotu, dolny pasek telemetrii, dedykowane panele systemów).
+# ShipHUD: Kompaktowy HUD lotu, dolny pasek telemetrii oraz dedykowane panele systemów.
 
 signal cargo_cycle_requested
 signal trajectory_toggle_requested
@@ -8,7 +8,9 @@ signal time_warp_cycle_requested
 signal camera_lock_requested
 signal refuel_requested
 signal cockpit_toggle_requested
+signal workshop_toggle_requested
 
+var hud_panel: Panel
 var hud_label: Label
 var fuel_bar: ProgressBar
 var temp_bar: ProgressBar
@@ -17,6 +19,7 @@ var traj_btn: Button
 var warp_btn: Button
 var cam_btn: Button
 var cockpit_btn: Button
+var workshop_btn: Button
 
 var sys_bar: Panel
 var sys_indicators: Dictionary = {}
@@ -36,72 +39,68 @@ func set_ship_reference(ship_node: Node) -> void:
 		if p and "ship" in p:
 			p.ship = ship_node
 
+func _make_compact_button(parent: Node, text: String, pos: Vector2, sz: Vector2) -> Button:
+	var btn = Button.new()
+	btn.text = text
+	btn.position = pos
+	btn.size = sz
+	btn.add_theme_font_size_override("font_size", 11)
+	parent.add_child(btn)
+	return btn
+
+func _make_compact_label(parent: Node, text: String, pos: Vector2, font_sz: int = 12) -> Label:
+	var lbl = Label.new()
+	lbl.text = text
+	lbl.position = pos
+	lbl.add_theme_font_size_override("font_size", font_sz)
+	parent.add_child(lbl)
+	return lbl
+
 func _build_hud() -> void:
-	hud_label = Label.new()
-	hud_label.position = Vector2(20, 16)
-	add_child(hud_label)
+	hud_panel = Panel.new()
+	hud_panel.position = Vector2(12, 12)
+	hud_panel.size = Vector2(380, 212)
+	add_child(hud_panel)
 
-	var fuel_lbl = Label.new()
-	fuel_lbl.text = "PALIWO:"
-	fuel_lbl.position = Vector2(20, 92)
-	add_child(fuel_lbl)
+	hud_label = _make_compact_label(hud_panel, "", Vector2(10, 8), 11)
 
+	_make_compact_label(hud_panel, "PALIWO", Vector2(10, 68), 11)
 	fuel_bar = ProgressBar.new()
-	fuel_bar.position = Vector2(100, 92)
-	fuel_bar.size = Vector2(160, 22)
-	add_child(fuel_bar)
+	fuel_bar.position = Vector2(68, 69)
+	fuel_bar.size = Vector2(302, 15)
+	fuel_bar.add_theme_font_size_override("font_size", 10)
+	hud_panel.add_child(fuel_bar)
 
-	var temp_lbl = Label.new()
-	temp_lbl.text = "TEMP:"
-	temp_lbl.position = Vector2(20, 122)
-	add_child(temp_lbl)
-
+	_make_compact_label(hud_panel, "TEMP", Vector2(10, 90), 11)
 	temp_bar = ProgressBar.new()
-	temp_bar.position = Vector2(100, 122)
-	temp_bar.size = Vector2(160, 22)
-	add_child(temp_bar)
+	temp_bar.position = Vector2(68, 91)
+	temp_bar.size = Vector2(302, 15)
+	temp_bar.add_theme_font_size_override("font_size", 10)
+	hud_panel.add_child(temp_bar)
 
-	cargo_btn = Button.new()
-	cargo_btn.text = "[C] ŁADUNEK: BRAK"
-	cargo_btn.position = Vector2(20, 158)
-	cargo_btn.size = Vector2(240, 32)
+	# Rząd 1: Ładunek | Tor | Tankuj
+	cargo_btn = _make_compact_button(hud_panel, "[C] ŁADUNEK: BRAK", Vector2(10, 116), Vector2(178, 24))
 	cargo_btn.pressed.connect(func(): cargo_cycle_requested.emit())
-	add_child(cargo_btn)
 
-	cockpit_btn = Button.new()
-	cockpit_btn.text = "[K] KOKPIT (MYSZ)"
-	cockpit_btn.position = Vector2(270, 158)
-	cockpit_btn.size = Vector2(180, 32)
-	cockpit_btn.pressed.connect(func(): cockpit_toggle_requested.emit())
-	add_child(cockpit_btn)
-
-	traj_btn = Button.new()
-	traj_btn.text = "[T] TOR LOTU: WŁ"
-	traj_btn.position = Vector2(20, 194)
-	traj_btn.size = Vector2(240, 32)
+	traj_btn = _make_compact_button(hud_panel, "[T] TOR: WŁ", Vector2(194, 116), Vector2(86, 24))
 	traj_btn.pressed.connect(func(): trajectory_toggle_requested.emit())
-	add_child(traj_btn)
 
-	warp_btn = Button.new()
-	warp_btn.text = "[, / .] CZAS: 1x"
-	warp_btn.position = Vector2(20, 230)
-	warp_btn.size = Vector2(240, 32)
-	warp_btn.pressed.connect(func(): time_warp_cycle_requested.emit())
-	add_child(warp_btn)
-
-	cam_btn = Button.new()
-	cam_btn.text = "[F] KAMERA: ZABLOKOWANA"
-	cam_btn.position = Vector2(20, 266)
-	cam_btn.size = Vector2(240, 32)
-	cam_btn.pressed.connect(func(): camera_lock_requested.emit())
-	add_child(cam_btn)
-
-	var refuel_btn = Button.new()
-	refuel_btn.text = "[R] ZATANKUJ (100%)"
-	refuel_btn.position = Vector2(20, 302)
-	refuel_btn.size = Vector2(240, 32)
+	var refuel_btn = _make_compact_button(hud_panel, "[R] TANKUJ", Vector2(286, 116), Vector2(84, 24))
 	refuel_btn.pressed.connect(func(): refuel_requested.emit())
-	add_child(refuel_btn)
+
+	# Rząd 2: Czas | Kamera | Kokpit
+	warp_btn = _make_compact_button(hud_panel, "[,/.] CZAS: 1x", Vector2(10, 146), Vector2(116, 24))
+	warp_btn.pressed.connect(func(): time_warp_cycle_requested.emit())
+
+	cam_btn = _make_compact_button(hud_panel, "[F] KAM: LOCK", Vector2(132, 146), Vector2(116, 24))
+	cam_btn.pressed.connect(func(): camera_lock_requested.emit())
+
+	cockpit_btn = _make_compact_button(hud_panel, "[K] KOKPIT", Vector2(254, 146), Vector2(116, 24))
+	cockpit_btn.pressed.connect(func(): cockpit_toggle_requested.emit())
+
+	# Rząd 3: Multimetr / Warsztat
+	workshop_btn = _make_compact_button(hud_panel, "[M] MULTIMETR / WARSZTAT", Vector2(10, 176), Vector2(360, 24))
+	workshop_btn.pressed.connect(func(): workshop_toggle_requested.emit())
 
 func _build_bottom_telemetry_bar() -> void:
 	sys_bar = Panel.new()
@@ -109,7 +108,7 @@ func _build_bottom_telemetry_bar() -> void:
 	sys_bar.anchor_right = 1.0
 	sys_bar.anchor_top = 1.0
 	sys_bar.anchor_bottom = 1.0
-	sys_bar.offset_top = -68
+	sys_bar.offset_top = -48
 	sys_bar.offset_bottom = 0
 	add_child(sys_bar)
 
@@ -121,40 +120,31 @@ func _build_bottom_telemetry_bar() -> void:
 		["cooling", "COOLING"],
 		["life",    "O2 / LIFE"]
 	]
-	var x_pos = 24
+	var x_pos = 16
 	for pair in keys:
-		var lbl = Label.new()
-		lbl.position = Vector2(x_pos, 14)
-		lbl.text = pair[1] + "\n--"
-		sys_bar.add_child(lbl)
+		var lbl = _make_compact_label(sys_bar, pair[1] + "\n--", Vector2(x_pos, 7), 11)
 		sys_indicators[pair[0]] = lbl
-		x_pos += 190
+		x_pos += 155
 
 func _build_component_panels() -> void:
-	var panel_paths = {
-		"breaker":      "res://scenes/panels/panel_breaker_box.tscn",
-		"cooling":      "res://scenes/panels/panel_cooling.tscn",
-		"reactor":      "res://scenes/panels/panel_reactor.tscn",
-		"rcs":          "res://scenes/panels/panel_rcs.tscn",
-		"life_support": "res://scenes/panels/panel_life_support.tscn",
-		"engine":       "res://scenes/panels/panel_engine.tscn",
-		"cockpit":      "res://scenes/panels/panel_cockpit.tscn"
+	var panel_defs = {
+		"breaker":      ["res://scenes/panels/panel_breaker_box.tscn",  Vector2(1540, 16)],
+		"cooling":      ["res://scenes/panels/panel_cooling.tscn",      Vector2(1160, 16)],
+		"reactor":      ["res://scenes/panels/panel_reactor.tscn",      Vector2(1160, 340)],
+		"rcs":          ["res://scenes/panels/panel_rcs.tscn",          Vector2(780, 16)],
+		"life_support": ["res://scenes/panels/panel_life_support.tscn", Vector2(780, 290)],
+		"engine":       ["res://scenes/panels/panel_engine.tscn",       Vector2(1160, 670)],
+		"cockpit":      ["res://scenes/panels/panel_cockpit.tscn",      Vector2(1540, 660)],
+		"workshop":     ["res://scenes/panels/panel_workshop.tscn",     Vector2(1540, 16)]
 	}
 
-	for id in panel_paths.keys():
-		var scene = load(panel_paths[id])
+	for id in panel_defs.keys():
+		var scene = load(panel_defs[id][0])
 		if not scene:
 			continue
 		var p = scene.instantiate()
-		p.anchor_left = 1.0
-		p.anchor_right = 1.0
-		p.offset_left = -380
-		p.offset_right = -20
-		p.offset_top = 40
-		p.offset_bottom = 380
+		p.position = panel_defs[id][1]
 		p.visible = false
-		if p.has_signal("close_requested"):
-			p.close_requested.connect(close_all_panels)
 		if "ship" in p and _ship_ref:
 			p.ship = _ship_ref
 		add_child(p)
@@ -168,33 +158,32 @@ func open_component_panel(id: String) -> void:
 	var target = panels.get(id)
 	if not target:
 		return
-	var was_open: bool = target.visible
-	close_all_panels()
-	if not was_open:
-		target.visible = true
+	target.visible = not target.visible
+	if target.visible:
+		target.move_to_front()
 
 func set_cargo_text(slot_name: String) -> void:
 	if cargo_btn:
-		cargo_btn.text = "[C] ŁADUNEK: " + slot_name
+		cargo_btn.text = "[C] ŁAD: " + slot_name
 
 func set_trajectory_text(enabled: bool) -> void:
 	if traj_btn:
-		traj_btn.text = "[T] TOR LOTU: " + ("WŁ" if enabled else "WYŁ")
+		traj_btn.text = "[T] TOR: " + ("WŁ" if enabled else "WYŁ")
 
 func set_warp_text(scale_val: float) -> void:
 	if warp_btn:
-		warp_btn.text = "[, / .] CZAS: " + str(int(scale_val)) + "x"
+		warp_btn.text = "[,/.] CZAS: " + str(int(scale_val)) + "x"
 
 func set_camera_locked_text(locked: bool) -> void:
 	if cam_btn:
-		cam_btn.text = "[F] KAMERA: " + ("ZABLOKOWANA" if locked else "WOLNA (Wyśrodkuj)")
+		cam_btn.text = "[F] KAM: " + ("LOCK" if locked else "WOLNA")
 
 func update_hud(ship: Node, cam: Node) -> void:
-	var view_mode = "WNĘTRZE (LPM w komponent)" if cam.is_interior_view() else "NAWIGACJA (MMB przesuń | F centruj)"
+	var view_mode = "WNĘTRZE" if cam.is_interior_view() else "NAWIGACJA"
 	hud_label.text = (
-		"OUTPOST ZERO | Tryb: " + view_mode + " | Zoom: " + str(snapped(cam.target_zoom, 0.01)) + "x\n"
-		+ "Prędkość: " + str(snapped(ship.linear_velocity.length(), 0.1))
-		+ " | Masa: " + str(snapped(ship.mass, 0.1)) + " t"
+		"OUTPOST ZERO | " + view_mode + " | Zoom: " + str(snapped(cam.target_zoom, 0.01)) + "x\n"
+		+ "V: " + str(snapped(ship.linear_velocity.length(), 0.1))
+		+ " | Masa: " + str(snapped(ship.mass, 0.1)) + "t"
 		+ " | CoM: (" + str(int(ship.center_of_mass.x)) + ", " + str(int(ship.center_of_mass.y)) + ")"
 	)
 	fuel_bar.max_value = ship.max_fuel

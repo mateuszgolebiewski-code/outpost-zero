@@ -47,12 +47,12 @@
 - [x] Zastąpienie ogólnego `detail_panel` osobnymi kartami Tactile UI (zawory/pokrętła chłodzenia, sterowanie reaktorem, zawór RCS, filtr O2).
 - [x] Karta kokpitu sterowana myszką (przepustnica ciągu, przyciski obrotu/hamowania RCS, wskaźniki kursu) działająca równolegle z klawiaturą `WASD`.
 
-## Faza 6: Diagnostyka i rzemiosło awaryjne (ACTIVE)
-- [ ] Multimetr z sondami do odczytu napięcia/ciągłości na stykach.
-- [ ] Zworki/kable do tymczasowego mostkowania uszkodzonych linii (z ryzykiem przegrzania).
-- [ ] Prosty warsztat pokładowy: crafting podstawowych/prowizorycznych komponentów naprawczych ze złomu/części (np. prowizoryczny bezpiecznik, łata uszczelniająca).
+## Faza 6: Diagnostyka i rzemiosło awaryjne (DONE)
+- [x] Multimetr z sondami do odczytu napięcia/ciągłości na stykach.
+- [x] Zworki/kable do tymczasowego mostkowania uszkodzonych linii (z ryzykiem przegrzania).
+- [x] Prosty warsztat pokładowy: crafting podstawowych/prowizorycznych komponentów naprawczych ze złomu/części (np. prowizoryczny bezpiecznik, łata uszczelniająca).
 
-## Faza 7: Fizyka ładunku, moduły statku i progresja
+## Faza 7: Fizyka ładunku, moduły statku i progresja (ACTIVE)
 - [ ] Realny wpływ przesuniętego `center_of_mass` na moment obrotowy podczas pracy silnika głównego.
 - [ ] Tablica wyboru zleceń na stacji (bliskie i dalekie trasy, różne masy i stawki) + rozbudowany serwis/sklep.
 - [ ] Modułowość statku: możliwość dokupowania i modyfikowania modułów (zbiorniki paliwa / zasięg, reaktor, chłodnica, ładownia).
@@ -86,3 +86,4 @@
 - `[FAZA 4.5]` Rozbito `ship_view.gd` (`ship_camera.gd`, `ship_hud.gd`, `ship_renderer.gd`) oraz `station_dock.gd` (`map_data.gd`, `map_editor.gd`, `world_renderer.gd`); zweryfikowano w Godocie headless.
 - `[ARCHITEKTURA + ROADMAPA]` Utworzono `docs/ARCHITECTURE.md` i włączono pomysły z `docs/IDEAS.md` do Faz 5–9 w `docs/ROADMAP.md`.
 - `[FAZA 5]` Przeniesiono podsystemy (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`) do `ShipSimulation`, utworzono wspólną bazę `panel_base.gd` oraz 6 dedykowanych scen/skryptów kart (`panel_cooling`, `panel_reactor`, `panel_rcs`, `panel_life_support`, `panel_engine`, `panel_cockpit`) ze sterowaniem myszką (`[K]`).
+- `[FAZA 6]` Dodano multimetr z sondami i warsztat awaryjny (`panel_workshop.tscn/.gd`, `[M]`), zworkę mostkującą w `panel_breaker_box.gd` (z dodatkowym grzaniem), crafting prowizorycznych bezpieczników/zworek/łat ze złomu oraz zakup złomu na stacji w `station_dock.gd`. Zaktualizowano `README.md` i `ARCHITECTURE.md`.

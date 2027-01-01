@@ -21,53 +21,60 @@ func _build_editor_ui() -> void:
 	add_child(ui_layer)
 
 	editor_panel = Panel.new()
-	editor_panel.position = Vector2(280, 16)
-	editor_panel.size = Vector2(680, 86)
+	editor_panel.position = Vector2(400, 12)
+	editor_panel.size = Vector2(548, 60)
 	editor_panel.visible = false
 	ui_layer.add_child(editor_panel)
 
 	var title = Label.new()
-	title.text = "EDYTOR MAPY [F2]: LPM = Postaw | PPM = Usuń | Kółko = Zoom"
-	title.position = Vector2(12, 8)
+	title.text = "EDYTOR MAPY [F2]: LPM = Postaw | PPM = Usuń | Scroll = Zoom"
+	title.position = Vector2(10, 6)
+	title.add_theme_font_size_override("font_size", 11)
 	editor_panel.add_child(title)
 
 	var btn_planet = Button.new()
 	btn_planet.text = "[1] PLANETA"
-	btn_planet.position = Vector2(12, 38)
-	btn_planet.size = Vector2(115, 34)
+	btn_planet.position = Vector2(10, 28)
+	btn_planet.size = Vector2(96, 24)
+	btn_planet.add_theme_font_size_override("font_size", 11)
 	btn_planet.pressed.connect(func(): selected_tool = 0; _update_editor_label())
 	editor_panel.add_child(btn_planet)
 
 	var btn_station = Button.new()
 	btn_station.text = "[2] STACJA"
-	btn_station.position = Vector2(135, 38)
-	btn_station.size = Vector2(115, 34)
+	btn_station.position = Vector2(112, 28)
+	btn_station.size = Vector2(96, 24)
+	btn_station.add_theme_font_size_override("font_size", 11)
 	btn_station.pressed.connect(func(): selected_tool = 1; _update_editor_label())
 	editor_panel.add_child(btn_station)
 
 	var btn_asteroid = Button.new()
 	btn_asteroid.text = "[3] ASTEROIDA"
-	btn_asteroid.position = Vector2(258, 38)
-	btn_asteroid.size = Vector2(125, 34)
+	btn_asteroid.position = Vector2(214, 28)
+	btn_asteroid.size = Vector2(104, 24)
+	btn_asteroid.add_theme_font_size_override("font_size", 11)
 	btn_asteroid.pressed.connect(func(): selected_tool = 2; _update_editor_label())
 	editor_panel.add_child(btn_asteroid)
 
 	var btn_save = Button.new()
 	btn_save.text = "ZAPISZ JSON"
-	btn_save.position = Vector2(400, 38)
-	btn_save.size = Vector2(125, 34)
+	btn_save.position = Vector2(328, 28)
+	btn_save.size = Vector2(102, 24)
+	btn_save.add_theme_font_size_override("font_size", 11)
 	btn_save.pressed.connect(_on_save_pressed)
 	editor_panel.add_child(btn_save)
 
 	var btn_load = Button.new()
 	btn_load.text = "WCZYTAJ JSON"
-	btn_load.position = Vector2(533, 38)
-	btn_load.size = Vector2(135, 34)
+	btn_load.position = Vector2(436, 28)
+	btn_load.size = Vector2(102, 24)
+	btn_load.add_theme_font_size_override("font_size", 11)
 	btn_load.pressed.connect(_on_load_pressed)
 	editor_panel.add_child(btn_load)
 
 	editor_info_label = Label.new()
-	editor_info_label.position = Vector2(430, 8)
+	editor_info_label.position = Vector2(376, 6)
+	editor_info_label.add_theme_font_size_override("font_size", 11)
 	editor_panel.add_child(editor_info_label)
 	_update_editor_label()
 

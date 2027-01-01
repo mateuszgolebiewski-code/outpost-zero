@@ -26,8 +26,10 @@ var hard_impact_cooldown: float = 0.0
 var pulse_time: float = 0.0
 
 var ui_layer: CanvasLayer
+var status_panel: Panel
 var status_label: Label
 var buy_fuse_btn: Button
+var buy_scrap_btn: Button
 
 func _ready() -> void:
 	position = Vector2.ZERO
@@ -55,18 +57,36 @@ func _build_hud() -> void:
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
 
+	status_panel = Panel.new()
+	status_panel.position = Vector2(12, 232)
+	status_panel.size = Vector2(380, 72)
+	ui_layer.add_child(status_panel)
+
 	status_label = Label.new()
-	status_label.position = Vector2(20, 360)
+	status_label.position = Vector2(10, 8)
+	status_label.size = Vector2(360, 56)
+	status_label.clip_text = true
+	status_label.add_theme_font_size_override("font_size", 11)
 	status_label.text = ""
-	ui_layer.add_child(status_label)
+	status_panel.add_child(status_label)
 
 	buy_fuse_btn = Button.new()
 	buy_fuse_btn.text = "KUP BEZPIECZNIK (150 CR)"
-	buy_fuse_btn.position = Vector2(20, 424)
-	buy_fuse_btn.size = Vector2(240, 34)
+	buy_fuse_btn.position = Vector2(10, 66)
+	buy_fuse_btn.size = Vector2(178, 24)
+	buy_fuse_btn.add_theme_font_size_override("font_size", 10)
 	buy_fuse_btn.visible = false
 	buy_fuse_btn.pressed.connect(_on_buy_fuse_pressed)
-	ui_layer.add_child(buy_fuse_btn)
+	status_panel.add_child(buy_fuse_btn)
+
+	buy_scrap_btn = Button.new()
+	buy_scrap_btn.text = "KUP ZŁOM x2 (60 CR)"
+	buy_scrap_btn.position = Vector2(192, 66)
+	buy_scrap_btn.size = Vector2(178, 24)
+	buy_scrap_btn.add_theme_font_size_override("font_size", 10)
+	buy_scrap_btn.visible = false
+	buy_scrap_btn.pressed.connect(_on_buy_scrap_pressed)
+	status_panel.add_child(buy_scrap_btn)
 
 func _on_editor_remove_requested(world_pos: Vector2) -> void:
 	active_target_index = map_data.remove_object_near(world_pos, active_target_index)
@@ -169,15 +189,30 @@ func _on_buy_fuse_pressed() -> void:
 	if sim:
 		sim.buy_spare_fuse()
 
+func _on_buy_scrap_pressed() -> void:
+	if sim:
+		sim.buy_scrap_pack()
+
 func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest_dist: float, speed: float) -> void:
 	var current_credits: int = sim.credits if sim else credits
 	var spare_fuses: int = sim.spare_fuses if sim else 0
 	var fuse_price: int = sim.fuse_price if sim else 150
+	var scrap_parts: int = sim.scrap_parts if sim else 0
+	var scrap_price: int = sim.scrap_pack_price if sim else 60
+
+	var show_shop: bool = (docked_index != -1 and not map_editor.editor_mode)
+	if status_panel:
+		status_panel.size.y = 98 if show_shop else 66
 
 	if buy_fuse_btn:
-		buy_fuse_btn.visible = (docked_index != -1 and not map_editor.editor_mode)
+		buy_fuse_btn.visible = show_shop
 		buy_fuse_btn.text = "KUP BEZPIECZNIK (%d CR)" % fuse_price
 		buy_fuse_btn.disabled = current_credits < fuse_price
+
+	if buy_scrap_btn:
+		buy_scrap_btn.visible = show_shop
+		buy_scrap_btn.text = "KUP ZŁOM x2 (%d CR)" % scrap_price
+		buy_scrap_btn.disabled = current_credits < scrap_price
 
 	var contract_line = ""
 	if active_target_index == -1 or active_target_index >= map_data.stations.size():
@@ -198,7 +233,7 @@ func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest
 		dock_line = "DOCK: Najbliższa %s (DYSTANS: %.0f m)" % [map_data.stations[nearest_idx]["name"], nearest_dist]
 
 	status_label.text = (
-		"KONTRAKTY: %d | KREDYTY: %d CR | BEZPIECZNIKI: %d | [F2] Edytor\n" % [deliveries, current_credits, spare_fuses]
+		"KONTRAKTY: %d | CR: %d | BEZP: %d | ZŁOM: %d | [F2] Edytor\n" % [deliveries, current_credits, spare_fuses, scrap_parts]
 		+ contract_line + "\n"
 		+ dock_line
 	)

@@ -6,9 +6,17 @@ const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 
 @export var tick_interval: float = 0.2
 @export var fuse_price: int = 150
+@export var scrap_pack_price: int = 60
 
 var credits: int = 0
 var spare_fuses: int = 2
+var improvised_fuses: int = 0
+var spare_jumpers: int = 1
+var seal_patches: int = 1
+var scrap_parts: int = 3
+
+var fuse_jumper_active: bool = false
+var fuse_is_improvised: bool = false
 
 var reactor_rods: float = 100.0
 var cooling_valve: float = 1.0
@@ -69,7 +77,10 @@ func propagate_voltage() -> void:
 	var source_v: float = battery.voltage_in * reactor_factor if battery.is_enabled else 0.0
 	breaker.voltage_in = source_v
 	fuse.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
-	pump.voltage_in = fuse.voltage_in if fuse.is_enabled else 0.0
+
+	var fuse_passes: bool = fuse.is_enabled or (fuse_jumper_active and breaker.is_enabled)
+	var bus_after_fuse_v: float = breaker.voltage_in if (breaker.is_enabled and fuse_passes) else 0.0
+	pump.voltage_in = bus_after_fuse_v
 
 	var next_enabled: bool = pump.voltage_in > 0.0
 	pump.is_enabled = next_enabled
@@ -82,7 +93,7 @@ func propagate_voltage() -> void:
 
 	var cooling = get_node_or_null("cooling_01")
 	if cooling:
-		cooling.voltage_in = fuse.voltage_in if fuse.is_enabled else 0.0
+		cooling.voltage_in = bus_after_fuse_v
 
 	var rcs = get_node_or_null("rcs_01")
 	if rcs:
@@ -135,11 +146,19 @@ func is_rcs_powered() -> bool:
 	return rcs.is_enabled and rcs.voltage_in > 0.0 and rcs.fault_state == SystemNodeScript.FaultState.OK
 
 func get_heat_multiplier() -> float:
+	var mult: float = 1.0
 	var cooling = get_node_or_null("cooling_01")
 	if not cooling or not cooling.is_enabled or cooling.voltage_in <= 0.0 or cooling.fault_state != SystemNodeScript.FaultState.OK:
-		return 2.5
-	var eff = clamp(cooling.pressure_in / 100.0, 0.25, 1.0)
-	return lerpf(2.2, 1.0, eff)
+		mult = 2.5
+	else:
+		var eff = clamp(cooling.pressure_in / 100.0, 0.25, 1.0)
+		mult = lerpf(2.2, 1.0, eff)
+
+	if fuse_jumper_active:
+		mult += 0.75
+	if fuse_is_improvised:
+		mult += 0.25
+	return mult
 
 func get_cool_multiplier() -> float:
 	var cooling = get_node_or_null("cooling_01")
@@ -160,19 +179,87 @@ func blow_fuse(node_name: String = "fuse_01") -> bool:
 	if not fuse or not fuse.is_enabled:
 		return false
 	fuse.apply_damage(100.0)
+	fuse_is_improvised = false
 	propagate_voltage()
 	return true
 
 func replace_fuse(node_name: String = "fuse_01") -> bool:
-	if spare_fuses <= 0:
-		return false
 	var fuse = get_node_or_null(node_name)
 	if not fuse:
 		return false
-	spare_fuses -= 1
-	fuse.repair()
+	if spare_fuses > 0:
+		spare_fuses -= 1
+		fuse.repair()
+		fuse_is_improvised = false
+		fuse_jumper_active = false
+		propagate_voltage()
+		return true
+	if improvised_fuses > 0:
+		improvised_fuses -= 1
+		fuse.repair()
+		fuse.health = 50.0
+		fuse_is_improvised = true
+		fuse_jumper_active = false
+		propagate_voltage()
+		return true
+	return false
+
+func toggle_fuse_jumper() -> bool:
+	if fuse_jumper_active:
+		fuse_jumper_active = false
+		propagate_voltage()
+		return true
+	if spare_jumpers <= 0:
+		return false
+	spare_jumpers -= 1
+	fuse_jumper_active = true
 	propagate_voltage()
 	return true
+
+func craft_improvised_fuse() -> bool:
+	if scrap_parts < 2:
+		return false
+	scrap_parts -= 2
+	improvised_fuses += 1
+	return true
+
+func craft_jumper_wire() -> bool:
+	if scrap_parts < 1:
+		return false
+	scrap_parts -= 1
+	spare_jumpers += 1
+	return true
+
+func craft_seal_patch() -> bool:
+	if scrap_parts < 1:
+		return false
+	scrap_parts -= 1
+	seal_patches += 1
+	return true
+
+func probe_node(node_id: String) -> Dictionary:
+	var n = get_node_or_null(node_id)
+	if not n:
+		return {"found": false, "id": node_id, "voltage": 0.0, "continuity": "BRAK WĘZŁA", "fault": -1}
+	var continuity: String = "CIĄGŁOŚĆ OK"
+	if n.fault_state == SystemNodeScript.FaultState.SHORT_CIRCUIT or n.health <= 0.0:
+		continuity = "SPALONY / PRZERWA"
+	elif n.fault_state == SystemNodeScript.FaultState.LEAK:
+		continuity = "WYCIEK CIŚNIENIA"
+	elif n.fault_state == SystemNodeScript.FaultState.JAMMED:
+		continuity = "ZACIĘCIE MECHANICZNE"
+	elif not n.is_enabled:
+		continuity = "OBWÓD OTWARTY (OFF)"
+	return {
+		"found": true,
+		"id": n.id,
+		"voltage": n.voltage_in,
+		"pressure": n.pressure_in,
+		"health": n.health,
+		"enabled": n.is_enabled,
+		"continuity": continuity,
+		"fault": n.fault_state
+	}
 
 func trigger_random_fault() -> String:
 	var roll = randi() % 5
@@ -231,4 +318,11 @@ func buy_spare_fuse() -> bool:
 		return false
 	credits -= fuse_price
 	spare_fuses += 1
+	return true
+
+func buy_scrap_pack() -> bool:
+	if credits < scrap_pack_price:
+		return false
+	credits -= scrap_pack_price
+	scrap_parts += 2
 	return true

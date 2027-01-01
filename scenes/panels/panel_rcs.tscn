@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/panels/panel_rcs.gd" id="1_rcs"]
 
-[node name="PanelRCS" type="Control"]
+[node name="PanelRCS" type="Panel"]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 360.0

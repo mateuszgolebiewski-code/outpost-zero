@@ -1,16 +1,21 @@
-extends Control
+extends Panel
 
-# PanelBase: Wspólna baza dla kart Tactile UI (ramka, dźwięk kliknięcia, timer odświeżania, przycisk zamknięcia).
+# PanelBase: Przeciągalne okno systemowe (Tactile UI) z nagłówkiem i przyciskiem zamknięcia [×].
 
 signal close_requested
 
 var sim: Node
 var click_player: AudioStreamPlayer
 var ui_timer: Timer
-var panel_bg: ColorRect
+
+var _header_bar: ColorRect
+var _is_dragging: bool = false
+var _drag_offset: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	sim = get_node_or_null("/root/ShipSimulation")
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
 	click_player = AudioStreamPlayer.new()
 	click_player.stream = _create_click_sound()
 	click_player.volume_db = -6.0
@@ -25,32 +30,59 @@ func _ready() -> void:
 	add_child(ui_timer)
 	_refresh_ui()
 
-func _setup_frame(title_text: String, panel_size: Vector2 = Vector2(360, 340)) -> void:
-	panel_bg = ColorRect.new()
-	panel_bg.color = Color(0.14, 0.16, 0.15, 0.96)
-	panel_bg.position = Vector2.ZERO
-	panel_bg.size = panel_size
-	add_child(panel_bg)
+func _setup_frame(title_text: String, panel_size: Vector2 = Vector2(360, 300)) -> void:
+	custom_minimum_size = panel_size
+	size = panel_size
 
-	var border = ReferenceRect.new()
-	border.border_color = Color(0.55, 0.62, 0.60, 0.8)
-	border.border_width = 2.0
-	border.editor_only = false
-	border.position = Vector2.ZERO
-	border.size = panel_size
-	add_child(border)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.12, 0.13, 0.95)
+	style.border_color = Color(0.36, 0.43, 0.45, 0.9)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	add_theme_stylebox_override("panel", style)
+
+	_header_bar = ColorRect.new()
+	_header_bar.color = Color(0.16, 0.19, 0.21, 1.0)
+	_header_bar.position = Vector2(1, 1)
+	_header_bar.size = Vector2(panel_size.x - 2, 30)
+	_header_bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_header_bar)
 
 	var title = Label.new()
 	title.text = title_text
-	title.position = Vector2(16, 14)
+	title.position = Vector2(10, 6)
+	title.add_theme_font_size_override("font_size", 12)
+	title.modulate = Color(0.88, 0.93, 0.94)
 	add_child(title)
 
 	var close_btn = Button.new()
-	close_btn.text = "ZAMKNIJ [E]"
-	close_btn.position = Vector2(panel_size.x - 146, panel_size.y - 54)
-	close_btn.size = Vector2(130, 36)
-	close_btn.pressed.connect(func(): close_requested.emit())
+	close_btn.text = "×"
+	close_btn.position = Vector2(panel_size.x - 28, 3)
+	close_btn.size = Vector2(24, 24)
+	close_btn.add_theme_font_size_override("font_size", 13)
+	close_btn.pressed.connect(func():
+		visible = false
+		close_requested.emit()
+	)
 	add_child(close_btn)
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			move_to_front()
+			if event.position.y <= 34.0:
+				_is_dragging = true
+				_drag_offset = event.position
+				accept_event()
+		else:
+			_is_dragging = false
+	elif event is InputEventMouseMotion and _is_dragging:
+		var vp_size: Vector2 = get_viewport_rect().size
+		var next_pos: Vector2 = position + event.relative
+		next_pos.x = clampf(next_pos.x, 0.0, maxf(0.0, vp_size.x - size.x))
+		next_pos.y = clampf(next_pos.y, 0.0, maxf(0.0, vp_size.y - size.y))
+		position = next_pos
+		accept_event()
 
 func _build_ui() -> void:
 	pass

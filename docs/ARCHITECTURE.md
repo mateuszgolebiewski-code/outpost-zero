@@ -38,6 +38,7 @@
 * `scenes/panels/panel_life_support.tscn` — scena karty podtrzymywania życia O2 (`panel_life_support.gd`).
 * `scenes/panels/panel_engine.tscn` — scena karty silnika głównego (`panel_engine.gd`).
 * `scenes/panels/panel_cockpit.tscn` — scena karty kokpitu do sterowania lotem myszką (`panel_cockpit.gd`).
+* `scenes/panels/panel_workshop.tscn` — scena multimetru i warsztatu awaryjnego (`panel_workshop.gd`).
 
 ---
 
@@ -57,6 +58,7 @@
 * `scripts/panels/panel_life_support.gd` — UI podtrzymywania życia (płuczka O2, poziom tlenu, wymiana filtra).
 * `scripts/panels/panel_engine.gd` — UI silnika głównego (temperatura, zasilanie pompy, awaryjne chłodzenie).
 * `scripts/panels/panel_cockpit.gd` — UI kokpitu (przepustnica ciągu, przyciski obrotu/hamowania RCS, kurs i prędkość).
+* `scripts/panels/panel_workshop.gd` — UI multimetru (8 sond pomiarowych, tryb `VDC` / `Ω`) i warsztatu awaryjnego (crafting ze złomu).
 
 ### `/scripts/ship` (Statek 2D)
 * `scripts/ship/ship_view.gd` — rdzeń fizyki `RigidBody2D`, obsługa ciągu/RCS/hamowania, paliwo, temperatura, ładunek (`CoM`), stany podsystemów, losowe awarie, Time Warp oraz koordynacja modułów potomnych.
