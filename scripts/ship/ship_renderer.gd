@@ -28,7 +28,7 @@ func _draw() -> void:
 		var local_dir = ship.linear_velocity.normalized().rotated(-ship.rotation)
 		var end_pt = local_dir * ship.trajectory_length
 		var line_color = Color(0.35, 0.9, 1.0, 0.65)
-		var inv_zoom = clamp(1.0 / max(target_zoom, 0.012), 1.0, 28.0)
+		var inv_zoom = clamp(1.0 / max(target_zoom, 0.0022), 1.0, 120.0)
 		_draw_dashed_line(Vector2.ZERO, end_pt, line_color, 1.8 * inv_zoom, ship.trajectory_dash_len * inv_zoom, ship.trajectory_gap_len * inv_zoom)
 
 		var tick_dist = speed * ship.trajectory_tick_seconds
@@ -37,6 +37,11 @@ func _draw() -> void:
 			while dist <= ship.trajectory_length:
 				draw_arc(local_dir * dist, 6.0 * inv_zoom, 0.0, TAU, 16, Color(0.35, 0.9, 1.0, 0.85), 1.5 * inv_zoom)
 				dist += tick_dist
+
+	if "grav_accel" in ship and ship.grav_accel.length() > 0.05:
+		var g_dir = ship.grav_accel.normalized().rotated(-ship.rotation)
+		var g_inv = clamp(1.0 / max(target_zoom, 0.0022), 1.0, 40.0)
+		draw_line(g_dir * 60.0 * g_inv, g_dir * 110.0 * g_inv, Color(1.0, 0.55, 0.15, 0.85), 2.0 * g_inv)
 
 	var hull_color := Color(0.24, 0.27, 0.28)
 	if ship.sim and "ship_tier" in ship.sim:

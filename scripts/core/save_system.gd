@@ -161,7 +161,7 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	sim.propagate_voltage()
 
 	var ship_d: Dictionary = parsed.get("ship", {})
-	var pos_a: Array = ship_d.get("pos", [12550.0, -180.0])
+	var pos_a: Array = ship_d.get("pos", [62750.0, -320.0])
 	var vel_a: Array = ship_d.get("vel", [0.0, 0.0])
 	ship.global_position = Vector2(float(pos_a[0]), float(pos_a[1]))
 	ship.rotation = float(ship_d.get("rot", 0.0))

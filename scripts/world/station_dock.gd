@@ -156,8 +156,20 @@ func _find_ship() -> RigidBody2D:
 func get_camera_zoom() -> float:
 	var s = _find_ship()
 	if s and s.has_method("get_camera_zoom"):
-		return max(s.get_camera_zoom(), 0.012)
-	return 0.45
+		return max(s.get_camera_zoom(), 0.0022)
+	return 0.35
+
+func get_gravity_at(world_pos: Vector2) -> Dictionary:
+	return map_data.compute_gravity_at(world_pos)
+
+func step_world_warp(extra_dt: float) -> void:
+	if npc_traffic and npc_traffic.has_method("step_traffic"):
+		npc_traffic.step_traffic(extra_dt)
+	if market_system:
+		market_system._tick_timer += extra_dt
+		if market_system._tick_timer >= 20.0:
+			market_system._tick_timer = 0.0
+			market_system.step_market()
 
 func _physics_process(delta: float) -> void:
 	pulse_time += delta
@@ -186,6 +198,9 @@ func _physics_process(delta: float) -> void:
 			nearest_idx = i
 		if d <= dock_radius:
 			current_zone = i
+
+	if nearest_dist < 1400.0 and "time_scale_idx" in s and s.time_scale_idx >= 3:
+		s._set_time_warp_idx(0)
 
 	if current_zone != -1 and not map_editor.editor_mode:
 		if speed <= safe_dock_speed:

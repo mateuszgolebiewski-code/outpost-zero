@@ -6,8 +6,8 @@ const INTERIOR_ZOOM_THRESHOLD: float = 1.2
 
 signal lock_changed(locked: bool)
 
-var target_zoom: float = 0.45
-var min_zoom: float = 0.012
+var target_zoom: float = 0.35
+var min_zoom: float = 0.0022
 var max_zoom: float = 2.0
 var camera_locked: bool = true
 var is_panning: bool = false

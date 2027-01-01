@@ -12,8 +12,8 @@ func _draw() -> void:
 
 	var font = ThemeDB.fallback_font
 	var cam_zoom: float = dock_node.get_camera_zoom()
-	var inv_zoom = clamp(1.0 / cam_zoom, 1.0, 50.0)
-	var label_font_size = int(clamp(14.0 * inv_zoom, 14.0, 620.0))
+	var inv_zoom = clamp(1.0 / cam_zoom, 1.0, 220.0)
+	var label_font_size = int(clamp(14.0 * inv_zoom, 14.0, 2400.0))
 
 	# 1. Linie orbit
 	for b in map_data.bodies:
@@ -24,12 +24,14 @@ func _draw() -> void:
 	draw_circle(map_data.star_pos, map_data.star_radius, Color(1.0, 0.82, 0.35, 0.95))
 	draw_string(font, map_data.star_pos + Vector2(map_data.star_radius + 40.0 * inv_zoom, 0), "SOL", HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, Color(1.0, 0.88, 0.55))
 
-	# 3. Planety + nazwy
+	# 3. Planety + strefy SOI + nazwy
 	for b in map_data.bodies:
 		var p = Vector2.RIGHT.rotated(b["angle"]) * b["orbit"]
 		var r: float = b["radius"]
+		var soi: float = map_data.get_body_soi(b)
 		draw_circle(p, r, b["color"])
-		draw_arc(p, r + 16.0, 0.0, TAU, 48, Color(0.7, 0.85, 0.95, 0.3), 1.5 * inv_zoom)
+		draw_arc(p, r + 24.0, 0.0, TAU, 48, Color(0.7, 0.85, 0.95, 0.3), 1.5 * inv_zoom)
+		draw_arc(p, soi, 0.0, TAU, 64, Color(0.35, 0.65, 0.85, 0.12), 1.2 * inv_zoom)
 		draw_string(font, p + Vector2(r + 18.0 * inv_zoom, 6.0 * inv_zoom), b["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, Color(0.78, 0.86, 0.94, 0.9))
 
 	# 4. Asteroidy

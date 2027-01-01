@@ -37,7 +37,7 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `ESC` — menu pauzy / zapis gry / powrót do Menu Głównego
 * `C` — zmiana slotu ładunku (`BRAK` / `PRZÓD` / `TYŁ LEWO` / `TYŁ PRAWO`) i przeliczenie `CoM`
 * `T` — linia predykcji toru lotu
-* `,` / `.` (lub `[` / `]`) — Time Warp (`1x`–`500x`)
+* `,` / `.` (lub `[` / `]`) — Time Warp (`1x`–`3000x`)
 * `R` — szybkie tankowanie i reset systemów (pomocnicze)
 * `F2` — edytor mapy (`1` Planeta, `2` Stacja, `3` Asteroida, `LPM` postaw, `PPM` usuń, zapis/odczyt `data/system_map.json`)
 

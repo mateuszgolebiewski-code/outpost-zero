@@ -27,18 +27,23 @@ const ShipRendererScript = preload("res://scripts/ship/ship_renderer.gd")
 @export var fault_interval_max: float = 110.0
 
 @export var show_trajectory: bool = true
-@export var trajectory_length: float = 80000.0
-@export var trajectory_dash_len: float = 40.0
-@export var trajectory_gap_len: float = 25.0
-@export var trajectory_tick_seconds: float = 15.0
+@export var trajectory_length: float = 250000.0
+@export var trajectory_dash_len: float = 80.0
+@export var trajectory_gap_len: float = 50.0
+@export var trajectory_tick_seconds: float = 25.0
 
-var time_scales: Array[float] = [1.0, 5.0, 20.0, 50.0, 200.0, 500.0]
+var time_scales: Array[float] = [1.0, 5.0, 25.0, 100.0, 500.0, 1500.0, 3000.0]
 var time_scale_idx: int = 0
+var warp_factor: float = 1.0
 
 var cam: Camera2D
 var hud: CanvasLayer
 var renderer: Node2D
 var sim: Node
+var dock_node: Node
+
+var grav_accel: Vector2 = Vector2.ZERO
+var grav_body_name: String = "SOL"
 
 var fuel: float = 100.0
 var engine_temp: float = 22.0
@@ -101,7 +106,7 @@ func _ready() -> void:
 	mass = base_mass
 	center_of_mass_mode = RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector2.ZERO
-	position = Vector2(12550, -180)
+	position = Vector2(62750, -320)
 
 	var col = CollisionShape2D.new()
 	var rect = RectangleShape2D.new()
@@ -198,9 +203,22 @@ func _cycle_time_warp() -> void:
 	_set_time_warp_idx((time_scale_idx + 1) % time_scales.size())
 
 func _set_time_warp_idx(idx: int) -> void:
-	time_scale_idx = idx
-	Engine.time_scale = time_scales[time_scale_idx]
-	hud.set_warp_text(time_scales[time_scale_idx])
+	time_scale_idx = clampi(idx, 0, time_scales.size() - 1)
+	warp_factor = time_scales[time_scale_idx]
+	Engine.time_scale = 1.0
+	hud.set_warp_text(warp_factor)
+
+func _find_dock_node() -> Node:
+	if dock_node and is_instance_valid(dock_node):
+		return dock_node
+	var p = get_parent()
+	if not p:
+		return null
+	for child in p.get_children():
+		if child != self and child.has_method("get_gravity_at"):
+			dock_node = child
+			return dock_node
+	return null
 
 func _toggle_trajectory() -> void:
 	show_trajectory = not show_trajectory
@@ -269,8 +287,9 @@ func _physics_process(delta: float) -> void:
 				hovered_hotspot_id = h["id"]
 				break
 
+	var sim_dt: float = delta * warp_factor
 	if random_faults_enabled and sim:
-		next_fault_timer -= delta
+		next_fault_timer -= sim_dt
 		if next_fault_timer <= 0.0:
 			var fault_id = sim.trigger_random_fault()
 			if fault_id != "none" and time_scale_idx > 0:
@@ -285,7 +304,31 @@ func _physics_process(delta: float) -> void:
 	prev_pump_ok = pump_ok
 	prev_rcs_ok = rcs_ok
 
+	var dock = _find_dock_node()
+	if dock:
+		var g_info: Dictionary = dock.get_gravity_at(global_position)
+		grav_accel = g_info["accel"]
+		grav_body_name = g_info["dominant"]
+
 	_process_flight_controls(delta, pump_ok, rcs_ok)
+
+	if warp_factor > 1.0:
+		var steps: int = 8
+		var sub_dt: float = sim_dt / float(steps)
+		for _i in range(steps):
+			if dock:
+				var g_step: Dictionary = dock.get_gravity_at(global_position)
+				grav_accel = g_step["accel"]
+				grav_body_name = g_step["dominant"]
+			linear_velocity += grav_accel * sub_dt
+			global_position += linear_velocity * sub_dt
+		var extra_dt: float = delta * (warp_factor - 1.0)
+		if sim and sim.has_method("step_warp"):
+			sim.step_warp(extra_dt)
+		if dock and dock.has_method("step_world_warp"):
+			dock.step_world_warp(extra_dt)
+	else:
+		apply_central_force(grav_accel * mass)
 
 	if sim:
 		var engine_node = sim.get_node_or_null("engine_01")

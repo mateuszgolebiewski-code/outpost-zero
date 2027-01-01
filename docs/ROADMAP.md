@@ -74,11 +74,11 @@
 - [x] Odświeżenie HUD i okien w kierunku docelowej estetyki *Cassette Futurism* (spójna paleta, pasy ostrzegawcze, czytelniejsze paski i kontrolki).
 - [x] Okno **OPCJE** w Menu Głównym (m.in. suwak ilości statków NPC oraz konfiguracja zapisu).
 
-## Faza 11: Skala Układu, Grawitacja i Time Warp 3000x (ACTIVE)
-- [ ] Zwiększenie skali układu planetarnego oraz przebudowa Time Warp do `3000x` (bezpieczny krok symulacji bez psucia fizyki i timerów UI).
-- [ ] Parametry fizyczne obiektów (masa gwiazdy, planet, baz i statków) oraz przyciąganie grawitacyjne (SOI) z wektorem grawitacji na HUD.
+## Faza 11: Skala Układu, Grawitacja i Time Warp 3000x (DONE)
+- [x] Zwiększenie skali układu planetarnego oraz przebudowa Time Warp do `3000x` (bezpieczny krok symulacji bez psucia fizyki i timerów UI).
+- [x] Parametry fizyczne obiektów (masa gwiazdy, planet, baz i statków) oraz przyciąganie grawitacyjne (SOI) z wektorem grawitacji na HUD.
 
-## Faza 12: HP Kadłuba, Degradacja Modułów i Górnictwo
+## Faza 12: HP Kadłuba, Degradacja Modułów i Górnictwo (ACTIVE)
 - [ ] System HP kadłuba oraz stopniowa degradacja modułów przy uszkodzeniach i kolizjach (wpływ na sprawność i zależności w `ShipSimulation`).
 - [ ] Proceduralne pola asteroid i szczątków na mapie.
 - [ ] Moduł wydobywczy (wiertło/laser górniczy: pobór mocy, grzanie, awarie) umożliwiający samodzielne wydobycie złomu i rudy.
@@ -114,3 +114,4 @@
 - `[FAZA 10 - ASSETS]` Utworzono `docs/ASSETS_SPEC.md` (specyfikacja 2D sprite'ów, wymiarów, formatów, folderów docelowych i audio) oraz dodano obowiązek jej bieżącej aktualizacji do instrukcji w `ROADMAP.md` i `ARCHITECTURE.md`.
 - `[FAZA 10 - HUD]` Dodano `scripts/ui/ui_theme.gd` i odświeżono HUD, dolny pasek telemetrii (z diodami LED), `station_dock.gd` oraz `panel_base.gd` w stylu *Cassette Futurism*. Zaktualizowano `ARCHITECTURE.md`.
 - `[FAZA 10 - OPCJE]` Dodano okno **OPCJE** w `main_menu.gd` (suwak liczby NPC `0–20`, przełącznik losowych awarii, usuwanie zapisu), zapis/odczyt opcji w `save_system.gd` (`user://options.json`) oraz obsługę w `npc_traffic.gd` i `ship_view.gd`.
+- `[FAZA 11]` Przeskalowano `data/system_map.json` (5×), dodano masy obiektów i grawitację SOI (`map_data.gd`, `world_renderer.gd`, wektor i odczyt `G` na HUD), przeskalowano zasięg kamery i radaru oraz przebudowano Time Warp do `3000x` na bezpiecznych sub-krokach symulacji w `ship_view.gd` (z zachowaniem `Engine.time_scale = 1.0`).

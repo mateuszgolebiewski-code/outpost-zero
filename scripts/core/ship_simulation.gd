@@ -226,10 +226,14 @@ func get_radar_range() -> float:
 	if not radar or not radar.is_enabled or radar.voltage_in <= 0.0 or radar.fault_state != SystemNodeScript.FaultState.OK:
 		return 0.0
 	var lvl: int = module_levels.get("radar_array", 1)
-	var base_ranges: Array[float] = [6000.0, 12000.0, 22000.0]
+	var base_ranges: Array[float] = [25000.0, 55000.0, 110000.0]
 	var max_r: float = base_ranges[clampi(lvl - 1, 0, base_ranges.size() - 1)]
 	var v_factor: float = clampf(radar.voltage_in / 12.0, 0.25, 1.0)
 	return max_r * v_factor * clampf(radar_gain, 0.25, 1.0)
+
+func step_warp(extra_dt: float) -> void:
+	if extra_dt > 0.0:
+		_step_subsystems(extra_dt)
 
 func _step_subsystems(dt: float) -> void:
 	var reactor = get_node_or_null("reactor_01")
