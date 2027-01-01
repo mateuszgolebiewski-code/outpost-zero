@@ -10,7 +10,8 @@ var status_lbl: Label
 var options_panel: Panel
 var npc_label: Label
 var npc_slider: HSlider
-var faults_btn: Button
+var fault_label: Label
+var fault_slider: HSlider
 
 func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
@@ -117,17 +118,23 @@ func _build_options_panel() -> void:
 	npc_slider.value_changed.connect(_on_npc_slider_changed)
 	options_panel.add_child(npc_slider)
 
-	faults_btn = Button.new()
-	faults_btn.position = Vector2(24, 134)
-	faults_btn.size = Vector2(372, 34)
-	faults_btn.add_theme_font_size_override("font_size", 12)
-	UiTheme.apply_button_style(faults_btn)
-	faults_btn.pressed.connect(_on_toggle_faults)
-	options_panel.add_child(faults_btn)
+	fault_label = Label.new()
+	fault_label.position = Vector2(24, 128)
+	fault_label.add_theme_font_size_override("font_size", 12)
+	options_panel.add_child(fault_label)
+
+	fault_slider = HSlider.new()
+	fault_slider.min_value = 0.0
+	fault_slider.max_value = 1.0
+	fault_slider.step = 0.05
+	fault_slider.position = Vector2(24, 154)
+	fault_slider.size = Vector2(372, 22)
+	fault_slider.value_changed.connect(_on_fault_slider_changed)
+	options_panel.add_child(fault_slider)
 
 	var del_save_btn := Button.new()
 	del_save_btn.text = "USUŃ PLIK ZAPISU (user://savegame.json)"
-	del_save_btn.position = Vector2(24, 182)
+	del_save_btn.position = Vector2(24, 192)
 	del_save_btn.size = Vector2(372, 32)
 	del_save_btn.add_theme_font_size_override("font_size", 11)
 	UiTheme.apply_button_style(del_save_btn)
@@ -157,7 +164,9 @@ func _sync_options_ui() -> void:
 		return
 	npc_slider.set_value_no_signal(save_mgr.npc_count)
 	npc_label.text = "LICZBA STATKÓW NPC NA MAPIE: %d" % save_mgr.npc_count
-	faults_btn.text = "LOSOWE AWARIE W LOCIE: " + ("WŁĄCZONE" if save_mgr.random_faults_enabled else "WYŁĄCZONE")
+	fault_slider.set_value_no_signal(save_mgr.fault_frequency)
+	var tag: String = " (WYŁ)" if save_mgr.fault_frequency <= 0.0 else ""
+	fault_label.text = "CZĘSTOTLIWOŚĆ AWARII: %.2f%s" % [save_mgr.fault_frequency, tag]
 
 func _on_npc_slider_changed(val: float) -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")
@@ -165,11 +174,12 @@ func _on_npc_slider_changed(val: float) -> void:
 		save_mgr.npc_count = int(val)
 		npc_label.text = "LICZBA STATKÓW NPC NA MAPIE: %d" % save_mgr.npc_count
 
-func _on_toggle_faults() -> void:
+func _on_fault_slider_changed(val: float) -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")
 	if save_mgr:
-		save_mgr.random_faults_enabled = not save_mgr.random_faults_enabled
-		_sync_options_ui()
+		save_mgr.fault_frequency = snappedf(val, 0.05)
+		var tag: String = " (WYŁ)" if save_mgr.fault_frequency <= 0.0 else ""
+		fault_label.text = "CZĘSTOTLIWOŚĆ AWARII: %.2f%s" % [save_mgr.fault_frequency, tag]
 
 func _on_delete_save() -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")

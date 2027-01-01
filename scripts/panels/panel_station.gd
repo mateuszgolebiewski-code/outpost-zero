@@ -106,10 +106,23 @@ func _build_contracts_tab(root: Control) -> void:
 
 	slot_btn = Button.new()
 	slot_btn.position = Vector2(12, 28)
-	slot_btn.size = Vector2(406, 26)
+	slot_btn.size = Vector2(302, 26)
 	slot_btn.add_theme_font_size_override("font_size", 11)
 	slot_btn.pressed.connect(_on_cycle_slot)
 	root.add_child(slot_btn)
+
+	var refresh_btn := Button.new()
+	refresh_btn.text = "ODŚWIEŻ"
+	refresh_btn.position = Vector2(320, 28)
+	refresh_btn.size = Vector2(98, 26)
+	refresh_btn.add_theme_font_size_override("font_size", 11)
+	refresh_btn.pressed.connect(func():
+		if dock_node and dock_node.has_method("refresh_contracts"):
+			dock_node.refresh_contracts()
+			_play_click()
+			_refresh_ui()
+	)
+	root.add_child(refresh_btn)
 
 	for i in range(4):
 		var btn = Button.new()

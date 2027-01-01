@@ -2,6 +2,8 @@ extends Node2D
 
 # ShipRenderer: Warstwa rysowania 2D statku (sprite'y kadłubów, ładunek, hotspoty, płomień, trajektoria, CoM).
 
+const RADAR_VIEW_ZOOM_THRESHOLD: float = 0.08
+
 var ship: Node
 var _tex_cache: Dictionary = {}
 
@@ -47,21 +49,24 @@ func _draw() -> void:
 	if ship.show_trajectory and speed > 1.5:
 		var local_dir = ship.linear_velocity.normalized().rotated(-ship.rotation)
 		var end_pt = local_dir * ship.trajectory_length
-		var line_color = Color(0.35, 0.9, 1.0, 0.65)
 		var inv_zoom = clamp(1.0 / max(target_zoom, 0.0022), 1.0, 120.0)
-		_draw_dashed_line(Vector2.ZERO, end_pt, line_color, 1.8 * inv_zoom, ship.trajectory_dash_len * inv_zoom, ship.trajectory_gap_len * inv_zoom)
-
-		var tick_dist = speed * ship.trajectory_tick_seconds
-		if tick_dist >= 200.0:
-			var dist = tick_dist
-			while dist <= ship.trajectory_length:
-				draw_arc(local_dir * dist, 6.0 * inv_zoom, 0.0, TAU, 16, Color(0.35, 0.9, 1.0, 0.85), 1.5 * inv_zoom)
-				dist += tick_dist
+		draw_line(Vector2.ZERO, end_pt, Color(0.35, 0.9, 1.0, 0.55), 1.3 * inv_zoom)
 
 	if "grav_accel" in ship and ship.grav_accel.length() > 0.05:
 		var g_dir = ship.grav_accel.normalized().rotated(-ship.rotation)
 		var g_inv = clamp(1.0 / max(target_zoom, 0.0022), 1.0, 40.0)
 		draw_line(g_dir * 60.0 * g_inv, g_dir * 110.0 * g_inv, Color(1.0, 0.55, 0.15, 0.85), 2.0 * g_inv)
+
+	if target_zoom < RADAR_VIEW_ZOOM_THRESHOLD:
+		var r_inv: float = clampf(1.0 / max(target_zoom, 0.0022), 1.0, 140.0)
+		var sz: float = 11.0 * r_inv / maxf(scale.x, 1.0)
+		var pts := PackedVector2Array([
+			Vector2(sz * 1.4, 0.0),
+			Vector2(-sz, -sz * 0.85),
+			Vector2(-sz, sz * 0.85)
+		])
+		draw_colored_polygon(pts, Color(0.35, 0.92, 1.0, 0.95))
+		return
 
 	var hull_tex := _get_hull_texture()
 	if hull_tex:

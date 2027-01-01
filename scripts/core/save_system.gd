@@ -9,7 +9,7 @@ var pending_load: bool = false
 var start_in_editor: bool = false
 
 var npc_count: int = 8
-var random_faults_enabled: bool = true
+var fault_frequency: float = 0.40
 
 func _ready() -> void:
 	load_options()
@@ -20,7 +20,7 @@ func save_options() -> bool:
 		return false
 	f.store_string(JSON.stringify({
 		"npc_count": npc_count,
-		"random_faults_enabled": random_faults_enabled
+		"fault_frequency": fault_frequency
 	}, "\t"))
 	f.close()
 	return true
@@ -36,7 +36,10 @@ func load_options() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	npc_count = clampi(int(parsed.get("npc_count", 8)), 0, 20)
-	random_faults_enabled = bool(parsed.get("random_faults_enabled", true))
+	if parsed.has("fault_frequency"):
+		fault_frequency = clampf(float(parsed.get("fault_frequency", 0.40)), 0.0, 1.0)
+	elif parsed.has("random_faults_enabled"):
+		fault_frequency = 1.0 if bool(parsed["random_faults_enabled"]) else 0.0
 
 func delete_save() -> void:
 	if has_save():

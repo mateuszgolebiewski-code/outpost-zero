@@ -36,10 +36,15 @@ var pause_panel: Panel
 var pause_status_lbl: Label
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_hud()
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
 	_build_pause_panel()
+
+func _exit_tree() -> void:
+	if is_inside_tree():
+		get_tree().paused = false
 
 func set_ship_reference(ship_node: Node) -> void:
 	_ship_ref = ship_node
@@ -163,7 +168,10 @@ func _build_pause_panel() -> void:
 	save_btn.pressed.connect(_on_save_game_pressed)
 
 	var menu_btn := _make_compact_button(pause_panel, "WRÓĆ DO MENU GŁÓWNEGO", Vector2(40, 96), Vector2(220, 32))
-	menu_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	menu_btn.pressed.connect(func():
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	)
 
 	var resume_btn := _make_compact_button(pause_panel, "WZNÓW [ESC]", Vector2(40, 138), Vector2(220, 32))
 	resume_btn.pressed.connect(toggle_pause_menu)
@@ -172,10 +180,16 @@ func _build_pause_panel() -> void:
 	pause_status_lbl.size = Vector2(260, 24)
 	pause_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		toggle_pause_menu()
+		get_viewport().set_input_as_handled()
+
 func toggle_pause_menu() -> void:
 	if not pause_panel:
 		return
 	pause_panel.visible = not pause_panel.visible
+	get_tree().paused = pause_panel.visible
 	if pause_panel.visible:
 		pause_panel.move_to_front()
 		pause_status_lbl.text = ""

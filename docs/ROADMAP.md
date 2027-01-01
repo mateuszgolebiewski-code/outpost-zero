@@ -83,16 +83,16 @@
 - [x] Proceduralne pola asteroid i szczątków na mapie.
 - [x] Moduł wydobywczy (wiertło/laser górniczy: pobór mocy, grzanie, awarie) umożliwiający samodzielne wydobycie złomu i rudy.
 
-## Faza 12.5: Poprawki z testów, optymalizacja i widok radarowy (ACTIVE)
-- [ ] Pauza symulacji i fizyki przy otwartym menu `[ESC]` (`get_tree().paused`).
-- [ ] Optymalizacja rysowania trajektorii lotu (pojedyncza cienka linia zamiast pętli kresek).
-- [ ] Unieruchomienie zadokowanego statku (brak oddziaływania grawitacji podczas dokowania).
-- [ ] Blokada lasera górniczego przy pełnej ładowni + komunikat w panelu `[G]`.
-- [ ] Precyzyjny suwak częstotliwości awarii (`0.00` – `1.00`) w Opcjach Menu Głównego.
-- [ ] Odświeżanie listy zleceń na stacji (przycisk + timer co kilka minut).
-- [ ] Widok radarowy przy oddalonej kamerze (`zoom < 0.08`: statek gracza i NPC jako trójkąty; detale przy przybliżeniu).
+## Faza 12.5: Poprawki z testów, optymalizacja i widok radarowy (DONE)
+- [x] Pauza symulacji i fizyki przy otwartym menu `[ESC]` (`get_tree().paused`).
+- [x] Optymalizacja rysowania trajektorii lotu (pojedyncza cienka linia zamiast pętli kresek).
+- [x] Unieruchomienie zadokowanego statku (brak oddziaływania grawitacji podczas dokowania).
+- [x] Blokada lasera górniczego przy pełnej ładowni + komunikat w panelu `[G]`.
+- [x] Precyzyjny suwak częstotliwości awarii (`0.00` – `1.00`) w Opcjach Menu Głównego.
+- [x] Odświeżanie listy zleceń na stacji (przycisk + timer co kilka minut).
+- [x] Widok radarowy przy oddalonej kamerze (`zoom < 0.08`: statek gracza i NPC jako trójkąty; detale przy przybliżeniu).
 
-## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji, Reputacja i Samoobrona
+## Faza 13: Nowe Pętle Rozgrywki, Specjalizacje Stacji, Reputacja i Samoobrona (ACTIVE)
 - [ ] Specjalizacje stacji w `MarketSystem` (Przemysłowa, Górnicza, Badawcza, Hub) wpływające na ceny i dostępność usług.
 - [ ] System reputacji gracza wpływający na ceny handlu i jakość/wypłaty misji.
 - [ ] Nowe typy kontraktów poza przewozem (ratownictwo wraków, serwis bojowy, delikatny ładunek wrażliwy na przeciążenia).
@@ -132,3 +132,4 @@
 - `[FAZA 12]` Dodano HP kadłuba (`hull_hp`, pasek na HUD, łatanie ze złomu, pełna naprawa na stacji) oraz stopniową degradację modułów przy `health < 50%` w `ship_simulation.gd`, proceduralne pola asteroid/szczątków (`map_data.gd`, `world_renderer.gd`) oraz moduł wydobywczy `mining_01` + `panel_mining.tscn/.gd` (`[G]`). Zaktualizowano `ASSETS_SPEC.md`, `ARCHITECTURE.md` i `README.md`.
 - `[GRAFIKI]` Podpięto 19 nowych sprite'ów z `assets/sprites/` (`ships/`, `world/`, `ui/menu_bg.png`) w `ship_renderer.gd`, `world_renderer.gd` oraz `main_menu.gd`; zaktualizowano `docs/ASSETS_SPEC.md`.
 - `[ROADMAPA]` Dodano Fazę 12.5 (poprawki z testów), Fazę 14 (wieloetapowe naprawy) oraz rozszerzono Fazę 13 o reputację i warunki przegranej na podstawie `docs/IDEAS.md`.
+- `[FAZA 12.5]` Wdrożono pauzę przy `[ESC]` (`ship_hud.gd`), optymalizację trajektorii i widok radarowy przy `zoom < 0.08` (`ship_renderer.gd`, `world_renderer.gd`), unieruchomienie zadokowanego statku (`ship_view.gd`), blokadę lasera przy pełnej ładowni (`ship_view.gd`), suwak częstotliwości awarii `0.00–1.00` (`save_system.gd`, `main_menu.gd`) oraz odświeżanie zleceń na stacji (`station_dock.gd`, `panel_station.gd`).

@@ -32,6 +32,7 @@ var credits: int = 0
 var deliveries: int = 0
 var hard_impact_cooldown: float = 0.0
 var pulse_time: float = 0.0
+var _contracts_refresh_timer: float = 180.0
 
 var ui_layer: CanvasLayer
 var status_panel: Panel
@@ -176,6 +177,11 @@ func _physics_process(delta: float) -> void:
 	pulse_time += delta
 	if hard_impact_cooldown > 0.0:
 		hard_impact_cooldown = max(0.0, hard_impact_cooldown - delta)
+	_contracts_refresh_timer -= delta
+	if _contracts_refresh_timer <= 0.0:
+		_contracts_refresh_timer = 180.0
+		if docked_index != -1:
+			_generate_contract_offers(docked_index)
 
 	var s = _find_ship()
 	if not s:
@@ -237,6 +243,11 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 	if market_system:
 		market_system.step_market()
 	_generate_contract_offers(station_idx)
+
+func refresh_contracts() -> void:
+	if docked_index != -1:
+		_contracts_refresh_timer = 180.0
+		_generate_contract_offers(docked_index)
 
 func _generate_contract_offers(origin_idx: int) -> void:
 	contract_offers.clear()

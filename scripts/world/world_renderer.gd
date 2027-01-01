@@ -149,7 +149,7 @@ func _draw() -> void:
 				var np_dir: Vector2 = c["dir"]
 				var sz: float = 10.0 * clampf(inv_zoom * 0.55, 1.0, 14.0)
 				var npc_col := Color(0.28, 0.95, 0.62, 0.92) if c["by_radar"] else Color(0.95, 0.85, 0.35, 0.92)
-				if npc_tex:
+				if npc_tex and cam_zoom >= 0.08:
 					var w: float = 48.0 * clampf(inv_zoom * 0.35, 1.0, 6.0)
 					var h: float = 32.0 * clampf(inv_zoom * 0.35, 1.0, 6.0)
 					draw_set_transform(np_pos, np_dir.angle(), Vector2.ONE)

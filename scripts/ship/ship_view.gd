@@ -22,7 +22,7 @@ const ShipRendererScript = preload("res://scripts/ship/ship_renderer.gd")
 @export var heat_rate: float = 20.0
 @export var cool_rate: float = 15.0
 
-@export var random_faults_enabled: bool = true
+@export var fault_frequency: float = 0.40
 @export var fault_interval_min: float = 45.0
 @export var fault_interval_max: float = 110.0
 
@@ -101,7 +101,7 @@ func _ready() -> void:
 	sim = get_node_or_null("/root/ShipSimulation")
 	var save_mgr = get_node_or_null("/root/SaveManager")
 	if save_mgr:
-		random_faults_enabled = save_mgr.random_faults_enabled
+		fault_frequency = save_mgr.fault_frequency
 	Engine.time_scale = 1.0
 
 	gravity_scale = 0.0
@@ -299,8 +299,8 @@ func _physics_process(delta: float) -> void:
 				break
 
 	var sim_dt: float = delta * warp_factor
-	if random_faults_enabled and sim:
-		next_fault_timer -= sim_dt
+	if fault_frequency > 0.0 and sim:
+		next_fault_timer -= sim_dt * fault_frequency
 		if next_fault_timer <= 0.0:
 			var fault_id = sim.trigger_random_fault()
 			if fault_id != "none" and time_scale_idx > 0:
@@ -321,10 +321,15 @@ func _physics_process(delta: float) -> void:
 		grav_accel = g_info["accel"]
 		grav_body_name = g_info["dominant"]
 
+	var is_docked: bool = (dock != null and "docked_index" in dock and dock.docked_index != -1)
+
 	_process_flight_controls(delta, pump_ok, rcs_ok)
 	_process_mining(delta, dock)
 
-	if warp_factor > 1.0:
+	if is_docked and not thruster_active and not retro_active:
+		linear_velocity = Vector2.ZERO
+		angular_velocity = 0.0
+	elif warp_factor > 1.0:
 		var steps: int = 8
 		var sub_dt: float = sim_dt / float(steps)
 		for _i in range(steps):
@@ -370,6 +375,15 @@ func _process_mining(delta: float, dock: Node) -> void:
 	if not sys_m or not sys_m.is_enabled or sys_m.voltage_in <= 0.0 or sys_m.fault_state != 0:
 		return
 
+	if m_node["kind"] == "ore":
+		var stats: Dictionary = sim.get_ship_stats()
+		var cur_m: float = cargo_mass + sim.get_trade_cargo_mass()
+		if cur_m + 1.5 > float(stats["cargo_capacity"]):
+			sys_m.is_enabled = false
+			mining_progress = 0.0
+			mining_target_desc = "ŁADOWNIA PEŁNA — LASER WYŁĄCZONY!"
+			return
+
 	mining_beam_active = true
 	mining_beam_target = m_node["pos"]
 	engine_temp = minf(max_temp, engine_temp + 4.5 * delta)
@@ -382,12 +396,7 @@ func _process_mining(delta: float, dock: Node) -> void:
 		if m_node["kind"] == "scrap":
 			sim.scrap_parts += 1
 		else:
-			var stats: Dictionary = sim.get_ship_stats()
-			var cur_m: float = cargo_mass + sim.get_trade_cargo_mass()
-			if cur_m + 1.5 <= float(stats["cargo_capacity"]):
-				sim.trade_cargo["MET"] = int(sim.trade_cargo.get("MET", 0)) + 1
-			else:
-				sim.scrap_parts += 1
+			sim.trade_cargo["MET"] = int(sim.trade_cargo.get("MET", 0)) + 1
 
 func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void:
 	thruster_active = false
