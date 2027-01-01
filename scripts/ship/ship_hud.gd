@@ -1,6 +1,8 @@
 extends CanvasLayer
 
-# ShipHUD: Kompaktowy HUD lotu, dolny pasek telemetrii oraz dedykowane panele systemów.
+# ShipHUD: Kompaktowy HUD lotu (Cassette Futurism), dolny pasek telemetrii oraz panele systemów.
+
+const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
 signal cargo_cycle_requested
 signal trajectory_toggle_requested
@@ -25,6 +27,7 @@ var auto_btn: Button
 
 var sys_bar: Panel
 var sys_indicators: Dictionary = {}
+var sys_leds: Dictionary = {}
 
 var panels: Dictionary = {}
 var _ship_ref: Node
@@ -50,6 +53,7 @@ func _make_compact_button(parent: Node, text: String, pos: Vector2, sz: Vector2)
 	btn.position = pos
 	btn.size = sz
 	btn.add_theme_font_size_override("font_size", 11)
+	UiTheme.apply_button_style(btn)
 	parent.add_child(btn)
 	return btn
 
@@ -65,15 +69,30 @@ func _build_hud() -> void:
 	hud_panel = Panel.new()
 	hud_panel.position = Vector2(12, 12)
 	hud_panel.size = Vector2(380, 212)
+	UiTheme.apply_panel_style(hud_panel)
 	add_child(hud_panel)
 
-	hud_label = _make_compact_label(hud_panel, "", Vector2(10, 8), 11)
+	var header_bg = ColorRect.new()
+	header_bg.color = UiTheme.BG_HEADER
+	header_bg.position = Vector2(1, 1)
+	header_bg.size = Vector2(378, 24)
+	hud_panel.add_child(header_bg)
+
+	var amber_bar = ColorRect.new()
+	amber_bar.color = UiTheme.AMBER
+	amber_bar.position = Vector2(1, 25)
+	amber_bar.size = Vector2(378, 2)
+	hud_panel.add_child(amber_bar)
+
+	hud_label = _make_compact_label(hud_panel, "", Vector2(10, 6), 11)
+	hud_label.modulate = Color(0.88, 0.94, 0.92)
 
 	_make_compact_label(hud_panel, "PALIWO", Vector2(10, 68), 11)
 	fuel_bar = ProgressBar.new()
 	fuel_bar.position = Vector2(68, 69)
 	fuel_bar.size = Vector2(302, 15)
 	fuel_bar.add_theme_font_size_override("font_size", 10)
+	UiTheme.apply_progress_style(fuel_bar, Color(0.22, 0.72, 0.42))
 	hud_panel.add_child(fuel_bar)
 
 	_make_compact_label(hud_panel, "TEMP", Vector2(10, 90), 11)
@@ -81,6 +100,7 @@ func _build_hud() -> void:
 	temp_bar.position = Vector2(68, 91)
 	temp_bar.size = Vector2(302, 15)
 	temp_bar.add_theme_font_size_override("font_size", 10)
+	UiTheme.apply_progress_style(temp_bar, UiTheme.AMBER)
 	hud_panel.add_child(temp_bar)
 
 	# Rząd 1: Ładunek | Tor | Tankuj
@@ -168,9 +188,18 @@ func _build_bottom_telemetry_bar() -> void:
 	sys_bar.anchor_right = 1.0
 	sys_bar.anchor_top = 1.0
 	sys_bar.anchor_bottom = 1.0
-	sys_bar.offset_top = -48
+	sys_bar.offset_top = -50
 	sys_bar.offset_bottom = 0
+	UiTheme.apply_panel_style(sys_bar)
 	add_child(sys_bar)
+
+	var top_line = ColorRect.new()
+	top_line.anchor_left = 0.0
+	top_line.anchor_right = 1.0
+	top_line.offset_top = 0
+	top_line.offset_bottom = 2
+	top_line.color = UiTheme.BORDER_STEEL
+	sys_bar.add_child(top_line)
 
 	var keys = [
 		["pwr",     "BUS / PWR"],
@@ -181,11 +210,18 @@ func _build_bottom_telemetry_bar() -> void:
 		["life",    "O2 / LIFE"],
 		["radar",   "RADAR"]
 	]
-	var x_pos = 16
+	var x_pos = 18
 	for pair in keys:
-		var lbl = _make_compact_label(sys_bar, pair[1] + "\n--", Vector2(x_pos, 7), 11)
+		var led = ColorRect.new()
+		led.position = Vector2(x_pos, 14)
+		led.size = Vector2(8, 22)
+		led.color = UiTheme.CRT_GREEN
+		sys_bar.add_child(led)
+		sys_leds[pair[0]] = led
+
+		var lbl = _make_compact_label(sys_bar, pair[1] + "\n--", Vector2(x_pos + 14, 8), 11)
 		sys_indicators[pair[0]] = lbl
-		x_pos += 155
+		x_pos += 165
 
 func _build_component_panels() -> void:
 	var panel_defs = {
@@ -259,6 +295,9 @@ func _set_indicator(key: String, title: String, value_str: String, color: Color)
 	if lbl:
 		lbl.text = title + "\n" + value_str
 		lbl.modulate = color
+	var led: ColorRect = sys_leds.get(key)
+	if led:
+		led.color = color
 
 func update_telemetry(pump_ok: bool, rcs_ok: bool, sim: Node, engine_temp: float) -> void:
 	var c_ok = Color(0.35, 0.95, 0.45)

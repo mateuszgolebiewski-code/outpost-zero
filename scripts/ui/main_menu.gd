@@ -1,27 +1,36 @@
 extends Control
 
-# MainMenu: Menu główne gry (Nowa Gra, Wczytaj Grę, Edytor Świata, Wyjście).
+# MainMenu: Menu główne gry (Nowa Gra, Wczytaj Grę, Edytor Świata, Opcje, Wyjście).
+
+const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
 var load_btn: Button
 var status_lbl: Label
+
+var options_panel: Panel
+var npc_label: Label
+var npc_slider: HSlider
+var faults_btn: Button
 
 func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
 	DisplayServer.window_set_position(Vector2i(0, 0))
 	RenderingServer.set_default_clear_color(Color(0.015, 0.018, 0.025))
 	_build_ui()
+	_build_options_panel()
 
 func _build_ui() -> void:
 	var card := Panel.new()
-	card.position = Vector2(730, 310)
-	card.size = Vector2(460, 420)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.12, 0.13, 0.96)
-	style.border_color = Color(0.36, 0.45, 0.48, 0.95)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	card.add_theme_stylebox_override("panel", style)
+	card.position = Vector2(730, 280)
+	card.size = Vector2(460, 480)
+	UiTheme.apply_panel_style(card, UiTheme.BORDER_STEEL, UiTheme.BG_DARK)
 	add_child(card)
+
+	var accent := ColorRect.new()
+	accent.color = UiTheme.AMBER
+	accent.position = Vector2(1, 1)
+	accent.size = Vector2(458, 3)
+	card.add_child(accent)
 
 	var title := Label.new()
 	title.text = "OUTPOST ZERO: HAULER & RIG"
@@ -29,7 +38,7 @@ func _build_ui() -> void:
 	title.size = Vector2(412, 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 22)
-	title.modulate = Color(0.95, 0.82, 0.35)
+	title.modulate = UiTheme.AMBER
 	card.add_child(title)
 
 	var sub := Label.new()
@@ -41,30 +50,132 @@ func _build_ui() -> void:
 	sub.modulate = Color(0.65, 0.78, 0.82)
 	card.add_child(sub)
 
-	var new_btn := _make_menu_btn(card, "NOWA GRA", Vector2(70, 118))
+	var new_btn := _make_menu_btn(card, "NOWA GRA", Vector2(70, 114))
 	new_btn.pressed.connect(_on_new_game)
 
-	load_btn = _make_menu_btn(card, "WCZYTAJ GRĘ", Vector2(70, 174))
+	load_btn = _make_menu_btn(card, "WCZYTAJ GRĘ", Vector2(70, 168))
 	load_btn.pressed.connect(_on_load_game)
 
-	var editor_btn := _make_menu_btn(card, "EDYTOR ŚWIATA", Vector2(70, 230))
+	var editor_btn := _make_menu_btn(card, "EDYTOR ŚWIATA", Vector2(70, 222))
 	editor_btn.pressed.connect(_on_open_editor)
 
-	var quit_btn := _make_menu_btn(card, "WYJŚCIE", Vector2(70, 286))
+	var options_btn := _make_menu_btn(card, "OPCJE", Vector2(70, 276))
+	options_btn.pressed.connect(_on_open_options)
+
+	var quit_btn := _make_menu_btn(card, "WYJŚCIE", Vector2(70, 330))
 	quit_btn.pressed.connect(func(): get_tree().quit())
 
 	status_lbl = Label.new()
-	status_lbl.position = Vector2(24, 366)
+	status_lbl.position = Vector2(24, 412)
 	status_lbl.size = Vector2(412, 26)
 	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_lbl.add_theme_font_size_override("font_size", 11)
 	status_lbl.modulate = Color(0.6, 0.7, 0.72)
 	card.add_child(status_lbl)
 
+	_refresh_save_status()
+
+func _build_options_panel() -> void:
+	options_panel = Panel.new()
+	options_panel.position = Vector2(750, 340)
+	options_panel.size = Vector2(420, 310)
+	options_panel.visible = false
+	UiTheme.apply_panel_style(options_panel, UiTheme.AMBER, Color(0.09, 0.11, 0.12, 0.98))
+	add_child(options_panel)
+
+	var hdr := Label.new()
+	hdr.text = "OPCJE SYMULACJI I ŚWIATA"
+	hdr.position = Vector2(20, 16)
+	hdr.size = Vector2(380, 24)
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 14)
+	hdr.modulate = UiTheme.AMBER
+	options_panel.add_child(hdr)
+
+	npc_label = Label.new()
+	npc_label.position = Vector2(24, 62)
+	npc_label.add_theme_font_size_override("font_size", 12)
+	options_panel.add_child(npc_label)
+
+	npc_slider = HSlider.new()
+	npc_slider.min_value = 0
+	npc_slider.max_value = 20
+	npc_slider.step = 1
+	npc_slider.position = Vector2(24, 90)
+	npc_slider.size = Vector2(372, 22)
+	npc_slider.value_changed.connect(_on_npc_slider_changed)
+	options_panel.add_child(npc_slider)
+
+	faults_btn = Button.new()
+	faults_btn.position = Vector2(24, 134)
+	faults_btn.size = Vector2(372, 34)
+	faults_btn.add_theme_font_size_override("font_size", 12)
+	UiTheme.apply_button_style(faults_btn)
+	faults_btn.pressed.connect(_on_toggle_faults)
+	options_panel.add_child(faults_btn)
+
+	var del_save_btn := Button.new()
+	del_save_btn.text = "USUŃ PLIK ZAPISU (user://savegame.json)"
+	del_save_btn.position = Vector2(24, 182)
+	del_save_btn.size = Vector2(372, 32)
+	del_save_btn.add_theme_font_size_override("font_size", 11)
+	UiTheme.apply_button_style(del_save_btn)
+	del_save_btn.pressed.connect(_on_delete_save)
+	options_panel.add_child(del_save_btn)
+
+	var close_btn := Button.new()
+	close_btn.text = "ZAPISZ I ZAMKNIJ"
+	close_btn.position = Vector2(110, 246)
+	close_btn.size = Vector2(200, 36)
+	close_btn.add_theme_font_size_override("font_size", 12)
+	UiTheme.apply_button_style(close_btn)
+	close_btn.pressed.connect(_on_close_options)
+	options_panel.add_child(close_btn)
+
+	_sync_options_ui()
+
+func _refresh_save_status() -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")
 	var can_load: bool = save_mgr != null and save_mgr.has_save()
 	load_btn.disabled = not can_load
 	status_lbl.text = "Wykryto zapis: user://savegame.json" if can_load else "Brak zapisu gry — rozpocznij nową przygodę."
+
+func _sync_options_ui() -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if not save_mgr:
+		return
+	npc_slider.set_value_no_signal(save_mgr.npc_count)
+	npc_label.text = "LICZBA STATKÓW NPC NA MAPIE: %d" % save_mgr.npc_count
+	faults_btn.text = "LOSOWE AWARIE W LOCIE: " + ("WŁĄCZONE" if save_mgr.random_faults_enabled else "WYŁĄCZONE")
+
+func _on_npc_slider_changed(val: float) -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if save_mgr:
+		save_mgr.npc_count = int(val)
+		npc_label.text = "LICZBA STATKÓW NPC NA MAPIE: %d" % save_mgr.npc_count
+
+func _on_toggle_faults() -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if save_mgr:
+		save_mgr.random_faults_enabled = not save_mgr.random_faults_enabled
+		_sync_options_ui()
+
+func _on_delete_save() -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if save_mgr:
+		save_mgr.delete_save()
+		_refresh_save_status()
+
+func _on_open_options() -> void:
+	_sync_options_ui()
+	options_panel.visible = true
+	options_panel.move_to_front()
+
+func _on_close_options() -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if save_mgr:
+		save_mgr.save_options()
+	options_panel.visible = false
 
 func _make_menu_btn(parent: Node, text: String, pos: Vector2) -> Button:
 	var btn := Button.new()
@@ -72,6 +183,7 @@ func _make_menu_btn(parent: Node, text: String, pos: Vector2) -> Button:
 	btn.position = pos
 	btn.size = Vector2(320, 42)
 	btn.add_theme_font_size_override("font_size", 14)
+	UiTheme.apply_button_style(btn)
 	parent.add_child(btn)
 	return btn
 

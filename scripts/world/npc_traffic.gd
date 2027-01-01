@@ -11,13 +11,13 @@ const NPC_NAMES: Array[String] = [
 var map_data
 var npcs: Array[Dictionary] = []
 
-func initialize(data) -> void:
+func initialize(data, target_count: int = 8) -> void:
 	map_data = data
 	npcs.clear()
-	if not map_data or map_data.stations.size() < 2:
+	if not map_data or map_data.stations.size() < 2 or target_count <= 0:
 		return
 
-	for i in range(NPC_NAMES.size()):
+	for i in range(target_count):
 		var from_idx: int = i % map_data.stations.size()
 		var to_idx: int = (from_idx + 1 + (i % (map_data.stations.size() - 1))) % map_data.stations.size()
 		var p_from: Vector2 = map_data.stations[from_idx]["pos"]
@@ -26,8 +26,9 @@ func initialize(data) -> void:
 		var pos: Vector2 = p_from.lerp(p_to, t)
 		var dir: Vector2 = (p_to - p_from).normalized()
 		var speed: float = randf_range(95.0, 175.0)
+		var npc_name: String = NPC_NAMES[i] if i < NPC_NAMES.size() else ("SHIP-%02d" % (i + 1))
 		npcs.append({
-			"name": NPC_NAMES[i],
+			"name": npc_name,
 			"pos": pos,
 			"dir": dir,
 			"speed": speed,

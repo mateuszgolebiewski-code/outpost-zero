@@ -1,6 +1,8 @@
 extends Panel
 
-# PanelBase: Przeciągalne okno systemowe (Tactile UI) z nagłówkiem i przyciskiem zamknięcia [×].
+# PanelBase: Przeciągalne okno systemowe (Tactile UI, styl Cassette Futurism) z nagłówkiem i przyciskiem [×].
+
+const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
 signal close_requested
 
@@ -33,26 +35,27 @@ func _ready() -> void:
 func _setup_frame(title_text: String, panel_size: Vector2 = Vector2(360, 300)) -> void:
 	custom_minimum_size = panel_size
 	size = panel_size
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.12, 0.13, 0.95)
-	style.border_color = Color(0.36, 0.43, 0.45, 0.9)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	add_theme_stylebox_override("panel", style)
+	UiTheme.apply_panel_style(self, UiTheme.BORDER_STEEL, UiTheme.BG_DARK)
 
 	_header_bar = ColorRect.new()
-	_header_bar.color = Color(0.16, 0.19, 0.21, 1.0)
+	_header_bar.color = UiTheme.BG_HEADER
 	_header_bar.position = Vector2(1, 1)
-	_header_bar.size = Vector2(panel_size.x - 2, 30)
+	_header_bar.size = Vector2(panel_size.x - 2, 28)
 	_header_bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_header_bar)
+
+	var accent_line := ColorRect.new()
+	accent_line.color = UiTheme.AMBER
+	accent_line.position = Vector2(1, 29)
+	accent_line.size = Vector2(panel_size.x - 2, 2)
+	accent_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(accent_line)
 
 	var title = Label.new()
 	title.text = title_text
 	title.position = Vector2(10, 6)
-	title.add_theme_font_size_override("font_size", 12)
-	title.modulate = Color(0.88, 0.93, 0.94)
+	title.add_theme_font_size_override("font_size", 11)
+	title.modulate = Color(0.95, 0.85, 0.55)
 	add_child(title)
 
 	var close_btn = Button.new()
@@ -60,6 +63,7 @@ func _setup_frame(title_text: String, panel_size: Vector2 = Vector2(360, 300)) -
 	close_btn.position = Vector2(panel_size.x - 28, 3)
 	close_btn.size = Vector2(24, 24)
 	close_btn.add_theme_font_size_override("font_size", 13)
+	UiTheme.apply_button_style(close_btn)
 	close_btn.pressed.connect(func():
 		visible = false
 		close_requested.emit()

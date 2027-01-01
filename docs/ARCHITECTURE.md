@@ -21,6 +21,7 @@
 * `docs/ROADMAP.md` — aktualny stan faz (`DONE` / `ACTIVE`), lista zadań i `Log zmian`.
 * `docs/IDEAS.md` — skrzynka na luźne pomysły między sesjami (`Nowe` / `Zaakceptowane` / `Odrzucone`).
 * `docs/ARCHITECTURE.md` — ten plik (mapa plików i odpowiedzialności).
+* `docs/ASSETS_SPEC.md` — specyfikacja wszystkich wymaganych grafik 2D i plików audio (aktualizowana na bieżąco przy nowych modułach/obiektach).
 
 ---
 
@@ -57,6 +58,7 @@
 
 ### `/scripts/ui` (Interfejs globalny)
 * `scripts/ui/main_menu.gd` — logika Menu Głównego (`scenes/main_menu.tscn`).
+* `scripts/ui/ui_theme.gd` — wspólne style *Cassette Futurism* (`StyleBoxFlat` dla paneli, przycisków i pasków postępu).
 
 ### `/scripts/panels` (Karty systemów — Tactile UI)
 * `scripts/panels/panel_base.gd` — wspólna klasa bazowa kart (ramka, dźwięk kliknięcia `AudioStreamWAV`, timer odświeżania `0.1 s`, przycisk `ZAMKNIJ [E]`).

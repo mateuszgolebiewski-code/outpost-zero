@@ -3,9 +3,44 @@ extends Node
 # SaveManager: Zapis i wczytanie stanu gry (user://savegame.json), flagi startowe menu i reset Nowej Gry.
 
 const SAVE_PATH: String = "user://savegame.json"
+const OPTIONS_PATH: String = "user://options.json"
 
 var pending_load: bool = false
 var start_in_editor: bool = false
+
+var npc_count: int = 8
+var random_faults_enabled: bool = true
+
+func _ready() -> void:
+	load_options()
+
+func save_options() -> bool:
+	var f = FileAccess.open(OPTIONS_PATH, FileAccess.WRITE)
+	if not f:
+		return false
+	f.store_string(JSON.stringify({
+		"npc_count": npc_count,
+		"random_faults_enabled": random_faults_enabled
+	}, "\t"))
+	f.close()
+	return true
+
+func load_options() -> void:
+	if not FileAccess.file_exists(OPTIONS_PATH):
+		return
+	var f = FileAccess.open(OPTIONS_PATH, FileAccess.READ)
+	if not f:
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	npc_count = clampi(int(parsed.get("npc_count", 8)), 0, 20)
+	random_faults_enabled = bool(parsed.get("random_faults_enabled", true))
+
+func delete_save() -> void:
+	if has_save():
+		DirAccess.remove_absolute(SAVE_PATH)
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)

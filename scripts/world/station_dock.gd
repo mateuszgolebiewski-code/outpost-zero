@@ -8,6 +8,7 @@ const WorldRendererScript = preload("res://scripts/world/world_renderer.gd")
 const NpcTrafficScript = preload("res://scripts/world/npc_traffic.gd")
 const MarketSystemScript = preload("res://scripts/world/market_system.gd")
 const PanelStationScene = preload("res://scenes/panels/panel_station.tscn")
+const UiTheme = preload("res://scripts/ui/ui_theme.gd")
 
 @export var dock_radius: float = 160.0
 @export var safe_dock_speed: float = 40.0
@@ -46,9 +47,12 @@ func _ready() -> void:
 	map_data = MapDataScript.new()
 	map_data.load_from_json()
 
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	var npc_target: int = save_mgr.npc_count if save_mgr else 8
+
 	npc_traffic = NpcTrafficScript.new()
 	npc_traffic.name = "NpcTraffic"
-	npc_traffic.initialize(map_data)
+	npc_traffic.initialize(map_data, npc_target)
 	add_child(npc_traffic)
 
 	market_system = MarketSystemScript.new()
@@ -93,6 +97,7 @@ func _build_hud() -> void:
 	status_panel = Panel.new()
 	status_panel.position = Vector2(12, 232)
 	status_panel.size = Vector2(380, 72)
+	UiTheme.apply_panel_style(status_panel)
 	ui_layer.add_child(status_panel)
 
 	status_label = Label.new()
@@ -109,6 +114,7 @@ func _build_hud() -> void:
 	terminal_btn.size = Vector2(360, 24)
 	terminal_btn.add_theme_font_size_override("font_size", 10)
 	terminal_btn.visible = false
+	UiTheme.apply_button_style(terminal_btn)
 	terminal_btn.pressed.connect(_toggle_station_terminal)
 	status_panel.add_child(terminal_btn)
 

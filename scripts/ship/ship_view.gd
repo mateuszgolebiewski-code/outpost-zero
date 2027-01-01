@@ -87,6 +87,9 @@ func _ready() -> void:
 	DisplayServer.window_set_position(Vector2i(0, 0))
 
 	sim = get_node_or_null("/root/ShipSimulation")
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if save_mgr:
+		random_faults_enabled = save_mgr.random_faults_enabled
 	Engine.time_scale = 1.0
 
 	gravity_scale = 0.0

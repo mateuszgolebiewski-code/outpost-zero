@@ -4,7 +4,7 @@
 > 1. Zawsze czytaj `docs/GDD.md`, `docs/TDD.md`, `docs/ARCHITECTURE.md` i ten plik przed pisaniem kodu.  
 > 2. Pracuj wyłącznie nad **bieżącą fazą** (Active Phase). Nie generuj systemów z przyszłych faz.  
 > 3. Nie łącz logiki symulacji (`ShipSimulation`) z węzłami UI (`Control`).  
-> 4. Po ukończeniu zadania zaznacz `[x]`, krótko dopisz zmienione pliki w sekcji Log i zaktualizuj `docs/ARCHITECTURE.md`, jeśli zmieniła się struktura plików.
+> 4. Po ukończeniu zadania zaznacz `[x]`, krótko dopisz zmienione pliki w sekcji Log, zaktualizuj `docs/ARCHITECTURE.md` (jeśli zmieniła się struktura plików) oraz `docs/ASSETS_SPEC.md` (jeśli doszły nowe obiekty wymagające grafiki/audio).
 
 ---
 
@@ -69,12 +69,12 @@
 - [x] System zapisu i wczytania stanu gry (`user://savegame.json`: statek, moduły, kredyty, ekwipunek, aktywny kontrakt).
 - [x] Bezpośrednie przejście do edytora świata z poziomu Menu Głównego i powrót do menu.
 
-## Faza 10: Szlify HUD, Opcje i Specyfikacja Assetów (ACTIVE)
-- [ ] Dokument `docs/ASSETS_SPEC.md` (konkretne cechy modeli 2D w rzucie prostokątnym, rozdzielczości w px, formaty, nazwy plików i foldery docelowe w `assets/sprites/`).
-- [ ] Odświeżenie HUD i okien w kierunku docelowej estetyki *Cassette Futurism* (spójna paleta, pasy ostrzegawcze, czytelniejsze paski i kontrolki).
-- [ ] Okno **OPCJE** w Menu Głównym (m.in. suwak ilości statków NPC oraz konfiguracja zapisu).
+## Faza 10: Szlify HUD, Opcje i Specyfikacja Assetów (DONE)
+- [x] Dokument `docs/ASSETS_SPEC.md` (konkretne cechy modeli 2D w rzucie prostokątnym, rozdzielczości w px, formaty, nazwy plików i foldery docelowe w `assets/sprites/`).
+- [x] Odświeżenie HUD i okien w kierunku docelowej estetyki *Cassette Futurism* (spójna paleta, pasy ostrzegawcze, czytelniejsze paski i kontrolki).
+- [x] Okno **OPCJE** w Menu Głównym (m.in. suwak ilości statków NPC oraz konfiguracja zapisu).
 
-## Faza 11: Skala Układu, Grawitacja i Time Warp 3000x
+## Faza 11: Skala Układu, Grawitacja i Time Warp 3000x (ACTIVE)
 - [ ] Zwiększenie skali układu planetarnego oraz przebudowa Time Warp do `3000x` (bezpieczny krok symulacji bez psucia fizyki i timerów UI).
 - [ ] Parametry fizyczne obiektów (masa gwiazdy, planet, baz i statków) oraz przyciąganie grawitacyjne (SOI) z wektorem grawitacji na HUD.
 
@@ -111,3 +111,6 @@
 - `[FAZA 8B]` Dodano giełdę surowców (`scripts/world/market_system.gd`, zakładka `GIEŁDA` z wykresem cen w `panel_station.gd`) oraz terminal automatyzacji (`panel_automation.tscn/.gd`, `[U]`, reguły `IF/THEN` w `ship_simulation.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
 - `[FAZA 9]` Dodano `SaveManager` (`scripts/core/save_system.gd`), Menu Główne (`scenes/main_menu.tscn`, `scripts/ui/main_menu.gd`), menu pauzy/zapisu pod `[ESC]` w `ship_hud.gd` oraz bezpośrednie wejście do Edytora Świata z menu i powrót (`map_editor.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
 - `[ROADMAPA]` Rozbudowano `docs/ROADMAP.md` o Fazy 10–14 na podstawie zaakceptowanych pomysłów z `docs/IDEAS.md`.
+- `[FAZA 10 - ASSETS]` Utworzono `docs/ASSETS_SPEC.md` (specyfikacja 2D sprite'ów, wymiarów, formatów, folderów docelowych i audio) oraz dodano obowiązek jej bieżącej aktualizacji do instrukcji w `ROADMAP.md` i `ARCHITECTURE.md`.
+- `[FAZA 10 - HUD]` Dodano `scripts/ui/ui_theme.gd` i odświeżono HUD, dolny pasek telemetrii (z diodami LED), `station_dock.gd` oraz `panel_base.gd` w stylu *Cassette Futurism*. Zaktualizowano `ARCHITECTURE.md`.
+- `[FAZA 10 - OPCJE]` Dodano okno **OPCJE** w `main_menu.gd` (suwak liczby NPC `0–20`, przełącznik losowych awarii, usuwanie zapisu), zapis/odczyt opcji w `save_system.gd` (`user://options.json`) oraz obsługę w `npc_traffic.gd` i `ship_view.gd`.
