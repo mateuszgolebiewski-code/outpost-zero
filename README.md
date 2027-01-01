@@ -2,18 +2,19 @@
 
 Symulator inżynieryjny i logistyczny 2D (Hard Sci-Fi / *Cassette Futurism*) tworzony w **Godot 4.8 (GDScript)**.
 
-Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Układu Słonecznego: zarządzasz bezwładnością statku i środkiem ciężkości ładunku, diagnozujesz oraz ręcznie naprawiasz awarie na panelach systemów, handlujesz surowcami, automatyzujesz alarmy i rozbudowujesz swoją jednostkę.
+Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Układu Słonecznego: zarządzasz bezwładnością statku i środkiem ciężkości ładunku, diagnozujesz oraz ręcznie naprawiasz awarie na panelach systemów, wydobywasz surowce z pól asteroid, handlujesz na giełdzie i rozbudowujesz swoją jednostkę.
 
 ---
 
-## Aktualny stan projektu (Fazy 0–9 ukończone — Wczesny Prototyp)
+## Aktualny stan projektu (Fazy 0–12.5 ukończone)
 
-* **System gry (`main_menu.tscn` + `SaveManager`):** Menu Główne (*Nowa Gra*, *Wczytaj Grę*, *Edytor Świata*, *Wyjście*), zapis i odczyt postępów do `user://savegame.json` oraz menu pauzy pod `[ESC]`.
-
-* **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i systemy statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`, `radar_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), kredyty, zapasy naprawcze, klasy statków, poziomy modułów, ładunek handlowy i reguły automatyzacji `IF/THEN`.
-* **Przeciągane okna (Tactile UI, natywne `1920×1080`):** Dedykowane panele dla rozdzielni, chłodzenia, reaktora, RCS, O2, silnika, radaru, kokpitu (`[K]`), multimetru/warsztatu (`[M]`), automatyzacji (`[U]`) i terminala stacji (`[B]`) — wszystkie można otwierać równocześnie, przesuwać myszką i zamykać przyciskiem `×`.
-* **Radar i ruch NPC (`panel_radar.tscn` + `npc_traffic.gd`):** Zasięg radaru zależny od zasilania, wzmocnienia i ulepszenia anteny; 8 statków NPC kursujących między stacjami, widocznych na mapie i liście kontaktów w zasięgu radaru.
-* **Giełda i Terminal Stacji (`panel_station.tscn` + `market_system.gd`):** Tablica zleceń, wykresy cen 4 surowców (`H2`, `MET`, `ELC`, `PRT`) z kupnem/sprzedażą, ulepszenia 5 modułów, progresja klas statków (`SKIFF-1` -> `HAULER-MK2` -> `BEHEMOTH-IX`) oraz sklep serwisowy.
+* **System gry (`main_menu.tscn` + `SaveManager`):** Menu Główne (*Nowa Gra*, *Wczytaj Grę*, *Edytor Świata*, *Opcje*, *Wyjście*), zapis i odczyt postępów (`user://savegame.json`), konfiguracja opcji (`user://options.json` — liczba NPC `0–20`, precyzyjny suwak częstotliwości awarii `0.00–1.00`) oraz pełna pauza pod `[ESC]`.
+* **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i systemy statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`, `radar_01`, `mining_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), HP kadłuba, stopniową degradację uszkodzonych modułów, kredyty, zapasy naprawcze, klasy statków, poziomy modułów, ładunek handlowy i reguły automatyzacji `IF/THEN`.
+* **Przeciągane okna (Tactile UI, styl *Cassette Futurism*, `1920×1080`):** Dedykowane panele dla rozdzielni, chłodzenia, reaktora, RCS, O2, silnika, radaru, górnictwa (`[G]`), kokpitu (`[K]`), multimetru/warsztatu (`[M]`), automatyzacji (`[U]`) i terminala stacji (`[B]`) — wszystkie można otwierać równocześnie, przesuwać myszką i zamykać przyciskiem `×`.
+* **Skala Układu, Grawitacja i Widok Radarowy:** Układ planetarny z masą i grawitacją SOI gwiazdy `SOL` oraz planet, bezpiecznym Time Warpem do `3000x`, sprite'ami 2D (`assets/sprites/`) oraz automatycznym przełączaniem na czytelne ikony radarowe przy dużym oddaleniu kamery (`zoom < 0.08`).
+* **Górnictwo (`panel_mining.tscn` + `map_data.gd`):** Proceduralne pola asteroid rudy (`MET`) i szczątków (`ZŁOM`), automatyczny laser wydobywczy bliskiego zasięgu (wyłączający się przy pełnej ładowni) oraz łatanie kadłuba ze złomu.
+* **Radar i ruch NPC (`panel_radar.tscn` + `npc_traffic.gd`):** Zasięg radaru zależny od zasilania, wzmocnienia i ulepszenia anteny; statki NPC kursujące między stacjami, widoczne na mapie i liście kontaktów w zasięgu radaru.
+* **Giełda i Terminal Stacji (`panel_station.tscn` + `market_system.gd`):** Tablica zleceń (z odświeżaniem ręcznym i okresowym), wykresy cen 4 surowców (`H2`, `MET`, `ELC`, `PRT`), ulepszenia 6 modułów, progresja klas statków (`SKIFF-1` -> `HAULER-MK2` -> `BEHEMOTH-IX`) oraz serwis kadłuba i części.
 
 ---
 
@@ -23,18 +24,19 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 * `W` / `S` (lub `↑` / `↓`) — ciąg główny / wsteczny
 * `A` / `D` (lub `←` / `→`) — obrót (RCS)
 * `Spacja` — automatyczne hamowanie (RCS)
-* `Kółko myszy` — zoom (przy `>= 1.2x` aktywuje się tryb wnętrza i klikalne hotspoty systemów)
+* `Kółko myszy` — zoom (`< 0.08x` widok radarowy, `>= 1.2x` tryb wnętrza i klikalne hotspoty systemów)
 * `Środkowy przycisk myszy (MMB)` — przesuwanie kamery
 * `F` — wyśrodkowanie i zablokowanie kamery na statku
 
 ### Panele, systemy i stacja
-* `LPM` (na podświetlonym module przy zoomie `>= 1.2x`) — otwarcie karty systemu (w tym `RADAR`)
+* `LPM` (na podświetlonym module przy zoomie `>= 1.2x`) — otwarcie karty systemu (w tym `RADAR` i `GÓRNICTWO`)
 * `K` — karta kokpitu (sterowanie lotem myszką)
+* `G` — moduł górniczy i naprawa kadłuba
 * `M` — multimetr i warsztat awaryjny
 * `U` — terminal automatyzacji (reguły `IF / THEN`)
 * `B` (po zadokowaniu) — Terminal Stacji (zlecenia, giełda, moduły, flota, serwis)
 * `E` — zamknięcie otwartych paneli systemowych
-* `ESC` — menu pauzy / zapis gry / powrót do Menu Głównego
+* `ESC` — pauza gry / zapis / powrót do Menu Głównego
 * `C` — zmiana slotu ładunku (`BRAK` / `PRZÓD` / `TYŁ LEWO` / `TYŁ PRAWO`) i przeliczenie `CoM`
 * `T` — linia predykcji toru lotu
 * `,` / `.` (lub `[` / `]`) — Time Warp (`1x`–`3000x`)
@@ -43,11 +45,13 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 
 ---
 
-## Dokumentacja i struktura projektu
+## Dokumentacja i strona gry
 
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — pełna mapa plików i odpowiedzialności skryptów/scen
+* [docs/ASSETS_SPEC.md](docs/ASSETS_SPEC.md) — specyfikacja wszystkich grafik 2D i plików audio
 * [docs/ROADMAP.md](docs/ROADMAP.md) — fazy rozwoju i log zmian
 * [docs/GDD.md](docs/GDD.md) & [docs/TDD.md](docs/TDD.md) — dokumentacja projektowa i techniczna
+* [web/index.html](web/index.html) — statyczna strona prezentacyjna gry w stylu karty Steam
 
 ---
 
