@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/ship_view.gd" id="1_ship"]
+
+[node name="ShipView" type="RigidBody2D"]
+script = ExtResource("1_ship")

@@ -1,0 +1,56 @@
+# ROADMAP: OUTPOST ZERO: HAULER & RIG
+
+> **Instrukcja dla Agenta AI:**  
+> 1. Zawsze czytaj `docs/GDD.md`, `docs/TDD.md` i ten plik przed pisaniem kodu.  
+> 2. Pracuj wyłącznie nad **bieżącą fazą** (Active Phase). Nie generuj systemów z przyszłych faz.  
+> 3. Nie łącz logiki symulacji (`ShipSimulation`) z węzłami UI (`Control`).  
+> 4. Po ukończeniu zadania zaznacz `[x]` i krótko dopisz zmienione pliki w sekcji Log.
+
+---
+
+## Faza 0: Fundamenty projektu (DONE)
+- [x] Inicjalizacja projektu Godot 4.x (`project.godot`).
+- [x] Utworzenie struktury folderów:
+  - `/docs` (`GDD.md`, `TDD.md`, `ROADMAP.md`)
+  - `/scripts/core` (klasy bazowe, symulacja, graf)
+  - `/scripts/panels` (logika UI kart)
+  - `/scripts/ship` (widok i fizyka statku)
+  - `/scripts/world` (stacje, układ planetarny, dokowanie)
+  - `/scenes/panels` (sceny `.tscn` kart systemów)
+  - `/scenes/ship` (przekrój statku 2D)
+  - `/data` (pliki JSON / `.tres`)
+  - `/assets/audio`, `/assets/sprites`
+- [x] Konfiguracja `.gitignore` pod Godota.
+
+## Faza 1: Rdzeń symulacji (Core Graph – bez grafiki) (DONE)
+- [x] Klasa `SystemNode` (`id`, `node_type`, `inputs`, `outputs`, `is_enabled`, `health`, `voltage_in`, `pressure_in`, `fault_state`).
+- [x] Autoload `ShipSimulation` z `Timerem` (tick co `0.2 s`) i funkcją propagacji przepływu.
+- [x] Testowy obwód: `battery_01 -> breaker_01 -> fuse_01 -> pump_01`.
+- [x] Weryfikacja w konsoli (`print`): wyłączenie `breaker_01` lub uszkodzenie `fuse_01` odcina `pump_01`.
+
+## Faza 2: Pierwsza interaktywna karta (Rozdzielnia – Tactile UI) (DONE)
+- [x] Scena `res://scenes/panels/panel_breaker_box.tscn` (placeholderowe grafiki `ColorRect` / `Button`).
+- [x] Hebelek `breaker_01` (przełączanie ON/OFF -> wywołanie `ShipSimulation`).
+- [x] Gniazdo bezpiecznika `fuse_01` (wizualny stan OK/SPALONY + przycisk wymiany na nowy).
+- [x] Kontrolka LED i prosta etykieta napięcia podpięte pod `voltage_in`.
+- [x] Dźwięk kliknięcia przy przełączaniu (proceduralny `AudioStreamWAV`).
+
+## Faza 3: Przekrój statku 2D i lot (DONE)
+- [x] Scena `res://scenes/ship/ship_view.tscn` z klikalną ikoną rozdzielni otwierającą `panel_breaker_box` (oraz 5 dodatkowymi hotspotami systemów przy zoomie `>= 1.2x`).
+- [x] Prosty `RigidBody2D` z lotem 2D (wektory ciągu, bezwładność, Time Warp, predykcja toru lotu) i układem stacji do zadokowania (`data/system_map.json`, edytor `F2`).
+- [x] Przeliczanie środka ciężkości (`center_of_mass`) przy dodaniu/usunięciu testowego kontenera (`[C]`).
+
+## Faza 4: Pierwsza pełna pętla (Vertical Slice) (DONE)
+- [x] Losowa awaria bezpiecznika (`fuse_01`) podczas przelotu (przepięcie / przegrzanie / twarde lądowanie).
+- [x] Ekwipunek zapasowych bezpieczników w `ShipSimulation` (wymiana zużywa zapasowy bezpiecznik).
+- [x] Dokowanie, rozładunek kontenera, wypłata kredytów i zakup zapasowego bezpiecznika na stacji.
+
+---
+
+## Log zmian (uzupełnia agent)
+- `[INIT]` Utworzono GDD.md, TDD.md, ROADMAP.md.
+- `[FAZA 0–1]` Zainicjalizowano projekt Godot 4, strukturę folderów, `.gitignore`, `SystemNode`, `ShipSimulation`, `TestCircuit` (`scripts/core/*`).
+- `[FAZA 2–3]` Zaimplementowano `panel_breaker_box.gd`, `ship_view.gd`, `station_dock.gd`, `data/system_map.json` oraz `scenes/main.tscn`.
+- `[PORZĄDKI]` Uporządkowano `docs/ROADMAP.md`, odhaczono Fazy 0–3 i ustawiono Fazę 4 jako aktywną.
+- `[FAZA 2–3 POLISH]` Dodano sceny `scenes/panels/panel_breaker_box.tscn` i `scenes/ship/ship_view.tscn`, dopasowano układ panelu rozdzielni (360×340 + przycisk zamknięcia), dodano proceduralny dźwięk kliknięcia (`AudioStreamWAV`) oraz wyciszono powtarzalne logi w `ship_simulation.gd`.
+- `[FAZA 4]` Dodano `credits`, `spare_fuses` i `fuse_price` do `ShipSimulation`, losowe przepalenie `fuse_01` w `ship_view.gd`, zużywanie zapasowych bezpieczników w `panel_breaker_box.gd` oraz przycisk zakupu bezpiecznika na stacji w `station_dock.gd`.
