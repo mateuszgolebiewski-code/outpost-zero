@@ -320,8 +320,9 @@ func _refresh_ui() -> void:
 			st_type = str(dock_node.map_data.stations[dock_node.docked_index].get("type", "HUB"))
 			st_fac = str(dock_node.map_data.stations[dock_node.docked_index].get("faction", "UN"))
 		var fac_r: int = sim.get_faction_rep(st_fac) if sim.has_method("get_faction_rep") else sim.reputation
-		contract_info_label.text = "[%s | %s] ZLEC: %d/4 | WOLNE: %.1f/%.0ft | CR: %d | REP: %d" % [
-			st_fac, st_type, active_cnt, free_cap, cap, sim.credits, fac_r
+		var s_mult: float = sim.get_streak_multiplier() if sim.has_method("get_streak_multiplier") else 1.0
+		contract_info_label.text = "[%s|%s] ZLEC:%d/4 | WOL:%.0f/%.0ft | CR:%d | REP:%d | x%.2f" % [
+			st_fac, st_type, active_cnt, free_cap, cap, sim.credits, fac_r, s_mult
 		]
 
 		var offers: Array = dock_node.contract_offers if dock_node else []
@@ -337,7 +338,7 @@ func _refresh_ui() -> void:
 			btn.disabled = not can_take
 			var heavy_tag: String = " [ZA CIĘŻKI!]" if too_heavy else ""
 			var d_txt: String = UiTheme.format_distance(float(o["dist"]))
-			var type_map := {"FREIGHT": "FRACHT", "FRAGILE": "DELIKATNY", "SALVAGE": "WRAK", "COMBAT": "BOJOWY"}
+			var type_map := {"FREIGHT": "FRACHT", "FRAGILE": "DELIKATNY", "SALVAGE": "WRAK", "COMBAT": "BOJOWY", "CONTRABAND": "KONTRAB."}
 			var t_tag: String = type_map.get(str(o.get("type", "FREIGHT")), "FRACHT")
 			btn.text = "[%s] %s\nDystans: %s | Masa: %.0ft | Wypłata: +%d CR%s" % [
 				t_tag, o["name"], d_txt, o["mass"], o["payout"], heavy_tag
@@ -366,8 +367,12 @@ func _refresh_ui() -> void:
 			market_sell_btn.disabled = owned <= 0
 
 	elif current_tab == 2:
-		ship_info_label.text = "STATEK: %s\nPaliwo: %.0f | Ciąg: %.0f | Ładowność: %.0ft | Kredyty: %d CR" % [
-			stats["name"], stats["max_fuel"], stats["thrust_force"], cap, sim.credits
+		var rk_m: Dictionary = sim.get_pilot_rank() if sim.has_method("get_pilot_rank") else {"title": "Kurier", "is_max": true}
+		var rk_str: String = str(rk_m["title"])
+		if not bool(rk_m.get("is_max", true)):
+			rk_str += " (-> %s: %d zl, %d REP)" % [rk_m["next_title"], int(rk_m["missing_deliveries"]), int(rk_m["missing_rep"])]
+		ship_info_label.text = "STATEK: %s | RANGA: %s\nPaliwo: %.0f | Ciąg: %.0f | Ład.: %.0ft | CR: %d" % [
+			stats["name"], rk_str, stats["max_fuel"], stats["thrust_force"], cap, sim.credits
 		]
 		for pair in _mod_defs:
 			var mod_id: String = pair[0]
@@ -388,10 +393,12 @@ func _refresh_ui() -> void:
 			buy_ship_btn.text = "MAKSYMALNA KLASA STATKU"
 			buy_ship_btn.disabled = true
 		else:
-			next_ship_label.text = "NASTĘPNA KLASA: %s\nPaliwo: %.0f | Ciąg: %.0f | Ładowność: %.0ft" % [
-				next_ship["name"], next_ship["base_fuel"], next_ship["base_thrust"], next_ship["base_cargo_cap"]
-			]
 			var price: int = int(next_ship["price"])
+			var miss_cr: int = maxi(0, price - sim.credits)
+			var miss_txt: String = ("Brakuje: %d CR" % miss_cr) if miss_cr > 0 else "GOTOWY DO ZAKUPU!"
+			next_ship_label.text = "NASTĘPNA KLASA: %s (%s)\nPaliwo: %.0f | Ciąg: %.0f | Ładowność: %.0ft" % [
+				next_ship["name"], miss_txt, next_ship["base_fuel"], next_ship["base_thrust"], next_ship["base_cargo_cap"]
+			]
 			buy_ship_btn.text = "KUP %s (%d CR)" % [next_ship["name"], price]
 			buy_ship_btn.disabled = sim.credits < price
 

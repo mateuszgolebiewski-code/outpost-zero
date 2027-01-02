@@ -146,7 +146,7 @@ func _draw() -> void:
 		var is_other_target: bool = false
 		if not is_tracked_target and "active_contracts" in dock_node:
 			for ac in dock_node.active_contracts:
-				if int(ac.get("target_idx", -1)) == i and (str(ac.get("type", "")) in ["FREIGHT", "FRAGILE"] or bool(ac.get("salvage_collected", false))):
+				if int(ac.get("target_idx", -1)) == i and (str(ac.get("type", "")) in ["FREIGHT", "FRAGILE", "CONTRABAND"] or bool(ac.get("salvage_collected", false))):
 					is_other_target = true
 					break
 
@@ -203,6 +203,19 @@ func _draw() -> void:
 		var radar_range: float = dock_node.sim.get_radar_range() if (dock_node.sim and dock_node.sim.has_method("get_radar_range")) else 0.0
 		if radar_range > 0.0:
 			draw_arc(s.global_position, radar_range, 0.0, TAU, 96, Color(0.2, 0.9, 0.55, 0.28), 1.6 * inv_zoom)
+			if "anomalies" in dock_node:
+				var ping_r: float = radar_range * 1.35
+				var p_wave: float = 0.5 + 0.5 * sin(dock_node.pulse_time * 4.5)
+				for an in dock_node.anomalies:
+					if bool(an.get("resolved", false)):
+						continue
+					var an_pos: Vector2 = an["pos"]
+					var d_an: float = s.global_position.distance_to(an_pos)
+					if d_an <= ping_r:
+						var an_col := Color(0.35, 0.92, 1.0, 0.35 + 0.45 * p_wave)
+						draw_arc(an_pos, 180.0 + 180.0 * p_wave, 0.0, TAU, 28, an_col, 1.8 * inv_zoom)
+						draw_circle(an_pos, 26.0 * clampf(inv_zoom * 0.25, 1.0, 6.0), Color(0.35, 0.92, 1.0, 0.7))
+						draw_string(font, an_pos + Vector2(22.0 * inv_zoom, -10.0 * inv_zoom), "SYGNAŁ SOS / ANOMALIA (%s)" % UiTheme.format_distance(d_an), HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), an_col)
 
 		if "mining_beam_target" in s and s.mining_beam_active:
 			var beam_tex := _get_tex("res://assets/sprites/ships/mining_beam.png")

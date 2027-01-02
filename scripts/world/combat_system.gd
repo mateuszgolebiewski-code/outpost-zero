@@ -222,15 +222,36 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 
 		e["pos"] += e["vel"] * dt
 
-	# 3. Wrogie statki NPC należące do wrogich frakcji (reputacja <= -30 lub ostrzelane)
+	# 3. Wrogie statki NPC należące do wrogich frakcji (reputacja <= -30 lub ostrzelane) oraz patrole kontrabandy
 	if dock and "npc_traffic" in dock and dock.npc_traffic and sim:
+		var contraband_factions: Array[String] = []
+		if "active_contracts" in dock:
+			for ac in dock.active_contracts:
+				if str(ac.get("type", "")) == "CONTRABAND":
+					var ofac: String = str(ac.get("oppose_faction", ""))
+					if not ofac.is_empty() and not contraband_factions.has(ofac):
+						contraband_factions.append(ofac)
 		for npc in dock.npc_traffic.npcs:
 			var n_fac: String = str(npc.get("faction", "UN"))
+			var n_pos: Vector2 = npc["pos"]
+			var dist_n: float = n_pos.distance_to(ship.global_position)
+			if not bool(npc.get("hostile_aggro", false)) and contraband_factions.has(n_fac) and dist_n < 4200.0 and not player_safe:
+				if not bool(npc.get("contraband_checked", false)):
+					npc["contraband_checked"] = true
+					if randf() < 0.65:
+						npc["hostile_aggro"] = true
+						sim.add_faction_rep(n_fac, -6)
+						sim.log_event("ALARM", "Patrol %s wykrył kontrabandę! (-6 REP %s)" % [n_fac, n_fac])
+						if "time_scale_idx" in ship and ship.time_scale_idx > 0:
+							ship._set_time_warp_idx(0)
+						var a_mgr_c = ship.get_node_or_null("/root/AudioManager")
+						if a_mgr_c:
+							a_mgr_c.play_sfx("alarm", 0.7)
+						if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
+							ship.hud.show_alert("ALARM! PATROL %s WYKRYŁ KONTRABANDĘ!" % n_fac, 4.5)
 			var is_hostile: bool = bool(npc.get("hostile_aggro", false)) or (sim.has_method("is_faction_hostile") and sim.is_faction_hostile(n_fac))
 			if not is_hostile:
 				continue
-			var n_pos: Vector2 = npc["pos"]
-			var dist_n: float = n_pos.distance_to(ship.global_position)
 			if dist_n < 6800.0 and not player_safe:
 				if "time_scale_idx" in ship and ship.time_scale_idx > 0:
 					ship._set_time_warp_idx(0)
@@ -256,11 +277,21 @@ func _on_enemy_destroyed(idx: int, ship: RigidBody2D, sim: Node, dock: Node) -> 
 	var c_uid: int = int(e.get("contract_uid", -1))
 	enemies.remove_at(idx)
 
+	var streak_bonus: int = 0
+	var s_mult: float = 1.0
 	if sim:
+		if is_bounty and sim.has_method("get_streak_multiplier"):
+			s_mult = sim.get_streak_multiplier()
+			streak_bonus = int(roundf(float(pay) * (s_mult - 1.0)))
+			pay += streak_bonus
+			sim.delivery_streak += 1
+			sim.total_deliveries += 1
 		sim.add_credits(pay)
 		sim.add_reputation(10)
 		sim.scrap_parts += 1
 		sim.log_event("COMBAT", "Zniszczono %s! +%d CR, +10 REP, +1 złom" % [e["name"], pay])
+		if streak_bonus > 0:
+			sim.log_event("CONTRACT", "BONUS SERII (x%.2f): +%d CR" % [s_mult, streak_bonus])
 	if dock and is_bounty:
 		if "active_contracts" in dock:
 			for ci in range(dock.active_contracts.size() - 1, -1, -1):

@@ -54,7 +54,16 @@ const SHIP_CLASSES: Array[Dictionary] = [
 
 var credits: int = 0
 var reputation: int = 0
+var delivery_streak: int = 0
+var total_deliveries: int = 0
 var faction_rep: Dictionary = {"UN": 0, "MCR": 0, "OPA": 0}
+
+const PILOT_RANKS: Array[Dictionary] = [
+	{"title": "Kurier", "deliveries": 0, "rep": -100},
+	{"title": "Starszy Inżynier", "deliveries": 4, "rep": 15},
+	{"title": "Kapitan Rigów", "deliveries": 10, "rep": 35},
+	{"title": "Legenda Pasa", "deliveries": 20, "rep": 60}
+]
 var hull_hp: float = 100.0
 var hull_max_hp: float = 100.0
 var spare_fuses: int = 2
@@ -649,6 +658,52 @@ func log_event(category: String, msg: String) -> void:
 
 func add_reputation(delta_rep: int) -> void:
 	reputation = clampi(reputation + delta_rep, -100, 100)
+
+func get_streak_multiplier() -> float:
+	if delivery_streak <= 0:
+		return 1.0
+	elif delivery_streak == 1:
+		return 1.1
+	elif delivery_streak == 2:
+		return 1.25
+	return 1.5
+
+func get_pilot_rank() -> Dictionary:
+	var cur_idx: int = 0
+	for i in range(PILOT_RANKS.size()):
+		var r: Dictionary = PILOT_RANKS[i]
+		if total_deliveries >= int(r["deliveries"]) and reputation >= int(r["rep"]):
+			cur_idx = i
+	var cur: Dictionary = PILOT_RANKS[cur_idx]
+	if cur_idx + 1 >= PILOT_RANKS.size():
+		return {
+			"title": cur["title"],
+			"next_title": "",
+			"missing_deliveries": 0,
+			"missing_rep": 0,
+			"is_max": true
+		}
+	var nxt: Dictionary = PILOT_RANKS[cur_idx + 1]
+	return {
+		"title": cur["title"],
+		"next_title": nxt["title"],
+		"missing_deliveries": maxi(0, int(nxt["deliveries"]) - total_deliveries),
+		"missing_rep": maxi(0, int(nxt["rep"]) - reputation),
+		"is_max": false
+	}
+
+func get_short_goal_text() -> String:
+	var next_ship := get_next_ship_info()
+	if not next_ship.is_empty():
+		var price: int = int(next_ship["price"])
+		var missing_cr: int = maxi(0, price - credits)
+		if missing_cr > 0:
+			return "CEL: %s — brakuje %d CR" % [next_ship["name"], missing_cr]
+		return "CEL: Możesz kupić %s!" % next_ship["name"]
+	var rk := get_pilot_rank()
+	if not bool(rk["is_max"]):
+		return "RANGA -> %s: brak %d zlec., %d REP" % [rk["next_title"], int(rk["missing_deliveries"]), int(rk["missing_rep"])]
+	return "Osiągnięto najwyższą rangę i klasę statku!"
 
 func add_faction_rep(faction: String, delta_rep: int) -> void:
 	var f: String = faction.to_upper()

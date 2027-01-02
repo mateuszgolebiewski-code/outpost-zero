@@ -46,6 +46,8 @@ var deliveries: int = 0
 var hard_impact_cooldown: float = 0.0
 var pulse_time: float = 0.0
 var _contracts_refresh_timer: float = 180.0
+var anomalies: Array[Dictionary] = []
+var _anomaly_respawn_timer: float = 90.0
 
 var ui_layer: CanvasLayer
 var status_panel: Panel
@@ -96,6 +98,7 @@ func _ready() -> void:
 	add_child(map_editor)
 
 	_build_hud()
+	_ensure_anomalies()
 	world_renderer.queue_redraw()
 	call_deferred("_handle_startup_flags")
 
@@ -231,6 +234,10 @@ func _physics_process(delta: float) -> void:
 		_contracts_refresh_timer = 180.0
 		if docked_index != -1:
 			_generate_contract_offers(docked_index)
+	_anomaly_respawn_timer -= world_dt
+	if _anomaly_respawn_timer <= 0.0:
+		_anomaly_respawn_timer = 90.0
+		_ensure_anomalies()
 
 	if not s:
 		status_label.text = "SIEĆ STACJI: Brak wykrytego statku!"
@@ -294,9 +301,94 @@ func _physics_process(delta: float) -> void:
 						c["target_pos"] = e["pos"]
 						break
 
+	if docked_index == -1 and not map_editor.editor_mode:
+		for i in range(anomalies.size() - 1, -1, -1):
+			var an: Dictionary = anomalies[i]
+			if bool(an.get("resolved", false)):
+				anomalies.remove_at(i)
+				continue
+			if s.global_position.distance_to(an["pos"]) <= 400.0:
+				_resolve_anomaly(i, s)
+
 	_sync_tracked_fields()
 	_update_status(s, current_zone, nearest_idx, nearest_dist, speed)
 	world_renderer.queue_redraw()
+
+func _ensure_anomalies() -> void:
+	if not map_data:
+		return
+	var target_count: int = 3
+	var factions := ["UN", "MCR", "OPA"]
+	var kinds := ["cargo_elc", "cargo_h2", "black_box", "ambush"]
+	var guard: int = 0
+	while anomalies.size() < target_count and guard < 20:
+		guard += 1
+		var ang: float = randf_range(0.0, TAU)
+		var dist: float = randf_range(16000.0, 95000.0)
+		var pos: Vector2 = map_data.star_pos + Vector2.RIGHT.rotated(ang) * dist
+		anomalies.append({
+			"pos": pos,
+			"kind": kinds[randi() % kinds.size()],
+			"faction": factions[randi() % factions.size()],
+			"resolved": false
+		})
+
+func _resolve_anomaly(idx: int, s: RigidBody2D) -> void:
+	var an: Dictionary = anomalies[idx]
+	an["resolved"] = true
+	var kind: String = str(an.get("kind", "black_box"))
+	var fac: String = str(an.get("faction", "UN"))
+	var a_mgr = get_node_or_null("/root/AudioManager")
+	var msg: String = ""
+	if kind == "cargo_elc":
+		if sim:
+			var stats: Dictionary = sim.get_ship_stats()
+			var cap: float = float(stats["cargo_capacity"])
+			if sim.get_trade_cargo_mass() + get_total_contract_cargo_mass() + 0.5 <= cap:
+				sim.trade_cargo["ELC"] = int(sim.trade_cargo.get("ELC", 0)) + 1
+				msg = "ANOMALIA: Odzyskano kontener +1 ELC!"
+			else:
+				sim.add_credits(180)
+				msg = "ANOMALIA: Sprzedano dane ładunku (+180 CR)!"
+			sim.log_event("TRADE", msg)
+		if a_mgr:
+			a_mgr.play_sfx("dock_clamp", 0.6)
+	elif kind == "cargo_h2":
+		if sim:
+			var stats_h: Dictionary = sim.get_ship_stats()
+			var cap_h: float = float(stats_h["cargo_capacity"])
+			if sim.get_trade_cargo_mass() + get_total_contract_cargo_mass() + 2.0 <= cap_h:
+				sim.trade_cargo["H2"] = int(sim.trade_cargo.get("H2", 0)) + 2
+				msg = "ANOMALIA: Odzyskano zbiorniki +2 H2!"
+			else:
+				sim.add_credits(120)
+				msg = "ANOMALIA: Sprzedano odzyskane paliwo (+120 CR)!"
+			sim.log_event("TRADE", msg)
+		if a_mgr:
+			a_mgr.play_sfx("dock_clamp", 0.6)
+	elif kind == "black_box":
+		if sim:
+			sim.add_credits(350)
+			if sim.has_method("add_faction_rep"):
+				sim.add_faction_rep(fac, 6)
+			msg = "ANOMALIA: Czarna skrzynka %s (+350 CR, +6 REP)" % fac
+			sim.log_event("CONTRACT", msg)
+		if a_mgr:
+			a_mgr.play_sfx("dock_clamp", 0.65)
+	else:
+		if combat_system:
+			var spawn_p: Vector2 = an["pos"] + Vector2.RIGHT.rotated(randf_range(0.0, TAU)) * 900.0
+			combat_system.spawn_bounty_enemy(spawn_p, 420, 0, -1)
+		if "time_scale_idx" in s and s.time_scale_idx > 0:
+			s._set_time_warp_idx(0)
+		msg = "ZASADZKA PIRATÓW! Fałszywy sygnał SOS!"
+		if sim:
+			sim.log_event("ALARM", msg)
+		if a_mgr:
+			a_mgr.play_sfx("alarm", 0.78)
+	if "hud" in s and s.hud and s.hud.has_method("show_alert"):
+		s.hud.show_alert(msg, 4.5)
+	anomalies.remove_at(idx)
 
 func _on_dock_btn_pressed() -> void:
 	var s = _find_ship()
@@ -305,14 +397,15 @@ func _on_dock_btn_pressed() -> void:
 	if docked_index != -1:
 		_undock_ship()
 	elif _last_zone_idx != -1 and s.linear_velocity.length() <= safe_dock_speed:
-		_on_dock_established(s, _last_zone_idx)
+		var dock_spd: float = s.linear_velocity.length()
+		_on_dock_established(s, _last_zone_idx, dock_spd)
 
 func _undock_ship() -> void:
 	docked_index = -1
 	if station_panel:
 		station_panel.visible = false
 
-func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
+func _on_dock_established(s: RigidBody2D, station_idx: int, dock_speed: float = 99.0) -> void:
 	docked_index = station_idx
 	s.linear_velocity = Vector2.ZERO
 	s.angular_velocity = 0.0
@@ -322,21 +415,44 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 	if audio_mgr:
 		audio_mgr.play_sfx("dock_clamp", 0.7)
 
+	# Bonus za styl: Miękkie Dokowanie (< 12 jedn./s)
+	if sim and dock_speed < 12.0:
+		sim.add_credits(30)
+		sim.log_event("CONTRACT", "BONUS: Miękkie Dokowanie (%.1f jedn./s): +30 CR" % dock_speed)
+		if "hud" in s and s.hud and s.hud.has_method("show_alert"):
+			s.hud.show_alert("BONUS: MIĘKKIE DOKOWANIE! +30 CR", 3.8)
+
 	var completed_any: bool = false
 	for i in range(active_contracts.size() - 1, -1, -1):
 		var c: Dictionary = active_contracts[i]
 		var c_type: String = str(c.get("type", "FREIGHT"))
 		var tgt_idx: int = int(c.get("target_idx", -1))
-		if tgt_idx == station_idx and (c_type in ["FREIGHT", "FRAGILE"] or (c_type == "SALVAGE" and bool(c.get("salvage_collected", false)))):
+		if tgt_idx == station_idx and (c_type in ["FREIGHT", "FRAGILE", "CONTRABAND"] or (c_type == "SALVAGE" and bool(c.get("salvage_collected", false)))):
 			var base_pay: int = int(c.get("payout", 500))
 			var final_pay: int = base_pay
 			var rep_gain: int = 5
+			var frag_perfect: bool = false
+			var frag_damaged: bool = false
+			var frag_bonus: int = 0
 			if c_type == "FRAGILE":
 				var integ: float = float(c.get("fragile_integrity", 100.0))
 				final_pay = int(roundf(float(base_pay) * (integ / 100.0)))
 				rep_gain = 8 if integ >= 80.0 else 2
+				if integ >= 100.0:
+					frag_perfect = true
+					frag_bonus = int(roundf(float(base_pay) * 0.20))
+					final_pay += frag_bonus
+				else:
+					frag_damaged = true
 			elif c_type == "SALVAGE":
 				rep_gain = 9
+			elif c_type == "CONTRABAND":
+				rep_gain = 12
+			var streak_mult: float = sim.get_streak_multiplier() if (sim and sim.has_method("get_streak_multiplier")) else 1.0
+			var streak_bonus: int = 0
+			if not frag_damaged and streak_mult > 1.0:
+				streak_bonus = int(roundf(float(final_pay) * (streak_mult - 1.0)))
+				final_pay += streak_bonus
 			if sim:
 				var st_fac: String = str(map_data.stations[station_idx].get("faction", "UN"))
 				sim.add_credits(final_pay)
@@ -344,14 +460,31 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 					sim.add_faction_rep(st_fac, rep_gain)
 				else:
 					sim.add_reputation(rep_gain)
+				if frag_damaged:
+					sim.delivery_streak = 0
+				else:
+					sim.delivery_streak += 1
+				sim.total_deliveries += 1
 				sim.log_event("CONTRACT", "Ukończono [%s]: +%d CR, +%d REP (%s)" % [str(c.get("name", "")), final_pay, rep_gain, st_fac])
+				if frag_perfect:
+					sim.log_event("CONTRACT", "BONUS: Delikatny Ładunek 100%%: +%d CR" % frag_bonus)
+				if streak_bonus > 0:
+					sim.log_event("CONTRACT", "BONUS SERII (x%.2f): +%d CR" % [streak_mult, streak_bonus])
+				if c_type == "CONTRABAND":
+					var opp_fac: String = str(c.get("oppose_faction", ""))
+					if not opp_fac.is_empty() and randf() < 0.70:
+						sim.add_faction_rep(opp_fac, -10)
+						sim.log_event("ALARM", "Kontrola celna %s wykryła kontrabandę! (-10 REP %s)" % [opp_fac, opp_fac])
+					else:
+						sim.log_event("TRADE", "Kontrabanda dostarczona bez wykrycia!")
 			else:
 				credits += final_pay
 			deliveries += 1
 			active_contracts.remove_at(i)
 			completed_any = true
 			if "hud" in s and s.hud and s.hud.has_method("show_alert"):
-				s.hud.show_alert("ZLECENIE UKOŃCZONE! +%d CR | +%d REPUTACJI" % [final_pay, rep_gain], 4.5)
+				var bonus_txt: String = " [SERIA x%.2f]" % streak_mult if streak_bonus > 0 else (" [100% BONUS]" if frag_perfect else "")
+				s.hud.show_alert("ZLECENIE UKOŃCZONE! +%d CR | +%d REP%s" % [final_pay, rep_gain, bonus_txt], 4.5)
 
 	if completed_any:
 		tracked_contract_idx = clampi(tracked_contract_idx, 0, maxi(0, active_contracts.size() - 1))
@@ -383,14 +516,21 @@ func _generate_contract_offers(origin_idx: int) -> void:
 		candidates.append({"idx": i, "name": map_data.stations[i]["name"], "dist": dist})
 
 	candidates.shuffle()
+	var origin_fac: String = str(map_data.stations[origin_idx].get("faction", "UN"))
 	var rep_bonus_mult: float = 1.0 + (clampf(float(sim.reputation), -100.0, 100.0) / 100.0) * 0.15 if sim else 1.0
 	var count: int = mini(4, candidates.size())
 	for i in range(count):
 		var c: Dictionary = candidates[i]
 		var dist: float = c["dist"]
+		var tgt_fac: String = str(map_data.stations[c["idx"]].get("faction", "UN"))
+		var opp_fac: String = ""
 		var c_type: String = "FREIGHT"
 		if i == 1:
-			c_type = "FRAGILE"
+			if tgt_fac != origin_fac and randf() < 0.60:
+				c_type = "CONTRABAND"
+				opp_fac = origin_fac
+			else:
+				c_type = "FRAGILE"
 		elif i == 2:
 			c_type = "SALVAGE"
 		elif i == 3:
@@ -403,6 +543,10 @@ func _generate_contract_offers(origin_idx: int) -> void:
 
 		if c_type == "FRAGILE":
 			base_pay *= 1.40
+		elif c_type == "CONTRABAND":
+			mass_t = clampf(roundf(3.0 + randf_range(0.0, 10.0)), 3.0, 14.0)
+			base_pay = (220.0 + (dist / 1000.0) * 6.5 + mass_t * 22.0) * 2.0
+			label_name = "%s (%s->%s)" % [c["name"], origin_fac, tgt_fac]
 		elif c_type == "SALVAGE":
 			mass_t = 2.0
 			var ang: float = randf_range(0.0, TAU)
@@ -429,6 +573,7 @@ func _generate_contract_offers(origin_idx: int) -> void:
 			"target_idx": c["idx"],
 			"target_pos": target_pos,
 			"origin_idx": origin_idx,
+			"oppose_faction": opp_fac,
 			"name": label_name,
 			"dist": dist,
 			"mass": mass_t,
@@ -476,8 +621,9 @@ func abandon_contract(idx: int) -> void:
 				combat_system.enemies.remove_at(j)
 	active_contracts.remove_at(idx)
 	if sim:
+		sim.delivery_streak = 0
 		sim.add_reputation(-5)
-		sim.log_event("CONTRACT", "Porzucono zlecenie: %s (-5 REP)" % str(c.get("name", "")))
+		sim.log_event("CONTRACT", "Porzucono zlecenie: %s (-5 REP, seria STREAK przerwana)" % str(c.get("name", "")))
 	tracked_contract_idx = clampi(tracked_contract_idx, 0, maxi(0, active_contracts.size() - 1))
 	_sync_tracked_fields()
 	var s = _find_ship()
@@ -501,6 +647,7 @@ func accept_contract_offer(o: Dictionary, slot: int) -> void:
 		"target_pos": t_pos,
 		"approx_pos": approx_p,
 		"origin_idx": int(o.get("origin_idx", 0)),
+		"oppose_faction": str(o.get("oppose_faction", "")),
 		"name": str(o.get("name", "CEL")),
 		"mass": float(o.get("mass", 0.0)),
 		"payout": int(o["payout"]),
@@ -575,9 +722,14 @@ func _on_hard_impact() -> void:
 	if sim:
 		sim.blow_fuse("fuse_01")
 		sim.apply_hull_damage(18.0)
+	var broke_streak: bool = false
 	for c in active_contracts:
 		if str(c.get("type", "")) == "FRAGILE":
 			c["fragile_integrity"] = maxf(0.0, float(c.get("fragile_integrity", 100.0)) - 35.0)
+			broke_streak = true
+	if broke_streak and sim and sim.delivery_streak > 0:
+		sim.delivery_streak = 0
+		sim.log_event("CONTRACT", "Uszkodzono delikatny ładunek — seria dostaw (STREAK) przerwana.")
 	_sync_tracked_fields()
 	if active_contract_type == "FRAGILE" and active_target_index != -1:
 		var s = _find_ship()
@@ -645,8 +797,9 @@ func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest
 	else:
 		dock_line = "DOCK: Najbliższa %s (DYST: %s)" % [map_data.stations[nearest_idx]["name"], _fmt_dist(nearest_dist)]
 
+	var streak_tag: String = (" | SERIA x%.2f" % sim.get_streak_multiplier()) if (sim and sim.has_method("get_streak_multiplier") and sim.delivery_streak > 0) else ""
 	status_label.text = (
-		"KONTRAKTY: %d | CR: %d | BEZP: %d | ZŁOM: %d | [F2] Edytor\n" % [deliveries, current_credits, spare_fuses, scrap_parts]
+		"KONTR.: %d | CR: %d | BEZP: %d | ZŁOM: %d%s\n" % [deliveries, current_credits, spare_fuses, scrap_parts, streak_tag]
 		+ contract_line + "\n"
 		+ dock_line
 	)

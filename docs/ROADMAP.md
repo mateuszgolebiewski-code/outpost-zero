@@ -145,14 +145,14 @@
 - [x] **Stabilizacja reaktora (`panel_reactor.gd`):** po `SCRAM` utrzymanie wskazówki temperatury w zielonym oknie przez `~2 s` podczas podnoszenia prętów.
 - [x] **Uszczelnianie wycieków (`panel_cooling.gd`, `panel_life_support.gd`):** mechanika `hold & release` spawarki/łaty w zielonym przedziale ciśnienia (`55–80%`).
 
-## Faza 18: Pętla Dopaminowa — Seria Dostaw, Rangi Pilota i Sygnały na Trasie (ACTIVE)
-- [ ] **Seria dostaw (`STREAK`):** mnożnik wypłaty (`x1.0 -> x1.1 -> x1.25 -> x1.5`) za kolejne ukończone zlecenia bez porzucenia i bez uszkodzenia delikatnego ładunku.
-- [ ] **Bonusy za styl** z osobnym wpisem w logu i sygnałem nagrody (*Miękkie Dokowanie* `< 12` jedn./s -> `+30 CR`, *Delikatny Ładunek 100%* -> `+20%` premii).
-- [ ] **Rangi pilota i cel krótkoterminowy:** progi (`Kurier` -> `Starszy Inżynier` -> `Kapitan Rigów` -> `Legenda Pasa`) oraz czytelna informacja w Terminalu/HUD, ile brakuje `CR` / `REP` do kolejnego statku lub rangi.
-- [ ] **Losowe sygnały `SOS` / anomalie na trasie:** słabe pingi na radarze (rzadkie kontenery `ELC`/`H2`, czarne skrzynki frakcji lub zasadzka drona piratów).
-- [ ] **Kontrabanda między frakcjami:** zlecenia wysokiego ryzyka (`UN <-> MCR <-> OPA`) z `2×` stawką i ryzykiem utraty reputacji / ataku patrolu.
+## Faza 18: Pętla Dopaminowa — Seria Dostaw, Rangi Pilota i Sygnały na Trasie (DONE)
+- [x] **Seria dostaw (`STREAK`):** mnożnik wypłaty (`x1.0 -> x1.1 -> x1.25 -> x1.5`) za kolejne ukończone zlecenia bez porzucenia i bez uszkodzenia delikatnego ładunku.
+- [x] **Bonusy za styl** z osobnym wpisem w logu i sygnałem nagrody (*Miękkie Dokowanie* `< 12` jedn./s -> `+30 CR`, *Delikatny Ładunek 100%* -> `+20%` premii).
+- [x] **Rangi pilota i cel krótkoterminowy:** progi (`Kurier` -> `Starszy Inżynier` -> `Kapitan Rigów` -> `Legenda Pasa`) oraz czytelna informacja w Terminalu/HUD, ile brakuje `CR` / `REP` do kolejnego statku lub rangi.
+- [x] **Losowe sygnały `SOS` / anomalie na trasie:** słabe pingi na radarze (rzadkie kontenery `ELC`/`H2`, czarne skrzynki frakcji lub zasadzka drona piratów).
+- [x] **Kontrabanda między frakcjami:** zlecenia wysokiego ryzyka (`UN <-> MCR <-> OPA`) z `2×` stawką i ryzykiem utraty reputacji / ataku patrolu.
 
-## Faza 19: Odznaczenia, Osiągnięcia i Cel Długoterminowy
+## Faza 19: Odznaczenia, Osiągnięcia i Cel Długoterminowy (ACTIVE)
 - [ ] Zakładka/panel `ODZNACZENIA` w Dzienniku `[J]` (np. *Okrążyć Jowisza*, *Przeżyć 0% paliwa bez SOS*, *Zniszczyć Korwetę w Skiffie*, *Wydobyć 100t rudy*).
 - [ ] Dalekosiężny cel progresji: odblokowanie prywatnego doku orbitalnego lub specjalnej klasy statku na dalekie ekspedycje poza Neptuna.
 
@@ -207,3 +207,4 @@
 - `[ROADMAPA]` Rozbudowano roadmapę o Fazy **16–20** (3 tiery awarii, `BUS A`/`BUS B` + bateria awaryjna, taktylne minigierki naprawcze, seria dostaw `STREAK`, bonusy za styl, rangi pilota, sygnały `SOS`, kontrabanda, odznaczenia i finałowe wydanie 1.0). Ustawiono Fazę 16 jako `ACTIVE`.
 - `[FAZA 16]` Wdrożono `fault_tier` (1–3) i propagację kaskadową `Tier 3` (`system_node.gd`, `ship_simulation.gd`, alert w `ship_view.gd`), rozdział zasilania na `BUS A` (napęd/chłodzenie/górnictwo) i `BUS B` (O2/radar/RCS/broń), baterię awaryjną `0–100%` w `panel_breaker_box.gd`, wyświetlanie `TIER` w multimetrze (`panel_workshop.gd`) oraz zapis/odczyt w `save_system.gd`.
 - `[FAZA 17]` Wdrożono 4 taktylne minigierki naprawcze: oscyloskop CRT w `panel_radar.gd`, stabilizację termiczną w `panel_reactor.gd`, `hold & release` spawarki/łaty w `panel_cooling.gd` i `panel_life_support.gd` oraz krosownicę pinów w `panel_breaker_box.gd` z diagnostyką w multimetrze (`panel_workshop.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
+- `[FAZA 18]` Wdrożono serię dostaw (`STREAK` `x1.0–x1.5`), bonusy za styl (*Miękkie Dokowanie* `< 12` jedn./s `+30 CR`, *Delikatny Ładunek 100%* `+20%`), 4 rangi pilota z celem krótkoterminowym (`ship_simulation.gd`, `panel_journal.gd`, `panel_station.gd`, `save_system.gd`), losowe sygnały `SOS` / anomalie na radarze (`station_dock.gd`, `world_renderer.gd`) oraz zlecenia kontrabandy między frakcjami (`2×` stawka, ryzyko patrolu w `combat_system.gd`).

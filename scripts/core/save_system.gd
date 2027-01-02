@@ -56,6 +56,8 @@ func reset_new_game(sim: Node) -> void:
 		return
 	sim.credits = 0
 	sim.reputation = 0
+	sim.delivery_streak = 0
+	sim.total_deliveries = 0
 	sim.faction_rep = {"UN": 0, "MCR": 0, "OPA": 0}
 	sim.hull_hp = 100.0
 	sim.hull_max_hp = 100.0
@@ -163,6 +165,8 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 		"sim": {
 			"credits": sim.credits,
 			"reputation": sim.reputation,
+			"delivery_streak": sim.delivery_streak,
+			"total_deliveries": sim.total_deliveries,
 			"faction_rep": sim.faction_rep,
 			"hull_hp": sim.hull_hp,
 			"hull_max_hp": sim.hull_max_hp,
@@ -219,6 +223,8 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	var sim_d: Dictionary = parsed.get("sim", {})
 	sim.credits = int(sim_d.get("credits", 0))
 	sim.reputation = int(sim_d.get("reputation", 0))
+	sim.delivery_streak = int(sim_d.get("delivery_streak", 0))
+	sim.total_deliveries = int(sim_d.get("total_deliveries", int(parsed.get("dock", {}).get("deliveries", 0))))
 	if sim_d.has("faction_rep") and typeof(sim_d["faction_rep"]) == TYPE_DICTIONARY:
 		for fk in ["UN", "MCR", "OPA"]:
 			sim.faction_rep[fk] = int(sim_d["faction_rep"].get(fk, 0))

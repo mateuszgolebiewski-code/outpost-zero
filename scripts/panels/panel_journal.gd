@@ -3,30 +3,38 @@ extends "res://scripts/panels/panel_base.gd"
 # PanelJournal: Dziennik misji ([J]) pokazujący do 4 aktywnych kontraktów, postęp, śledzenie i porzucanie.
 
 var ship: Node
+var rank_lbl: Label
 var summary_lbl: Label
 var faction_lbl: RichTextLabel
 var list_container: Control
 var _last_sig: String = ""
 
 func _build_ui() -> void:
-	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 396))
+	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 424))
 
 	faction_lbl = RichTextLabel.new()
 	faction_lbl.position = Vector2(12, 38)
-	faction_lbl.size = Vector2(406, 26)
+	faction_lbl.size = Vector2(406, 22)
 	faction_lbl.bbcode_enabled = true
 	faction_lbl.scroll_active = false
 	faction_lbl.add_theme_font_size_override("normal_font_size", 11)
 	add_child(faction_lbl)
 
+	rank_lbl = Label.new()
+	rank_lbl.position = Vector2(12, 62)
+	rank_lbl.size = Vector2(406, 20)
+	rank_lbl.add_theme_font_size_override("font_size", 11)
+	rank_lbl.modulate = UiTheme.AMBER
+	add_child(rank_lbl)
+
 	summary_lbl = Label.new()
-	summary_lbl.position = Vector2(12, 66)
+	summary_lbl.position = Vector2(12, 86)
 	summary_lbl.add_theme_font_size_override("font_size", 11)
 	add_child(summary_lbl)
 
 	list_container = Control.new()
-	list_container.position = Vector2(12, 92)
-	list_container.size = Vector2(406, 290)
+	list_container.position = Vector2(12, 114)
+	list_container.size = Vector2(406, 294)
 	add_child(list_container)
 
 func _get_dock() -> Node:
@@ -41,7 +49,14 @@ func _refresh_ui() -> void:
 
 	var contracts: Array = dock.active_contracts
 	var tracked_idx: int = int(dock.tracked_contract_idx)
-	summary_lbl.text = "AKTYWNE ZLECENIA: %d / 4  |  UKOŃCZONE: %d" % [contracts.size(), int(dock.deliveries)]
+	var streak_val: int = int(sim.delivery_streak) if (sim and "delivery_streak" in sim) else 0
+	var s_mult: float = sim.get_streak_multiplier() if (sim and sim.has_method("get_streak_multiplier")) else 1.0
+	summary_lbl.text = "ZLECENIA: %d/4  |  UKOŃCZONE: %d  |  SERIA: %d (x%.2f)" % [contracts.size(), int(dock.deliveries), streak_val, s_mult]
+
+	if rank_lbl and sim and sim.has_method("get_pilot_rank"):
+		var rk: Dictionary = sim.get_pilot_rank()
+		var goal_txt: String = sim.get_short_goal_text() if sim.has_method("get_short_goal_text") else ""
+		rank_lbl.text = "RANGA: %s  |  %s" % [str(rk["title"]), goal_txt]
 
 	if faction_lbl and sim and "faction_rep" in sim:
 		var parts: PackedStringArray = []
@@ -85,7 +100,7 @@ func _refresh_ui() -> void:
 		list_container.add_child(empty_lbl)
 		return
 
-	var type_map := {"FREIGHT": "FRACHT", "FRAGILE": "DELIKATNY", "SALVAGE": "WRAK", "COMBAT": "BOJOWY"}
+	var type_map := {"FREIGHT": "FRACHT", "FRAGILE": "DELIKATNY", "SALVAGE": "WRAK", "COMBAT": "BOJOWY", "CONTRABAND": "KONTRAB."}
 	for i in range(contracts.size()):
 		var c: Dictionary = contracts[i]
 		var y: float = float(i) * 66.0
@@ -102,7 +117,7 @@ func _refresh_ui() -> void:
 		var dist_str: String = "--"
 		if ship:
 			var t_pos: Vector2 = c.get("target_pos", Vector2.ZERO)
-			if c_type in ["FREIGHT", "FRAGILE"]:
+			if c_type in ["FREIGHT", "FRAGILE", "CONTRABAND"]:
 				var t_idx: int = int(c.get("target_idx", -1))
 				if t_idx >= 0 and t_idx < dock.map_data.stations.size():
 					t_pos = dock.map_data.stations[t_idx]["pos"]
