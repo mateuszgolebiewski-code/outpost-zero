@@ -126,9 +126,39 @@
 ## Faza 14: Wieloetapowe procedury naprawcze (Głęboka inżynieria) (DONE)
 - [x] Zastąpienie prostego przycisku naprawy wieloetapowymi procedurami na kartach systemów (`cooling_01`, `reactor_01`, `rcs_01`, `life_support_01`, `radar_01`): zamykanie zaworów/pompy, SCRAM reaktora i opuszczenie prętów, odcięcie zasilania przed kalibracją, zużywanie łat/złomu.
 
-## Faza 15: Finalna Oprawa Cassette Futurism i Audio (ACTIVE)
-- [ ] Docelowe sprite'y paneli, statku, planet i asteroid w `assets/sprites/` (zgodnie z `docs/ASSETS_SPEC.md`).
-- [ ] Pełne dźwięki ciągu, pomp, wentylatorów, zaworów, górnictwa, działek i alarmów w `assets/audio/`.
+## Faza 15: Proceduralne Audio Expanse, Księżyce i Frakcje (PARTIAL / AUDIO DONE)
+- [x] Proceduralny Autoload `AudioManager` w stylu *Hard Sci-Fi / The Expanse* (pętle silnika, RCS tylko przy pracy dysz, laser górniczy + SFX railgun, bezpiecznika, dokowania, alarmu, trafienia) i suwak głośności w Opcjach.
+- [x] 11 największych księżyców Układu Słonecznego z orbitami, SOI i kolizjami (`moon_luna.png` + odświeżony `planet_mercury.png`).
+- [x] Frakcje `UN`, `MCR`, `OPA` przypisane do stacji, osobna reputacja w Dzienniku `[J]`, wrogie zachowanie NPC i płatne tankowanie na stacjach.
+- [ ] Docelowa muzyka ambient (pliki użytkownika w `assets/audio/`) — przeniesiono do Fazy 20.
+- [ ] Pozostałe grafiki paneli Tactile UI oraz `ship_behemoth_hull.png` HD — przeniesiono do Fazy 20 (nie ruszamy ich teraz).
+
+## Faza 16: Głębia Inżynierii — Poziomy Awarii, Dwie Szyny Zasilania i Bateria Awaryjna (ACTIVE)
+- [ ] 3 poziomy trudności awarii (`Tier 1` drobna, `Tier 2` poważna, `Tier 3` krytyczna/kaskadowa z ryzykiem przeniesienia się usterki na sąsiedni system przy zignorowaniu).
+- [ ] Rozdział rozdzielni na dwie szyny zasilania: `BUS A` (napęd, chłodzenie, górnictwo) i `BUS B` (O2, radar, uzbrojenie, RCS) w `ShipSimulation` i `panel_breaker_box.gd` — taktyczne odcinanie mniej ważnych systemów w kryzysie.
+- [ ] Akumulator awaryjny (`battery_charge` `0–100%`): ładowanie z reaktora, czasowe podtrzymanie `BUS B` po `SCRAM` lub awarii rdzenia (ze spadkiem napięcia i alertem rezerwy).
+- [ ] Pełny zapis i odczyt nowych parametrów zasilania i tierów awarii w `SaveManager`.
+
+## Faza 17: Taktylne Minigierki i Subpanele Naprawcze
+- [ ] **Oscyloskop radaru (`panel_radar.gd`):** subpanel CRT z dwoma suwakami (częstotliwość i faza) do zgrania fali sygnału z wzorcem (`> 90%`) przy awarii anteny.
+- [ ] **Krosownica pinów (`panel_breaker_box.gd`):** przy poważnym zwarciu (`Tier 2/3`) ręczne mostkowanie właściwych styków na podstawie odczytu multimetru `[M]` bez zwarcia linii masy.
+- [ ] **Stabilizacja reaktora (`panel_reactor.gd`):** po `SCRAM` utrzymanie wskazówki temperatury w zielonym oknie przez `2–3 s` zaworem chłodzenia podczas podnoszenia prętów.
+- [ ] **Uszczelnianie wycieków (`panel_cooling.gd`, `panel_life_support.gd`):** mechanika `hold & release` spawarki/łaty w zielonym przedziale ciśnienia.
+
+## Faza 18: Pętla Dopaminowa — Seria Dostaw, Rangi Pilota i Sygnały na Trasie
+- [ ] **Seria dostaw (`STREAK`):** mnożnik wypłaty (`x1.0 -> x1.1 -> x1.25 -> x1.5`) za kolejne ukończone zlecenia bez porzucenia i bez uszkodzenia delikatnego ładunku.
+- [ ] **Bonusy za styl** z osobnym wpisem w logu i sygnałem nagrody (*Miękkie Dokowanie* `< 12` jedn./s -> `+30 CR`, *Delikatny Ładunek 100%* -> `+20%` premii).
+- [ ] **Rangi pilota i cel krótkoterminowy:** progi (`Kurier` -> `Starszy Inżynier` -> `Kapitan Rigów` -> `Legenda Pasa`) oraz czytelna informacja w Terminalu/HUD, ile brakuje `CR` / `REP` do kolejnego statku lub rangi.
+- [ ] **Losowe sygnały `SOS` / anomalie na trasie:** słabe pingi na radarze (rzadkie kontenery `ELC`/`H2`, czarne skrzynki frakcji lub zasadzka drona piratów).
+- [ ] **Kontrabanda między frakcjami:** zlecenia wysokiego ryzyka (`UN <-> MCR <-> OPA`) z `2×` stawką i ryzykiem utraty reputacji / ataku patrolu.
+
+## Faza 19: Odznaczenia, Osiągnięcia i Cel Długoterminowy
+- [ ] Zakładka/panel `ODZNACZENIA` w Dzienniku `[J]` (np. *Okrążyć Jowisza*, *Przeżyć 0% paliwa bez SOS*, *Zniszczyć Korwetę w Skiffie*, *Wydobyć 100t rudy*).
+- [ ] Dalekosiężny cel progresji: odblokowanie prywatnego doku orbitalnego lub specjalnej klasy statku na dalekie ekspedycje poza Neptuna.
+
+## Faza 20: Finalne Grafiki Paneli Tactile UI, Muzyka Ambient i Wydanie 1.0
+- [ ] Docelowe sprite'y paneli Tactile UI (`assets/sprites/panels/`), brakujące elementy z `docs/ASSETS_SPEC.md` oraz `ship_behemoth_hull.png` HD.
+- [ ] Własna muzyka ambient w `assets/audio/` + finalny balans i eksport stabilnego wydania `v1.0`.
 
 ---
 
@@ -174,3 +204,4 @@
 - `[KSIĘŻYCE, MERKURY & AUDIO EXPANSE]` Dodano 11 największych księżyców Układu Słonecznego z własnymi orbitami, SOI i kolizjami (`system_map.json`, `map_data.gd`, `world_renderer.gd`, `ship_view.gd`, `combat_system.gd`), przeniesiono teksturę Księżyca do `moon_luna.png` i przestylowano `planet_mercury.png` pod Merkurego (ciepły brązowo-szary krzemian bez księżycowych mórz) oraz wdrożono proceduralny Autoload `AudioManager` (`scripts/core/audio_manager.gd`) z dźwiękami w stylu *Hard Sci-Fi / The Expanse* (pętle silnika, RCS, kokpitu, lasera + SFX railgun, bezpiecznika, dokowania, alarmu, uderzeń) i suwakiem głośności w Opcjach.
 - `[FRAKCJE EXPANSE & AUDIO FIX]` Usunięto pętlę szumu/buczenia tła i naprawiono ciągły dźwięk RCS (syk gra tylko przy realnej pracy dysz `rcs_firing`). Dodano 3 frakcje z *The Expanse* (`UN`, `MCR`, `OPA`) przypisane kanonicznie do stacji (`system_map.json`, `map_data.gd`), osobną reputację frakcji (`ship_simulation.gd`, `save_system.gd`) wyświetlaną w Dzienniku `[J]` oraz wrogie zachowanie NPC wrogich frakcji (`combat_system.gd`, `npc_traffic.gd`, `world_renderer.gd`).
 - `[PŁATNE TANKOWANIE]` Wyłączono darmowe automatyczne tankowanie po zadokowaniu (`station_dock.gd`) i dodano przyciski `TANKUJ +25%` oraz `DO 100%` w Terminalu Stacji (`[B] -> SERWIS`) z ceną zależną od rynku `H2` i reputacji frakcji.
+- `[ROADMAPA]` Rozbudowano roadmapę o Fazy **16–20** (3 tiery awarii, `BUS A`/`BUS B` + bateria awaryjna, taktylne minigierki naprawcze, seria dostaw `STREAK`, bonusy za styl, rangi pilota, sygnały `SOS`, kontrabanda, odznaczenia i finałowe wydanie 1.0). Ustawiono Fazę 16 jako `ACTIVE`.
