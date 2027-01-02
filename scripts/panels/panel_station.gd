@@ -59,6 +59,8 @@ var buy_fuse_btn: Button
 var buy_scrap_btn: Button
 var buy_ammo_btn: Button
 var repair_hull_btn: Button
+var refuel_25_btn: Button
+var refuel_full_btn: Button
 
 var _mod_defs: Array[Array] = [
 	["fuel_tank",      "ZBIORNIK PALIWA (+30 paliwa)"],
@@ -271,6 +273,28 @@ func _build_service_tab(root: Control) -> void:
 	)
 	root.add_child(buy_ammo_btn)
 
+	refuel_25_btn = Button.new()
+	refuel_25_btn.position = Vector2(12, 232)
+	refuel_25_btn.size = Vector2(198, 34)
+	refuel_25_btn.add_theme_font_size_override("font_size", 11)
+	refuel_25_btn.pressed.connect(func():
+		if dock_node and dock_node.has_method("refuel_ship_paid") and dock_node.refuel_ship_paid(false):
+			_play_click()
+			_refresh_ui()
+	)
+	root.add_child(refuel_25_btn)
+
+	refuel_full_btn = Button.new()
+	refuel_full_btn.position = Vector2(220, 232)
+	refuel_full_btn.size = Vector2(198, 34)
+	refuel_full_btn.add_theme_font_size_override("font_size", 11)
+	refuel_full_btn.pressed.connect(func():
+		if dock_node and dock_node.has_method("refuel_ship_paid") and dock_node.refuel_ship_paid(true):
+			_play_click()
+			_refresh_ui()
+	)
+	root.add_child(refuel_full_btn)
+
 func _refresh_ui() -> void:
 	for i in range(tab_containers.size()):
 		tab_containers[i].visible = (i == current_tab)
@@ -384,6 +408,21 @@ func _refresh_ui() -> void:
 		if buy_ammo_btn:
 			buy_ammo_btn.text = "KUP AMUNICJĘ KINETYCZNĄ +16 (%d CR)" % sim.ammo_pack_price
 			buy_ammo_btn.disabled = (sim.credits < sim.ammo_pack_price) or (sim.kinetic_ammo >= sim.max_kinetic_ammo)
+		if refuel_25_btn and refuel_full_btn and dock_node and dock_node.has_method("get_refuel_cost"):
+			var c25: int = dock_node.get_refuel_cost(false)
+			var cfull: int = dock_node.get_refuel_cost(true)
+			var s_ref = dock_node._find_ship()
+			var pct_f: int = int(roundf((s_ref.fuel / maxf(1.0, s_ref.max_fuel)) * 100.0)) if s_ref else 100
+			if cfull <= 0:
+				refuel_25_btn.text = "BAKI PEŁNE (100%)"
+				refuel_full_btn.text = "BAKI PEŁNE (100%)"
+				refuel_25_btn.disabled = true
+				refuel_full_btn.disabled = true
+			else:
+				refuel_25_btn.text = "TANKUJ +25%% (%d CR)" % c25
+				refuel_full_btn.text = "DO 100%% [%d%%] (%d CR)" % [pct_f, cfull]
+				refuel_25_btn.disabled = sim.credits < c25
+				refuel_full_btn.disabled = sim.credits < cfull
 
 func _get_active_contract_mass() -> float:
 	if dock_node:

@@ -532,12 +532,43 @@ func _on_contract_accepted(target_idx: int, cargo_mass_t: float, payout: int, sl
 		s.set_cargo_slot(slot, cargo_mass_t)
 
 func _service_ship(s: RigidBody2D, delta: float) -> void:
-	if "fuel" in s and "max_fuel" in s:
-		s.fuel = min(s.max_fuel, s.fuel + 35.0 * delta)
+	# Paliwo na stacjach nie jest już tankowane automatycznie — wyłącznie płatnie w Terminalu [B] -> SERWIS.
 	if "engine_temp" in s:
 		s.engine_temp = max(22.0, s.engine_temp - 40.0 * delta)
 	if "overheat_triggered" in s and s.engine_temp < 75.0:
 		s.overheat_triggered = false
+
+func get_fuel_unit_price(station_idx: int) -> float:
+	var h2_p: float = 40.0
+	if market_system and station_idx >= 0:
+		h2_p = float(market_system.get_buy_price(station_idx, "H2", sim))
+	return clampf(h2_p / 20.0, 1.0, 4.5)
+
+func get_refuel_cost(full: bool = true) -> int:
+	var s = _find_ship()
+	if not s or docked_index < 0:
+		return 0
+	var missing: float = maxf(0.0, s.max_fuel - s.fuel)
+	if missing <= 0.1:
+		return 0
+	var amount: float = missing if full else minf(missing, s.max_fuel * 0.25)
+	return maxi(1, int(roundf(amount * get_fuel_unit_price(docked_index))))
+
+func refuel_ship_paid(full: bool = true) -> bool:
+	var s = _find_ship()
+	if not s or not sim or docked_index < 0:
+		return false
+	var missing: float = maxf(0.0, s.max_fuel - s.fuel)
+	if missing <= 0.1:
+		return false
+	var cost: int = get_refuel_cost(full)
+	if sim.credits < cost:
+		return false
+	var amount: float = missing if full else minf(missing, s.max_fuel * 0.25)
+	sim.credits -= cost
+	s.fuel = minf(s.max_fuel, s.fuel + amount)
+	sim.log_event("TRADE", "Zatankowano +%.1f paliwa (-%d CR)" % [amount, cost])
+	return true
 
 func _on_hard_impact() -> void:
 	hard_impact_cooldown = 2.0
@@ -606,7 +637,7 @@ func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest
 	if map_editor.editor_mode:
 		dock_line = "TRYB EDYTORA AKTYWNY [F2 aby wrócić do gry]"
 	elif is_docked and docked_index < map_data.stations.size():
-		dock_line = "DOCK: %s (TANKOWANIE + [B] TERMINAL)" % map_data.stations[docked_index]["name"]
+		dock_line = "DOCK: %s ([B] TERMINAL / SERWIS)" % map_data.stations[docked_index]["name"]
 	elif current_zone != -1 and speed <= safe_dock_speed:
 		dock_line = "DOCK: W strefie %s — kliknij ZADOKUJ" % map_data.stations[current_zone]["name"]
 	elif current_zone != -1 and speed > safe_dock_speed:
