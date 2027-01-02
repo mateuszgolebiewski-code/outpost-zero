@@ -114,10 +114,11 @@ func _refresh_ui() -> void:
 
 	var res: Dictionary = sim.probe_node(selected_probe_id)
 	if res.get("found", false):
+		var t_tag: String = (" [TIER %d]" % int(res.get("fault_tier", 0))) if int(res.get("fault_tier", 0)) > 0 else ""
 		if measure_continuity:
-			lcd_label.text = "SONDA [%s]\nSTAN: %s" % [res["id"], res["continuity"]]
+			lcd_label.text = "SONDA [%s]%s\nSTAN: %s" % [res["id"], t_tag, res["continuity"]]
 		else:
-			lcd_label.text = "SONDA [%s]\nNAPIĘCIE: %.2f V | ZDROWIE: %d%%" % [res["id"], res["voltage"], int(res["health"])]
+			lcd_label.text = "SONDA [%s]%s\nNAPIĘCIE: %.2f V | ZDROWIE: %d%%" % [res["id"], t_tag, res["voltage"], int(res["health"])]
 		lcd_label.modulate = Color(1.0, 0.4, 0.35) if res["fault"] != 0 else Color(0.55, 1.0, 0.6)
 
 	var scrap: int = sim.scrap_parts

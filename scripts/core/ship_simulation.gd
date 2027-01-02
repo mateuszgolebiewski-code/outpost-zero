@@ -5,6 +5,7 @@ extends Node
 
 signal automation_triggered(rule_label: String, action_id: String)
 signal event_logged(timestamp: String, category: String, msg: String)
+signal fault_cascaded(src_id: String, dst_id: String)
 
 const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 
@@ -83,6 +84,9 @@ var last_automation_msg: String = "Brak aktywnych alarmów."
 
 var fuse_jumper_active: bool = false
 var fuse_is_improvised: bool = false
+var bus_b_enabled: bool = true
+var battery_charge: float = 100.0
+var _low_batt_warned: bool = false
 
 var reactor_rods: float = 100.0
 var cooling_valve: float = 1.0
@@ -198,20 +202,29 @@ func propagate_voltage() -> void:
 		return
 
 	var reactor = get_node_or_null("reactor_01")
+	var reactor_ok_power: bool = reactor == null or (reactor.is_enabled and reactor.pressure_in > 20.0)
 	var reactor_factor: float = 1.0
 	if reactor:
-		if not reactor.is_enabled or reactor.pressure_in <= 20.0:
+		if not reactor_ok_power:
 			reactor_factor = 0.0
 		else:
 			reactor_factor = clamp(reactor.pressure_in / 100.0, 0.2, 1.0)
 
-	var source_v: float = battery.voltage_in * reactor_factor if battery.is_enabled else 0.0
+	# Źródło: reaktor (pełna moc) albo bateria awaryjna (podtrzymanie BUS B / krótkotrwałe BUS A)
+	var source_v: float = 0.0
+	if battery.is_enabled:
+		if reactor_ok_power:
+			source_v = battery.voltage_in * reactor_factor
+		elif battery_charge > 0.0:
+			source_v = battery.voltage_in * clampf(battery_charge / 30.0, 0.35, 1.0)
+
+	# BUS A: breaker_01 -> fuse_01 -> pump_01 / engine_01 / cooling_01 / mining_01
 	breaker.voltage_in = source_v
 	fuse.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
 
 	var fuse_passes: bool = fuse.is_enabled or (fuse_jumper_active and breaker.is_enabled)
-	var bus_after_fuse_v: float = breaker.voltage_in if (breaker.is_enabled and fuse_passes) else 0.0
-	pump.voltage_in = bus_after_fuse_v
+	var bus_a_v: float = breaker.voltage_in if (breaker.is_enabled and fuse_passes) else 0.0
+	pump.voltage_in = bus_a_v
 
 	var next_enabled: bool = pump.voltage_in > 0.0
 	pump.is_enabled = next_enabled
@@ -224,32 +237,39 @@ func propagate_voltage() -> void:
 
 	var cooling = get_node_or_null("cooling_01")
 	if cooling:
-		cooling.voltage_in = bus_after_fuse_v
-
-	var rcs = get_node_or_null("rcs_01")
-	if rcs:
-		rcs.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
-
-	var life = get_node_or_null("life_support_01")
-	if life:
-		life.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+		cooling.voltage_in = bus_a_v
 
 	var engine = get_node_or_null("engine_01")
 	if engine:
 		engine.voltage_in = pump.voltage_in
 		engine.is_enabled = pump.is_enabled
 
-	var radar = get_node_or_null("radar_01")
-	if radar:
-		radar.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
-
 	var mining = get_node_or_null("mining_01")
 	if mining:
-		mining.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+		mining.voltage_in = bus_a_v
+
+	# BUS B: O2 / Radar / RCS / Uzbrojenie (niezależna szyna zasilania)
+	var bus_b_v: float = source_v if bus_b_enabled else 0.0
+	var rcs = get_node_or_null("rcs_01")
+	if rcs:
+		rcs.voltage_in = bus_b_v
+
+	var life = get_node_or_null("life_support_01")
+	if life:
+		life.voltage_in = bus_b_v
+
+	var radar = get_node_or_null("radar_01")
+	if radar:
+		radar.voltage_in = bus_b_v
 
 	var weapon = get_node_or_null("weapon_01")
 	if weapon:
-		weapon.voltage_in = breaker.voltage_in if breaker.is_enabled else 0.0
+		weapon.voltage_in = bus_b_v
+
+func toggle_bus_b() -> bool:
+	bus_b_enabled = not bus_b_enabled
+	propagate_voltage()
+	return true
 
 func get_module_efficiency(node_id: String) -> float:
 	var n = get_node_or_null(node_id)
@@ -315,6 +335,7 @@ func step_warp(extra_dt: float) -> void:
 func _step_subsystems(dt: float) -> void:
 	sim_time_seconds += dt
 	var reactor = get_node_or_null("reactor_01")
+	var reactor_online: bool = reactor != null and reactor.is_enabled and reactor.pressure_in > 20.0
 	if reactor:
 		if reactor.is_enabled and reactor.fault_state == SystemNodeScript.FaultState.OK:
 			reactor.pressure_in = move_toward(reactor.pressure_in, reactor_rods, 8.0 * dt)
@@ -322,6 +343,52 @@ func _step_subsystems(dt: float) -> void:
 			reactor.pressure_in = max(0.0, reactor.pressure_in - 14.0 * dt)
 		else:
 			reactor.pressure_in = max(18.0, reactor.pressure_in - 7.0 * dt)
+
+	# Ładowanie / rozładowanie baterii awaryjnej (Faza 16)
+	var br_a = get_node_or_null("breaker_01")
+	var bus_a_on: bool = br_a != null and br_a.is_enabled
+	if reactor_online:
+		battery_charge = minf(100.0, battery_charge + 4.5 * dt)
+		if battery_charge > 25.0:
+			_low_batt_warned = false
+	else:
+		var drain: float = 0.0
+		if bus_a_on:
+			drain += 2.6
+		if bus_b_enabled:
+			drain += 1.4
+		if drain > 0.0:
+			battery_charge = maxf(0.0, battery_charge - drain * dt)
+			if battery_charge <= 20.0 and not _low_batt_warned:
+				_low_batt_warned = true
+				log_event("ALARM", "Bateria awaryjna <= 20%! Wyłącz BUS A, aby ratować O2.")
+
+	# Propagacja awarii kaskadowych Tier 3
+	var cascade_map := {
+		"cooling_01": "engine_01",
+		"reactor_01": "fuse_01",
+		"life_support_01": "radar_01",
+		"rcs_01": "cooling_01",
+		"radar_01": "rcs_01"
+	}
+	for src_id in cascade_map.keys():
+		var sn = get_node_or_null(src_id)
+		if sn and sn.fault_tier >= 3 and sn.fault_state != SystemNodeScript.FaultState.OK:
+			sn.cascade_timer -= dt
+			if sn.cascade_timer <= 0.0:
+				sn.cascade_timer = 45.0
+				var dst_id: String = cascade_map[src_id]
+				var dn = get_node_or_null(dst_id)
+				if dn:
+					if dst_id == "fuse_01":
+						blow_fuse("fuse_01")
+					else:
+						dn.apply_damage(35.0)
+						if dn.fault_state == SystemNodeScript.FaultState.OK:
+							dn.fault_state = SystemNodeScript.FaultState.JAMMED
+							dn.fault_tier = maxi(dn.fault_tier, 1)
+				log_event("ALARM", "KASKADA [TIER 3]: Awaria %s przeniosła się na %s!" % [src_id, dst_id])
+				fault_cascaded.emit(src_id, dst_id)
 
 	var cooling = get_node_or_null("cooling_01")
 	if cooling:
@@ -596,30 +663,48 @@ func probe_node(node_id: String) -> Dictionary:
 		"health": n.health,
 		"enabled": n.is_enabled,
 		"continuity": continuity,
-		"fault": n.fault_state
+		"fault": n.fault_state,
+		"fault_tier": n.fault_tier
 	}
+
+func _roll_fault_tier() -> int:
+	var r: float = randf()
+	if r < 0.55:
+		return 1
+	elif r < 0.85:
+		return 2
+	return 3
+
+func _mark_fault(n: Node, f_state: int) -> void:
+	if not n:
+		return
+	n.fault_state = f_state
+	n.fault_tier = _roll_fault_tier()
+	if n.fault_tier == 3:
+		n.cascade_timer = 45.0
+		log_event("ALARM", "KRYTYCZNA AWARIA [TIER 3] w %s — ryzyko kaskady za 45s!" % n.id)
 
 func trigger_random_fault() -> String:
 	var roll = randi() % 6
 	if roll == 0:
 		var cooling = get_node_or_null("cooling_01")
 		if cooling:
-			cooling.fault_state = SystemNodeScript.FaultState.LEAK
+			_mark_fault(cooling, SystemNodeScript.FaultState.LEAK)
 			return "cooling"
 	elif roll == 1:
 		var life = get_node_or_null("life_support_01")
 		if life:
-			life.fault_state = SystemNodeScript.FaultState.LEAK
+			_mark_fault(life, SystemNodeScript.FaultState.LEAK)
 			return "life_support"
 	elif roll == 2:
 		var reactor = get_node_or_null("reactor_01")
 		if reactor:
-			reactor.fault_state = SystemNodeScript.FaultState.JAMMED
+			_mark_fault(reactor, SystemNodeScript.FaultState.JAMMED)
 			return "reactor"
 	elif roll == 3:
 		var rcs = get_node_or_null("rcs_01")
 		if rcs:
-			rcs.fault_state = SystemNodeScript.FaultState.JAMMED
+			_mark_fault(rcs, SystemNodeScript.FaultState.JAMMED)
 			return "rcs"
 	elif roll == 4:
 		if blow_fuse("fuse_01"):
@@ -627,7 +712,7 @@ func trigger_random_fault() -> String:
 	elif roll == 5:
 		var radar = get_node_or_null("radar_01")
 		if radar:
-			radar.fault_state = SystemNodeScript.FaultState.JAMMED
+			_mark_fault(radar, SystemNodeScript.FaultState.JAMMED)
 			return "radar"
 	return "none"
 

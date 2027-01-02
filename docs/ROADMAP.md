@@ -133,13 +133,13 @@
 - [ ] Docelowa muzyka ambient (pliki użytkownika w `assets/audio/`) — przeniesiono do Fazy 20.
 - [ ] Pozostałe grafiki paneli Tactile UI oraz `ship_behemoth_hull.png` HD — przeniesiono do Fazy 20 (nie ruszamy ich teraz).
 
-## Faza 16: Głębia Inżynierii — Poziomy Awarii, Dwie Szyny Zasilania i Bateria Awaryjna (ACTIVE)
-- [ ] 3 poziomy trudności awarii (`Tier 1` drobna, `Tier 2` poważna, `Tier 3` krytyczna/kaskadowa z ryzykiem przeniesienia się usterki na sąsiedni system przy zignorowaniu).
-- [ ] Rozdział rozdzielni na dwie szyny zasilania: `BUS A` (napęd, chłodzenie, górnictwo) i `BUS B` (O2, radar, uzbrojenie, RCS) w `ShipSimulation` i `panel_breaker_box.gd` — taktyczne odcinanie mniej ważnych systemów w kryzysie.
-- [ ] Akumulator awaryjny (`battery_charge` `0–100%`): ładowanie z reaktora, czasowe podtrzymanie `BUS B` po `SCRAM` lub awarii rdzenia (ze spadkiem napięcia i alertem rezerwy).
-- [ ] Pełny zapis i odczyt nowych parametrów zasilania i tierów awarii w `SaveManager`.
+## Faza 16: Głębia Inżynierii — Poziomy Awarii, Dwie Szyny Zasilania i Bateria Awaryjna (DONE)
+- [x] 3 poziomy trudności awarii (`Tier 1` drobna, `Tier 2` poważna, `Tier 3` krytyczna/kaskadowa z ryzykiem przeniesienia się usterki na sąsiedni system przy zignorowaniu).
+- [x] Rozdział rozdzielni na dwie szyny zasilania: `BUS A` (napęd, chłodzenie, górnictwo) i `BUS B` (O2, radar, uzbrojenie, RCS) w `ShipSimulation` i `panel_breaker_box.gd` — taktyczne odcinanie mniej ważnych systemów w kryzysie.
+- [x] Akumulator awaryjny (`battery_charge` `0–100%`): ładowanie z reaktora, czasowe podtrzymanie `BUS B` po `SCRAM` lub awarii rdzenia (ze spadkiem napięcia i alertem rezerwy).
+- [x] Pełny zapis i odczyt nowych parametrów zasilania i tierów awarii w `SaveManager`.
 
-## Faza 17: Taktylne Minigierki i Subpanele Naprawcze
+## Faza 17: Taktylne Minigierki i Subpanele Naprawcze (ACTIVE)
 - [ ] **Oscyloskop radaru (`panel_radar.gd`):** subpanel CRT z dwoma suwakami (częstotliwość i faza) do zgrania fali sygnału z wzorcem (`> 90%`) przy awarii anteny.
 - [ ] **Krosownica pinów (`panel_breaker_box.gd`):** przy poważnym zwarciu (`Tier 2/3`) ręczne mostkowanie właściwych styków na podstawie odczytu multimetru `[M]` bez zwarcia linii masy.
 - [ ] **Stabilizacja reaktora (`panel_reactor.gd`):** po `SCRAM` utrzymanie wskazówki temperatury w zielonym oknie przez `2–3 s` zaworem chłodzenia podczas podnoszenia prętów.
@@ -205,3 +205,4 @@
 - `[FRAKCJE EXPANSE & AUDIO FIX]` Usunięto pętlę szumu/buczenia tła i naprawiono ciągły dźwięk RCS (syk gra tylko przy realnej pracy dysz `rcs_firing`). Dodano 3 frakcje z *The Expanse* (`UN`, `MCR`, `OPA`) przypisane kanonicznie do stacji (`system_map.json`, `map_data.gd`), osobną reputację frakcji (`ship_simulation.gd`, `save_system.gd`) wyświetlaną w Dzienniku `[J]` oraz wrogie zachowanie NPC wrogich frakcji (`combat_system.gd`, `npc_traffic.gd`, `world_renderer.gd`).
 - `[PŁATNE TANKOWANIE]` Wyłączono darmowe automatyczne tankowanie po zadokowaniu (`station_dock.gd`) i dodano przyciski `TANKUJ +25%` oraz `DO 100%` w Terminalu Stacji (`[B] -> SERWIS`) z ceną zależną od rynku `H2` i reputacji frakcji.
 - `[ROADMAPA]` Rozbudowano roadmapę o Fazy **16–20** (3 tiery awarii, `BUS A`/`BUS B` + bateria awaryjna, taktylne minigierki naprawcze, seria dostaw `STREAK`, bonusy za styl, rangi pilota, sygnały `SOS`, kontrabanda, odznaczenia i finałowe wydanie 1.0). Ustawiono Fazę 16 jako `ACTIVE`.
+- `[FAZA 16]` Wdrożono `fault_tier` (1–3) i propagację kaskadową `Tier 3` (`system_node.gd`, `ship_simulation.gd`, alert w `ship_view.gd`), rozdział zasilania na `BUS A` (napęd/chłodzenie/górnictwo) i `BUS B` (O2/radar/RCS/broń), baterię awaryjną `0–100%` w `panel_breaker_box.gd`, wyświetlanie `TIER` w multimetrze (`panel_workshop.gd`) oraz zapis/odczyt w `save_system.gd`.

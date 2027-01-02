@@ -80,6 +80,8 @@ func reset_new_game(sim: Node) -> void:
 	sim.last_automation_msg = "Brak aktywnych alarmów."
 	sim.fuse_jumper_active = false
 	sim.fuse_is_improvised = false
+	sim.bus_b_enabled = true
+	sim.battery_charge = 100.0
 	sim.reactor_rods = 100.0
 	sim.cooling_valve = 1.0
 	sim.radar_gain = 1.0
@@ -132,7 +134,9 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 				"health": n.health,
 				"is_enabled": n.is_enabled,
 				"pressure_in": n.pressure_in,
-				"fault_state": n.fault_state
+				"fault_state": n.fault_state,
+				"fault_tier": n.fault_tier,
+				"cascade_timer": n.cascade_timer
 			}
 
 	var enemies_data: Array = []
@@ -173,6 +177,8 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 			"automation_rules": sim.automation_rules,
 			"fuse_jumper_active": sim.fuse_jumper_active,
 			"fuse_is_improvised": sim.fuse_is_improvised,
+			"bus_b_enabled": sim.bus_b_enabled,
+			"battery_charge": sim.battery_charge,
 			"reactor_rods": sim.reactor_rods,
 			"cooling_valve": sim.cooling_valve,
 			"radar_gain": sim.radar_gain,
@@ -237,6 +243,8 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 			sim.automation_rules.append(r)
 	sim.fuse_jumper_active = bool(sim_d.get("fuse_jumper_active", false))
 	sim.fuse_is_improvised = bool(sim_d.get("fuse_is_improvised", false))
+	sim.bus_b_enabled = bool(sim_d.get("bus_b_enabled", true))
+	sim.battery_charge = float(sim_d.get("battery_charge", 100.0))
 	sim.reactor_rods = float(sim_d.get("reactor_rods", 100.0))
 	sim.cooling_valve = float(sim_d.get("cooling_valve", 1.0))
 	sim.radar_gain = float(sim_d.get("radar_gain", 1.0))
@@ -250,6 +258,8 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 				n.is_enabled = bool(nd[nid].get("is_enabled", true))
 				n.pressure_in = float(nd[nid].get("pressure_in", 100.0))
 				n.fault_state = int(nd[nid].get("fault_state", 0))
+				n.fault_tier = int(nd[nid].get("fault_tier", 0))
+				n.cascade_timer = float(nd[nid].get("cascade_timer", 0.0))
 	else:
 		# Starszy zapis bez sekcji nodes — upewnij się, że bezpiecznik nie został spalony z TestCircuit
 		var fu = sim.get_node_or_null("fuse_01")

@@ -14,6 +14,8 @@ var is_enabled: bool = true
 var voltage_in: float = 0.0
 var pressure_in: float = 0.0
 var fault_state: int = FaultState.OK
+var fault_tier: int = 0 # 0=OK, 1=drobna, 2=poważna, 3=krytyczna/kaskadowa
+var cascade_timer: float = 0.0
 
 func _ready() -> void:
 	pass
@@ -31,6 +33,8 @@ func apply_damage(damage: float) -> void:
 func repair() -> void:
 	health = 100.0
 	fault_state = FaultState.OK
+	fault_tier = 0
+	cascade_timer = 0.0
 	is_enabled = true
 
 func get_state() -> Dictionary:
@@ -41,5 +45,6 @@ func get_state() -> Dictionary:
 		"voltage": voltage_in,
 		"pressure": pressure_in,
 		"health": health,
-		"fault": fault_state
+		"fault": fault_state,
+		"fault_tier": fault_tier
 	}

@@ -168,6 +168,17 @@ func _connect_hud_signals() -> void:
 	hud.set_trajectory_text(show_trajectory)
 	if sim and sim.has_signal("automation_triggered"):
 		sim.automation_triggered.connect(_on_automation_triggered)
+	if sim and sim.has_signal("fault_cascaded"):
+		sim.fault_cascaded.connect(_on_fault_cascaded)
+
+func _on_fault_cascaded(src_id: String, dst_id: String) -> void:
+	if time_scale_idx > 0:
+		_set_time_warp_idx(0)
+	if hud and hud.has_method("show_alert"):
+		hud.show_alert("KASKADA [TIER 3]: %s -> %s! CZAS 1x" % [src_id, dst_id], 5.5)
+	var a_mgr = get_node_or_null("/root/AudioManager")
+	if a_mgr:
+		a_mgr.play_sfx("alarm", 0.85)
 
 func _on_automation_triggered(_rule_label: String, action_id: String) -> void:
 	if action_id == "ZRZUĆ_WARP_1X" and time_scale_idx > 0:
