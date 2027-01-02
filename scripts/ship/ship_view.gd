@@ -326,6 +326,9 @@ func _fire_kinetic_turret() -> void:
 	weapon_cooldown = 0.32
 	engine_temp = minf(max_temp, engine_temp + 3.0)
 	apply_central_impulse(-aim_dir * 45.0)
+	var audio_mgr = get_node_or_null("/root/AudioManager")
+	if audio_mgr:
+		audio_mgr.play_sfx("railgun", 0.72)
 
 func add_fuel(amount: float) -> void:
 	fuel = clampf(fuel + amount, 0.0, max_fuel)
@@ -407,6 +410,9 @@ func _physics_process(delta: float) -> void:
 					hud.show_alert("ALERT: " + fname + suffix, 4.5)
 				if sim:
 					sim.log_event("FAULT", "Awaria: %s" % fault_id)
+				var a_mgr = get_node_or_null("/root/AudioManager")
+				if a_mgr:
+					a_mgr.play_sfx("alarm", 0.65)
 			next_fault_timer = randf_range(fault_interval_min, fault_interval_max)
 
 	var pump_ok = is_pump_powered()
@@ -469,6 +475,10 @@ func _physics_process(delta: float) -> void:
 	hud.update_hud(self, cam)
 	hud.update_telemetry(pump_ok, rcs_ok, sim, engine_temp)
 	renderer.queue_redraw()
+	var audio_loop = get_node_or_null("/root/AudioManager")
+	if audio_loop:
+		var rcs_active: bool = retro_active or absf(angular_velocity) > 0.08
+		audio_loop.update_ship_loops(thruster_active, rcs_active, mining_beam_active, not is_game_over)
 
 	if sim and not is_game_over:
 		var life_n = sim.get_node_or_null("life_support_01")
@@ -515,6 +525,30 @@ func _check_celestial_proximity_and_collision(md, dock: Node) -> void:
 				return
 		elif d <= r * 1.65:
 			near_name = str(b["name"])
+
+	for m in md.moons:
+		var mp: Vector2 = md.get_moon_pos(m)
+		var mr: float = float(m["radius"])
+		var dm: float = global_position.distance_to(mp)
+		if dm <= mr:
+			if linear_velocity.length() > 35.0:
+				if sim:
+					sim.hull_hp = 0.0
+				is_game_over = true
+				hud.show_game_over("ROZBICIE O KSIĘŻYC %s" % m["name"], sim, dock)
+				return
+			elif planet_hit_cooldown <= 0.0:
+				planet_hit_cooldown = 1.5
+				var mn: Vector2 = (global_position - mp).normalized() if dm > 1.0 else Vector2.RIGHT
+				global_position = mp + mn * (mr + 14.0)
+				linear_velocity = linear_velocity.bounce(mn) * 0.35
+				if sim:
+					sim.apply_hull_damage(20.0)
+				if hud and hud.has_method("show_alert"):
+					hud.show_alert("ZDERZENIE Z KSIĘŻYCEM %s! (-20 HP)" % m["name"], 4.5)
+				return
+		elif dm <= mr * 1.8:
+			near_name = str(m["name"])
 
 	var in_danger: bool = not near_name.is_empty()
 	if in_danger and not prev_in_danger_zone and time_scale_idx > 0:

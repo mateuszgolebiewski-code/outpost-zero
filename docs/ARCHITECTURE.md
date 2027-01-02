@@ -10,6 +10,7 @@
   * `ShipSimulation` -> `res://scripts/core/ship_simulation.gd`
   * `TestCircuit` -> `res://scripts/core/test_circuit.gd`
   * `SaveManager` -> `res://scripts/core/save_system.gd`
+  * `AudioManager` -> `res://scripts/core/audio_manager.gd`
 * `.gitignore` — ignoruje `.godot/`, `/android/` oraz `*.exe` (w tym lokalną binarkę `Godot_v4.8-stable_win64.exe`).
 * `README.md` — opis projektu, sterowanie i komenda testu headless.
 

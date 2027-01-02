@@ -66,6 +66,9 @@ func _hits_celestial_body(pos: Vector2, map_data) -> bool:
 		var bp: Vector2 = map_data.get_body_pos(b)
 		if pos.distance_to(bp) <= float(b["radius"]):
 			return true
+	for m in map_data.moons:
+		if pos.distance_to(map_data.get_moon_pos(m)) <= float(m["radius"]):
+			return true
 	for a in map_data.asteroids:
 		if pos.distance_to(a["pos"]) <= float(a["radius"]):
 			return true
@@ -155,6 +158,9 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 				if sim:
 					sim.apply_hull_damage(dmg)
 					sim.log_event("COMBAT", "Trafienie w kadłub (-%d HP)" % int(dmg))
+				var a_mgr = ship.get_node_or_null("/root/AudioManager")
+				if a_mgr:
+					a_mgr.play_sfx("hull_hit", 0.78)
 				if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
 					ship.hud.show_alert("TRAFIENIE W KADŁUB! (-%d HP + USZKODZENIE SYSTEMU)" % int(dmg), 4.0)
 

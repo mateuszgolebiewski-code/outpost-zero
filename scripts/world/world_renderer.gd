@@ -75,6 +75,30 @@ func _draw() -> void:
 		draw_arc(p, soi, 0.0, TAU, 64, Color(0.35, 0.65, 0.85, 0.12), 1.2 * inv_zoom)
 		draw_string(font, p + Vector2(r + 18.0 * inv_zoom, 6.0 * inv_zoom), b["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, Color(0.78, 0.86, 0.94, 0.9))
 
+	# 3b. Księżyce + orbity wokół planet
+	var luna_tex := _get_tex("res://assets/sprites/world/moon_luna.png")
+	for m in map_data.moons:
+		var p_name: String = str(m.get("parent", "")).to_upper()
+		var parent_pos := Vector2.ZERO
+		for b in map_data.bodies:
+			if str(b["name"]).to_upper() == p_name:
+				parent_pos = map_data.get_body_pos(b)
+				break
+		var m_pos: Vector2 = map_data.get_moon_pos(m)
+		var m_r: float = float(m["radius"])
+		var m_orb: float = float(m["orbit"])
+		draw_arc(parent_pos, m_orb, 0.0, TAU, 48, Color(0.42, 0.55, 0.68, 0.22), 1.0 * inv_zoom)
+		if str(m["name"]).to_upper() == "KSIĘŻYC" and luna_tex:
+			draw_texture_rect(luna_tex, Rect2(m_pos - Vector2(m_r, m_r), Vector2(m_r * 2.0, m_r * 2.0)), false, Color.WHITE)
+		elif rock_tex:
+			var m_tint: Color = m["color"].lerp(Color.WHITE, 0.4)
+			draw_texture_rect(rock_tex, Rect2(m_pos - Vector2(m_r, m_r), Vector2(m_r * 2.0, m_r * 2.0)), false, m_tint)
+		else:
+			draw_circle(m_pos, m_r, m["color"])
+		draw_arc(m_pos, map_data.get_moon_soi(m), 0.0, TAU, 36, Color(0.45, 0.72, 0.88, 0.10), 1.0 * inv_zoom)
+		if cam_zoom >= 0.025:
+			draw_string(font, m_pos + Vector2(m_r + 10.0 * inv_zoom, 5.0 * inv_zoom), m["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.78), Color(0.70, 0.80, 0.88, 0.85))
+
 	# 4. Asteroidy i proceduralne pola górnicze/szczątków
 	var ast_textures: Array[Texture2D] = [
 		_get_tex("res://assets/sprites/world/asteroid_01.png"),
@@ -344,6 +368,13 @@ func _draw_orbital_trajectory(s: RigidBody2D, font: Font, inv_zoom: float, label
 				has_impact = true
 				hit_body = true
 				break
+		if not hit_body:
+			for m in map_data.moons:
+				if sim_pos.distance_to(map_data.get_moon_pos(m)) <= float(m["radius"]):
+					impact_pos = sim_pos
+					has_impact = true
+					hit_body = true
+					break
 		if hit_body:
 			break
 		if angle_accum >= TAU * 1.02 and i > 16:

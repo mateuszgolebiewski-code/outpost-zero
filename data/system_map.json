@@ -9,6 +9,19 @@
 		{ "name": "URAN", "orbit": 280000.0, "angle": -2.4, "radius": 920.0, "mass": 3200000.0, "color": [0.46, 0.74, 0.78] },
 		{ "name": "NEPTUN", "orbit": 330000.0, "angle": 0.9, "radius": 880.0, "mass": 3100000.0, "color": [0.24, 0.36, 0.82] }
 	],
+	"moons": [
+		{ "name": "KSIĘŻYC",   "parent": "ZIEMIA", "orbit": 2450.0, "angle": -0.35, "radius": 190.0, "mass": 24000.0, "color": [0.76, 0.76, 0.78] },
+		{ "name": "FOBOS",     "parent": "MARS",   "orbit": 1150.0, "angle": 0.9,   "radius": 58.0,  "mass": 1800.0,  "color": [0.58, 0.52, 0.48] },
+		{ "name": "DEIMOS",    "parent": "MARS",   "orbit": 1850.0, "angle": -1.8,  "radius": 44.0,  "mass": 1200.0,  "color": [0.62, 0.57, 0.52] },
+		{ "name": "IO",        "parent": "JOWISZ", "orbit": 3200.0, "angle": 0.5,   "radius": 190.0, "mass": 36000.0, "color": [0.92, 0.78, 0.34] },
+		{ "name": "EUROPA",    "parent": "JOWISZ", "orbit": 4600.0, "angle": 2.1,   "radius": 165.0, "mass": 26000.0, "color": [0.80, 0.84, 0.88] },
+		{ "name": "GANIMEDES", "parent": "JOWISZ", "orbit": 6600.0, "angle": -0.6,  "radius": 265.0, "mass": 68000.0, "color": [0.68, 0.64, 0.58] },
+		{ "name": "KALLISTO",  "parent": "JOWISZ", "orbit": 9000.0, "angle": -2.4,  "radius": 240.0, "mass": 52000.0, "color": [0.52, 0.48, 0.44] },
+		{ "name": "ENCELADUS", "parent": "SATURN", "orbit": 3600.0, "angle": 1.2,   "radius": 95.0,  "mass": 8500.0,  "color": [0.88, 0.92, 0.96] },
+		{ "name": "TYTAN",     "parent": "SATURN", "orbit": 6400.0, "angle": -1.1,  "radius": 260.0, "mass": 62000.0, "color": [0.88, 0.68, 0.32] },
+		{ "name": "TYTANIA",   "parent": "URAN",   "orbit": 2600.0, "angle": 0.8,   "radius": 115.0, "mass": 12000.0, "color": [0.72, 0.76, 0.78] },
+		{ "name": "TRYTON",    "parent": "NEPTUN", "orbit": 2500.0, "angle": 2.3,   "radius": 145.0, "mass": 19000.0, "color": [0.76, 0.72, 0.78] }
+	],
 	"stations": [
 		{ "name": "LUNA (LOVELL CITY)", "pos": [62750.0, 600.0] },
 		{ "name": "DEIMOS / MARS DOCK", "pos": [14850.0, 89250.0] },

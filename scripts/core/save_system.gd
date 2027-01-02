@@ -10,6 +10,7 @@ var start_in_editor: bool = false
 
 var npc_count: int = 8
 var fault_frequency: float = 0.40
+var audio_volume: float = 0.70
 
 func _ready() -> void:
 	load_options()
@@ -20,7 +21,8 @@ func save_options() -> bool:
 		return false
 	f.store_string(JSON.stringify({
 		"npc_count": npc_count,
-		"fault_frequency": fault_frequency
+		"fault_frequency": fault_frequency,
+		"audio_volume": audio_volume
 	}, "\t"))
 	f.close()
 	return true
@@ -36,6 +38,7 @@ func load_options() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	npc_count = clampi(int(parsed.get("npc_count", 8)), 0, 20)
+	audio_volume = clampf(float(parsed.get("audio_volume", 0.70)), 0.0, 1.0)
 	if parsed.has("fault_frequency"):
 		fault_frequency = clampf(float(parsed.get("fault_frequency", 0.40)), 0.0, 1.0)
 	elif parsed.has("random_faults_enabled"):

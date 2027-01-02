@@ -12,6 +12,8 @@ var npc_label: Label
 var npc_slider: HSlider
 var fault_label: Label
 var fault_slider: HSlider
+var audio_label: Label
+var audio_slider: HSlider
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.015, 0.018, 0.025))
@@ -99,8 +101,8 @@ func _build_options_panel() -> void:
 	options_panel.anchor_bottom = 0.5
 	options_panel.offset_left = -210
 	options_panel.offset_right = 210
-	options_panel.offset_top = -155
-	options_panel.offset_bottom = 155
+	options_panel.offset_top = -185
+	options_panel.offset_bottom = 185
 	options_panel.visible = false
 	UiTheme.apply_panel_style(options_panel, UiTheme.AMBER, Color(0.09, 0.11, 0.12, 0.98))
 	add_child(options_panel)
@@ -144,16 +146,30 @@ func _build_options_panel() -> void:
 
 	var del_save_btn := Button.new()
 	del_save_btn.text = "USUŃ PLIK ZAPISU (user://savegame.json)"
-	del_save_btn.position = Vector2(24, 192)
+	del_save_btn.position = Vector2(24, 250)
 	del_save_btn.size = Vector2(372, 32)
 	del_save_btn.add_theme_font_size_override("font_size", 11)
 	UiTheme.apply_button_style(del_save_btn)
 	del_save_btn.pressed.connect(_on_delete_save)
 	options_panel.add_child(del_save_btn)
 
+	audio_label = Label.new()
+	audio_label.position = Vector2(24, 186)
+	audio_label.add_theme_font_size_override("font_size", 12)
+	options_panel.add_child(audio_label)
+
+	audio_slider = HSlider.new()
+	audio_slider.min_value = 0.0
+	audio_slider.max_value = 1.0
+	audio_slider.step = 0.05
+	audio_slider.position = Vector2(24, 212)
+	audio_slider.size = Vector2(372, 22)
+	audio_slider.value_changed.connect(_on_audio_slider_changed)
+	options_panel.add_child(audio_slider)
+
 	var close_btn := Button.new()
 	close_btn.text = "ZAPISZ I ZAMKNIJ"
-	close_btn.position = Vector2(110, 246)
+	close_btn.position = Vector2(110, 304)
 	close_btn.size = Vector2(200, 36)
 	close_btn.add_theme_font_size_override("font_size", 12)
 	UiTheme.apply_button_style(close_btn)
@@ -177,6 +193,9 @@ func _sync_options_ui() -> void:
 	fault_slider.set_value_no_signal(save_mgr.fault_frequency)
 	var tag: String = " (WYŁ)" if save_mgr.fault_frequency <= 0.0 else ""
 	fault_label.text = "CZĘSTOTLIWOŚĆ AWARII: %.2f%s" % [save_mgr.fault_frequency, tag]
+	if audio_slider and audio_label:
+		audio_slider.set_value_no_signal(save_mgr.audio_volume)
+		audio_label.text = "GŁOŚNOŚĆ AUDIO (EX-AMBIENT): %d%%" % int(roundf(save_mgr.audio_volume * 100.0))
 
 func _on_npc_slider_changed(val: float) -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")
@@ -190,6 +209,15 @@ func _on_fault_slider_changed(val: float) -> void:
 		save_mgr.fault_frequency = snappedf(val, 0.05)
 		var tag: String = " (WYŁ)" if save_mgr.fault_frequency <= 0.0 else ""
 		fault_label.text = "CZĘSTOTLIWOŚĆ AWARII: %.2f%s" % [save_mgr.fault_frequency, tag]
+
+func _on_audio_slider_changed(val: float) -> void:
+	var save_mgr = get_node_or_null("/root/SaveManager")
+	if save_mgr:
+		save_mgr.audio_volume = snappedf(val, 0.05)
+		audio_label.text = "GŁOŚNOŚĆ AUDIO (EX-AMBIENT): %d%%" % int(roundf(save_mgr.audio_volume * 100.0))
+	var audio_mgr = get_node_or_null("/root/AudioManager")
+	if audio_mgr:
+		audio_mgr.set_master_volume(val)
 
 func _on_delete_save() -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")

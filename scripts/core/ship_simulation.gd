@@ -451,6 +451,9 @@ func blow_fuse(node_name: String = "fuse_01") -> bool:
 	fuse.apply_damage(100.0)
 	fuse_is_improvised = false
 	propagate_voltage()
+	var a_mgr = get_node_or_null("/root/AudioManager")
+	if a_mgr:
+		a_mgr.play_sfx("fuse_blow", 0.72)
 	return true
 
 func replace_fuse(node_name: String = "fuse_01") -> bool:

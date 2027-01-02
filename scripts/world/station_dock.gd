@@ -318,6 +318,9 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 	s.angular_velocity = 0.0
 	if sim and station_idx >= 0 and station_idx < map_data.stations.size():
 		sim.log_event("SYSTEM", "Zadokowano: %s" % map_data.stations[station_idx]["name"])
+	var audio_mgr = get_node_or_null("/root/AudioManager")
+	if audio_mgr:
+		audio_mgr.play_sfx("dock_clamp", 0.7)
 
 	var completed_any: bool = false
 	for i in range(active_contracts.size() - 1, -1, -1):

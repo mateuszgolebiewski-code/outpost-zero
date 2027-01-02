@@ -16,6 +16,8 @@ var bodies: Array[Dictionary] = [
 	{"name": "KHOR-III","orbit": 42000.0, "angle": -1.2, "radius": 520.0, "mass": 1500000.0, "color": Color(0.45, 0.52, 0.46)}
 ]
 
+var moons: Array[Dictionary] = []
+
 var stations: Array[Dictionary] = [
 	{"name": "OUTPOST ALPHA", "pos": Vector2(15000, 0)},
 	{"name": "OUTPOST BETA",  "pos": Vector2(-28100, 7000)}
@@ -83,6 +85,16 @@ func get_body_pos(b: Dictionary) -> Vector2:
 func get_body_soi(b: Dictionary) -> float:
 	return float(b["radius"]) * 10.0
 
+func get_moon_pos(m: Dictionary) -> Vector2:
+	var p_name: String = str(m.get("parent", "")).to_upper()
+	for b in bodies:
+		if str(b["name"]).to_upper() == p_name:
+			return get_body_pos(b) + Vector2.RIGHT.rotated(float(m["angle"])) * float(m["orbit"])
+	return Vector2.RIGHT.rotated(float(m["angle"])) * float(m["orbit"])
+
+func get_moon_soi(m: Dictionary) -> float:
+	return float(m["radius"]) * 6.5
+
 func compute_gravity_at(world_pos: Vector2) -> Dictionary:
 	var total_accel: Vector2 = Vector2.ZERO
 	var dominant_name: String = "SOL"
@@ -110,6 +122,21 @@ func compute_gravity_at(world_pos: Vector2) -> Dictionary:
 			if a_b > dominant_mag:
 				dominant_mag = a_b
 				dominant_name = b["name"]
+
+	# Grawitacja księżyców w ich lokalnej strefie wpływu (SOI)
+	for m in moons:
+		var m_pos: Vector2 = get_moon_pos(m)
+		var to_m: Vector2 = m_pos - world_pos
+		var dm: float = to_m.length()
+		var m_soi: float = get_moon_soi(m)
+		if dm <= m_soi:
+			var safe_dm: float = maxf(dm, float(m["radius"]) * 1.35)
+			var mm: float = float(m.get("mass", float(m["radius"]) * float(m["radius"]) * 2.0))
+			var a_m: float = minf((GRAV_CONST * mm) / (safe_dm * safe_dm), 30.0)
+			total_accel += to_m.normalized() * a_m
+			if a_m > dominant_mag:
+				dominant_mag = a_m
+				dominant_name = str(m["name"])
 
 	return {"accel": total_accel, "dominant": dominant_name, "mag": total_accel.length()}
 
@@ -206,13 +233,20 @@ func remove_object_near(world_pos: Vector2, active_target_index: int) -> int:
 	return active_target_index
 
 func save_to_json() -> bool:
-	var data = {"bodies": [], "stations": [], "asteroids": []}
+	var data = {"bodies": [], "moons": [], "stations": [], "asteroids": []}
 	for b in bodies:
 		var c: Color = b["color"]
 		data["bodies"].append({
 			"name": b["name"], "orbit": b["orbit"], "angle": b["angle"],
 			"radius": b["radius"], "mass": b.get("mass", float(b["radius"]) * float(b["radius"]) * 3.8),
 			"color": [c.r, c.g, c.b]
+		})
+	for m in moons:
+		var mc: Color = m["color"]
+		data["moons"].append({
+			"name": m["name"], "parent": m["parent"], "orbit": m["orbit"], "angle": m["angle"],
+			"radius": m["radius"], "mass": m.get("mass", float(m["radius"]) * float(m["radius"]) * 2.0),
+			"color": [mc.r, mc.g, mc.b]
 		})
 	for st in stations:
 		var p: Vector2 = st["pos"]
@@ -261,6 +295,17 @@ func load_from_json() -> bool:
 				"name": str(b["name"]), "orbit": float(b["orbit"]), "angle": float(b["angle"]),
 				"radius": r, "mass": float(b.get("mass", r * r * 3.8)),
 				"color": Color(float(ca[0]), float(ca[1]), float(ca[2]))
+			})
+	if parsed.has("moons"):
+		moons.clear()
+		for m in parsed["moons"]:
+			var mca = m["color"]
+			var mr: float = float(m["radius"])
+			moons.append({
+				"name": str(m["name"]), "parent": str(m.get("parent", "")),
+				"orbit": float(m["orbit"]), "angle": float(m["angle"]),
+				"radius": mr, "mass": float(m.get("mass", mr * mr * 2.0)),
+				"color": Color(float(mca[0]), float(mca[1]), float(mca[2]))
 			})
 	if parsed.has("stations"):
 		stations.clear()
