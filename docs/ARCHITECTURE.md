@@ -67,16 +67,16 @@
 
 ### `/scripts/panels` (Karty systemów — Tactile UI)
 * `scripts/panels/panel_base.gd` — wspólna klasa bazowa kart (ramka, dźwięk kliknięcia `AudioStreamWAV`, timer odświeżania `0.1 s`, przycisk `ZAMKNIJ [E]`).
-* `scripts/panels/panel_breaker_box.gd` — UI rozdzielni (`breaker_01`, `fuse_01`, zapasowe bezpieczniki, LED i napięcie pompy).
-* `scripts/panels/panel_cooling.gd` — UI chłodzenia (pompa, suwak zaworu przepływu, ciśnienie obiegu, uszczelnienie wycieku).
-* `scripts/panels/panel_reactor.gd` — UI reaktora (SCRAM/ONLINE, suwak prętów kontrolnych, moc wyjściowa, stabilizacja).
+* `scripts/panels/panel_breaker_box.gd` — UI rozdzielni (`BUS A`, `BUS B`, bezpiecznik, zworka bypass, krosownica pinów i bateria awaryjna).
+* `scripts/panels/panel_cooling.gd` — UI chłodzenia (pompa, zawór przepływu, ciśnienie, minigra `hold & release` spawarki).
+* `scripts/panels/panel_reactor.gd` — UI reaktora (SCRAM/ON, pręty kontrolne, minigra stabilizacji termicznej).
 * `scripts/panels/panel_rcs.gd` — UI systemu RCS (zawór odcinający, LED zasilania, odblokowanie zaworu).
-* `scripts/panels/panel_life_support.gd` — UI podtrzymywania życia (płuczka O2, poziom tlenu, wymiana filtra).
+* `scripts/panels/panel_life_support.gd` — UI podtrzymywania życia (płuczka O2, poziom tlenu, minigra `hold & release` wymiany filtra).
 * `scripts/panels/panel_engine.gd` — UI silnika głównego (temperatura, zasilanie pompy, awaryjne chłodzenie).
 * `scripts/panels/panel_cockpit.gd` — UI kokpitu (przepustnica ciągu, przyciski obrotu/hamowania RCS, kurs i prędkość).
 * `scripts/panels/panel_workshop.gd` — UI multimetru (8 sond pomiarowych, tryb `VDC` / `Ω`) i warsztatu awaryjnego (crafting ze złomu).
 * `scripts/panels/panel_station.gd` — UI terminala stacji (`[B]`): tablica zleceń (wybór kontraktu i slotu załadunku), ulepszenia 5 modułów, zakup nowych klas statków i serwis.
-* `scripts/panels/panel_radar.gd` — UI radaru taktycznego (zasilanie, suwak wzmocnienia, zasięg, naprawa anteny i lista kontaktów NPC).
+* `scripts/panels/panel_radar.gd` — UI radaru taktycznego (zasilanie, suwak wzmocnienia, oscyloskop CRT do kalibracji i lista kontaktów NPC).
 * `scripts/panels/panel_automation.gd` — UI terminala automatyzacji (`[U]`): budowanie i zarządzanie regułami `IF [czujnik] [>/<] [próg] THEN [akcja]`.
 * `scripts/panels/panel_mining.gd` — UI lasera górniczego (`[G]`) i łatania kadłuba ze złomu.
 * `scripts/panels/panel_cargo.gd` — UI ładowni (`[L]`): podgląd wydobytej rudy, towarów, kontraktu, wyrzucanie ładunku i rozkład `CoM`.

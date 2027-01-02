@@ -86,6 +86,7 @@ var fuse_jumper_active: bool = false
 var fuse_is_improvised: bool = false
 var bus_b_enabled: bool = true
 var battery_charge: float = 100.0
+var bus_short_pair: String = "" # Faza 17: krosownica pinów ("A-B", "B-C", "A-C")
 var _low_batt_warned: bool = false
 
 var reactor_rods: float = 100.0
@@ -518,13 +519,33 @@ func blow_fuse(node_name: String = "fuse_01") -> bool:
 		return false
 	fuse.apply_damage(100.0)
 	fuse_is_improvised = false
+	if randf() < 0.55:
+		var pairs := ["A-B", "B-C", "A-C"]
+		bus_short_pair = pairs[randi() % pairs.size()]
+		log_event("FAULT", "Zwarcie w rozdzielni! Zdiagnozuj piny w multimetrze [M].")
 	propagate_voltage()
 	var a_mgr = get_node_or_null("/root/AudioManager")
 	if a_mgr:
 		a_mgr.play_sfx("fuse_blow", 0.72)
 	return true
 
+func attempt_pin_patch(pair: String) -> bool:
+	if bus_short_pair.is_empty():
+		return true
+	if pair == bus_short_pair:
+		bus_short_pair = ""
+		log_event("SYSTEM", "Zwarcie usunięte (piny %s). Można wymienić bezpiecznik!" % pair)
+		return true
+	battery_charge = maxf(0.0, battery_charge - 6.0)
+	log_event("ALARM", "Zła para pinów (%s)! Przepięcie (-6%% baterii)." % pair)
+	var a_mgr = get_node_or_null("/root/AudioManager")
+	if a_mgr:
+		a_mgr.play_sfx("fuse_blow", 0.6)
+	return false
+
 func replace_fuse(node_name: String = "fuse_01") -> bool:
+	if not bus_short_pair.is_empty():
+		return false
 	var fuse = get_node_or_null(node_name)
 	if not fuse:
 		return false
@@ -664,7 +685,8 @@ func probe_node(node_id: String) -> Dictionary:
 		"enabled": n.is_enabled,
 		"continuity": continuity,
 		"fault": n.fault_state,
-		"fault_tier": n.fault_tier
+		"fault_tier": n.fault_tier,
+		"short_pair": bus_short_pair if node_id == "fuse_01" else ""
 	}
 
 func _roll_fault_tier() -> int:

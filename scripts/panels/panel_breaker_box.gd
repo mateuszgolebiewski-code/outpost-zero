@@ -16,9 +16,11 @@ var pump_led: ColorRect
 var pump_voltage_label: Label
 var batt_bar: ProgressBar
 var batt_label: Label
+var patch_root: Control
+var patch_hint: Label
 
 func _build_ui() -> void:
-	_setup_frame("ROZDZIELNIA - BUS A / BUS B & BATERIA", Vector2(360, 424))
+	_setup_frame("ROZDZIELNIA - BUS A / BUS B & BATERIA", Vector2(360, 488))
 
 	var breaker_label = Label.new()
 	breaker_label.text = "BUS A (NAPĘD/CHŁODZ.):"
@@ -106,6 +108,34 @@ func _build_ui() -> void:
 	UiTheme.apply_progress_style(batt_bar, UiTheme.CRT_GREEN)
 	add_child(batt_bar)
 
+	patch_root = Control.new()
+	patch_root.position = Vector2(16, 356)
+	patch_root.size = Vector2(328, 72)
+	patch_root.visible = false
+	add_child(patch_root)
+
+	patch_hint = Label.new()
+	patch_hint.text = "KROSOWNICA: ZWARCIE! SPRAWDŹ PINY W [M]"
+	patch_hint.position = Vector2(0, 0)
+	patch_hint.add_theme_font_size_override("font_size", 10)
+	patch_hint.modulate = UiTheme.ALERT_RED
+	patch_root.add_child(patch_hint)
+
+	var pairs := ["A-B", "B-C", "A-C"]
+	for i in range(pairs.size()):
+		var p_btn := Button.new()
+		p_btn.text = "MOSTEK " + pairs[i]
+		p_btn.position = Vector2(i * 112, 22)
+		p_btn.size = Vector2(104, 30)
+		p_btn.add_theme_font_size_override("font_size", 10)
+		var pair_id: String = pairs[i]
+		p_btn.pressed.connect(func():
+			if sim and sim.attempt_pin_patch(pair_id):
+				_play_click()
+			_refresh_ui()
+		)
+		patch_root.add_child(p_btn)
+
 func _fetch_nodes() -> bool:
 	if not sim:
 		return false
@@ -139,7 +169,10 @@ func _refresh_ui() -> void:
 	else:
 		fuse_status_label.text = "SPALONY!"
 		fuse_status_label.modulate = Color(1.0, 0.3, 0.3)
-		if spares > 0:
+		if not sim.bus_short_pair.is_empty():
+			fuse_replace_btn.text = "NAJPIERW USUŃ ZWARCIE!"
+			fuse_replace_btn.disabled = true
+		elif spares > 0:
 			fuse_replace_btn.text = "WYMIEŃ (-1 ZAPAS)"
 			fuse_replace_btn.disabled = false
 		elif improv > 0:
@@ -148,6 +181,9 @@ func _refresh_ui() -> void:
 		else:
 			fuse_replace_btn.text = "BRAK BEZPIECZNIKÓW!"
 			fuse_replace_btn.disabled = true
+
+	if patch_root:
+		patch_root.visible = not sim.bus_short_pair.is_empty()
 
 	if sim.fuse_jumper_active:
 		jumper_btn.text = "ZDEJMIJ ZWORKĘ (!)"

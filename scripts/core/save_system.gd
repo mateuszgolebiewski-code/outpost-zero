@@ -82,6 +82,7 @@ func reset_new_game(sim: Node) -> void:
 	sim.fuse_is_improvised = false
 	sim.bus_b_enabled = true
 	sim.battery_charge = 100.0
+	sim.bus_short_pair = ""
 	sim.reactor_rods = 100.0
 	sim.cooling_valve = 1.0
 	sim.radar_gain = 1.0
@@ -179,6 +180,7 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 			"fuse_is_improvised": sim.fuse_is_improvised,
 			"bus_b_enabled": sim.bus_b_enabled,
 			"battery_charge": sim.battery_charge,
+			"bus_short_pair": sim.bus_short_pair,
 			"reactor_rods": sim.reactor_rods,
 			"cooling_valve": sim.cooling_valve,
 			"radar_gain": sim.radar_gain,
@@ -245,6 +247,7 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	sim.fuse_is_improvised = bool(sim_d.get("fuse_is_improvised", false))
 	sim.bus_b_enabled = bool(sim_d.get("bus_b_enabled", true))
 	sim.battery_charge = float(sim_d.get("battery_charge", 100.0))
+	sim.bus_short_pair = str(sim_d.get("bus_short_pair", ""))
 	sim.reactor_rods = float(sim_d.get("reactor_rods", 100.0))
 	sim.cooling_valve = float(sim_d.get("cooling_valve", 1.0))
 	sim.radar_gain = float(sim_d.get("radar_gain", 1.0))

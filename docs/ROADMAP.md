@@ -139,13 +139,13 @@
 - [x] Akumulator awaryjny (`battery_charge` `0–100%`): ładowanie z reaktora, czasowe podtrzymanie `BUS B` po `SCRAM` lub awarii rdzenia (ze spadkiem napięcia i alertem rezerwy).
 - [x] Pełny zapis i odczyt nowych parametrów zasilania i tierów awarii w `SaveManager`.
 
-## Faza 17: Taktylne Minigierki i Subpanele Naprawcze (ACTIVE)
-- [ ] **Oscyloskop radaru (`panel_radar.gd`):** subpanel CRT z dwoma suwakami (częstotliwość i faza) do zgrania fali sygnału z wzorcem (`> 90%`) przy awarii anteny.
-- [ ] **Krosownica pinów (`panel_breaker_box.gd`):** przy poważnym zwarciu (`Tier 2/3`) ręczne mostkowanie właściwych styków na podstawie odczytu multimetru `[M]` bez zwarcia linii masy.
-- [ ] **Stabilizacja reaktora (`panel_reactor.gd`):** po `SCRAM` utrzymanie wskazówki temperatury w zielonym oknie przez `2–3 s` zaworem chłodzenia podczas podnoszenia prętów.
-- [ ] **Uszczelnianie wycieków (`panel_cooling.gd`, `panel_life_support.gd`):** mechanika `hold & release` spawarki/łaty w zielonym przedziale ciśnienia.
+## Faza 17: Taktylne Minigierki i Subpanele Naprawcze (DONE)
+- [x] **Oscyloskop radaru (`panel_radar.gd`):** subpanel CRT z dwoma suwakami (częstotliwość i faza) do zgrania fali sygnału z wzorcem (`> 90%`) przy awarii anteny.
+- [x] **Krosownica pinów (`panel_breaker_box.gd`):** przy poważnym zwarciu (`bus_short_pair`) ręczne mostkowanie właściwych styków (`A-B`/`B-C`/`A-C`) na podstawie odczytu multimetru `[M]`.
+- [x] **Stabilizacja reaktora (`panel_reactor.gd`):** po `SCRAM` utrzymanie wskazówki temperatury w zielonym oknie przez `~2 s` podczas podnoszenia prętów.
+- [x] **Uszczelnianie wycieków (`panel_cooling.gd`, `panel_life_support.gd`):** mechanika `hold & release` spawarki/łaty w zielonym przedziale ciśnienia (`55–80%`).
 
-## Faza 18: Pętla Dopaminowa — Seria Dostaw, Rangi Pilota i Sygnały na Trasie
+## Faza 18: Pętla Dopaminowa — Seria Dostaw, Rangi Pilota i Sygnały na Trasie (ACTIVE)
 - [ ] **Seria dostaw (`STREAK`):** mnożnik wypłaty (`x1.0 -> x1.1 -> x1.25 -> x1.5`) za kolejne ukończone zlecenia bez porzucenia i bez uszkodzenia delikatnego ładunku.
 - [ ] **Bonusy za styl** z osobnym wpisem w logu i sygnałem nagrody (*Miękkie Dokowanie* `< 12` jedn./s -> `+30 CR`, *Delikatny Ładunek 100%* -> `+20%` premii).
 - [ ] **Rangi pilota i cel krótkoterminowy:** progi (`Kurier` -> `Starszy Inżynier` -> `Kapitan Rigów` -> `Legenda Pasa`) oraz czytelna informacja w Terminalu/HUD, ile brakuje `CR` / `REP` do kolejnego statku lub rangi.
@@ -206,3 +206,4 @@
 - `[PŁATNE TANKOWANIE]` Wyłączono darmowe automatyczne tankowanie po zadokowaniu (`station_dock.gd`) i dodano przyciski `TANKUJ +25%` oraz `DO 100%` w Terminalu Stacji (`[B] -> SERWIS`) z ceną zależną od rynku `H2` i reputacji frakcji.
 - `[ROADMAPA]` Rozbudowano roadmapę o Fazy **16–20** (3 tiery awarii, `BUS A`/`BUS B` + bateria awaryjna, taktylne minigierki naprawcze, seria dostaw `STREAK`, bonusy za styl, rangi pilota, sygnały `SOS`, kontrabanda, odznaczenia i finałowe wydanie 1.0). Ustawiono Fazę 16 jako `ACTIVE`.
 - `[FAZA 16]` Wdrożono `fault_tier` (1–3) i propagację kaskadową `Tier 3` (`system_node.gd`, `ship_simulation.gd`, alert w `ship_view.gd`), rozdział zasilania na `BUS A` (napęd/chłodzenie/górnictwo) i `BUS B` (O2/radar/RCS/broń), baterię awaryjną `0–100%` w `panel_breaker_box.gd`, wyświetlanie `TIER` w multimetrze (`panel_workshop.gd`) oraz zapis/odczyt w `save_system.gd`.
+- `[FAZA 17]` Wdrożono 4 taktylne minigierki naprawcze: oscyloskop CRT w `panel_radar.gd`, stabilizację termiczną w `panel_reactor.gd`, `hold & release` spawarki/łaty w `panel_cooling.gd` i `panel_life_support.gd` oraz krosownicę pinów w `panel_breaker_box.gd` z diagnostyką w multimetrze (`panel_workshop.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.

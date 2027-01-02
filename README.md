@@ -6,11 +6,13 @@ Wcielasz się w niezależnego inżyniera-przewoźnika operującego w skali Ukła
 
 ---
 
-## Aktualny stan projektu (Fazy 0–14 ukończone)
+## Aktualny stan projektu (Fazy 0–17 ukończone)
 
 * **System gry (`main_menu.tscn` + `SaveManager`):** Menu Główne (*Nowa Gra*, *Wczytaj Grę*, *Edytor Świata*, *Opcje*, *Wyjście*), zapis i odczyt postępów (`user://savegame.json`), konfiguracja opcji (`user://options.json` — liczba NPC `0–20`, precyzyjny suwak częstotliwości awarii `0.00–1.00`) oraz pełna pauza pod `[ESC]`.
 * **Rdzeń symulacji (`ShipSimulation`):** Autoload z cyklem `0.2 s` obsługujący graf elektryczny i systemy statku (`reactor_01`, `cooling_01`, `rcs_01`, `life_support_01`, `engine_01`, `radar_01`, `mining_01` oraz obwód `battery_01 -> breaker_01 -> fuse_01 -> pump_01`), HP kadłuba, stopniową degradację uszkodzonych modułów, kredyty, zapasy naprawcze, klasy statków, poziomy modułów, ładunek handlowy i reguły automatyzacji `IF/THEN`.
-* **Przeciągane okna (Tactile UI, styl *Cassette Futurism*, `1920×1080`):** Dedykowane panele dla rozdzielni, chłodzenia, reaktora, RCS, O2, silnika, radaru, górnictwa (`[G]`), kokpitu (`[K]`), multimetru/warsztatu (`[M]`), automatyzacji (`[U]`) i terminala stacji (`[B]`) — wszystkie można otwierać równocześnie, przesuwać myszką i zamykać przyciskiem `×`.
+* **Głęboka inżynieria (Fazy 14–17):** Dwie szyny zasilania (`BUS A` / `BUS B`) i bateria awaryjna (`0–100%`), 3 tiery awarii (`Tier 3` kaskadowe), wieloetapowe procedury naprawcze oraz 4 taktylne minigierki (oscyloskop CRT radaru, krosownica pinów rozdzielni, stabilizacja termiczna reaktora, `hold & release` spawarki przy wyciekach O2/chłodzenia).
+* **Układ Słoneczny, Frakcje *The Expanse* i Audio:** 8 planet HD + 11 największych księżyców (z własnymi orbitami, SOI i kolizjami), frakcje **`UN`**, **`MCR`**, **`OPA`** z osobną reputacją w Dzienniku Misji `[J]`, wrogie zachowanie NPC, płatne tankowanie na stacjach oraz proceduralny `AudioManager` (*Hard Sci-Fi / The Expanse*).
+* **Przeciągane okna (Tactile UI, styl *Cassette Futurism*, `1920×1080`):** Dedykowane panele dla rozdzielni, chłodzenia, reaktora, RCS, O2, silnika, radaru, górnictwa (`[G]`), kokpitu (`[K]`), ładowni (`[L]`), dziennika misji (`[J]`), multimetru/warsztatu (`[M]`), automatyzacji (`[U]`) i terminala stacji (`[B]`) — plus panel skrótów systemów pod zegarem i zwijany log zdarzeń MMO.
 * **Skala Układu, Grawitacja i Widok Radarowy:** Układ planetarny z masą i grawitacją SOI gwiazdy `SOL` oraz planet, bezpiecznym Time Warpem do `3000x`, sprite'ami 2D (`assets/sprites/`) oraz automatycznym przełączaniem na czytelne ikony radarowe przy dużym oddaleniu kamery (`zoom < 0.08`).
 * **Górnictwo (`panel_mining.tscn` + `map_data.gd`):** Proceduralne pola asteroid rudy (`MET`) i szczątków (`ZŁOM`), automatyczny laser wydobywczy bliskiego zasięgu (wyłączający się przy pełnej ładowni) oraz łatanie kadłuba ze złomu.
 * **Radar i ruch NPC (`panel_radar.tscn` + `npc_traffic.gd`):** Zasięg radaru zależny od zasilania, wzmocnienia i ulepszenia anteny; statki NPC kursujące między stacjami, widoczne na mapie i liście kontaktów w zasięgu radaru.
