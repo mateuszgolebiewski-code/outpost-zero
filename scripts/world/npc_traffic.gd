@@ -32,8 +32,23 @@ func initialize(data, target_count: int = 8) -> void:
 			"pos": pos,
 			"dir": dir,
 			"speed": speed,
-			"to_idx": to_idx
+			"to_idx": to_idx,
+			"hp": 90.0,
+			"max_hp": 90.0
 		})
+
+func respawn_npc(idx: int) -> void:
+	if idx < 0 or idx >= npcs.size() or not map_data or map_data.stations.size() < 2:
+		return
+	var from_idx: int = randi() % map_data.stations.size()
+	var to_idx: int = (from_idx + 1 + (randi() % (map_data.stations.size() - 1))) % map_data.stations.size()
+	var p_from: Vector2 = map_data.stations[from_idx]["pos"]
+	var p_to: Vector2 = map_data.stations[to_idx]["pos"]
+	npcs[idx]["pos"] = p_from
+	npcs[idx]["dir"] = (p_to - p_from).normalized()
+	npcs[idx]["to_idx"] = to_idx
+	npcs[idx]["hp"] = 90.0
+	npcs[idx]["max_hp"] = 90.0
 
 func _physics_process(delta: float) -> void:
 	step_traffic(delta)

@@ -2,11 +2,10 @@ extends "res://scripts/panels/panel_base.gd"
 
 # PanelJournal: Dziennik misji ([J]) pokazujący do 4 aktywnych kontraktów, postęp, śledzenie i porzucanie.
 
-const UiTheme = preload("res://scripts/ui/ui_theme.gd")
-
 var ship: Node
 var summary_lbl: Label
 var list_container: Control
+var _last_sig: String = ""
 
 func _build_ui() -> void:
 	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 360))
@@ -34,6 +33,21 @@ func _refresh_ui() -> void:
 	var contracts: Array = dock.active_contracts
 	var tracked_idx: int = int(dock.tracked_contract_idx)
 	summary_lbl.text = "AKTYWNE ZLECENIA: %d / 4  |  UKOŃCZONE: %d" % [contracts.size(), int(dock.deliveries)]
+
+	var sig_parts: PackedStringArray = [str(tracked_idx), str(contracts.size())]
+	for c in contracts:
+		sig_parts.append("%s_%s_%d_%d" % [
+			str(c.get("uid", "")),
+			str(c.get("salvage_collected", false)),
+			int(float(c.get("salvage_scan", 0.0)) * 100.0),
+			int(c.get("fragile_integrity", 100.0))
+		])
+	if ship:
+		sig_parts.append("%d_%d" % [int(ship.global_position.x * 0.01), int(ship.global_position.y * 0.01)])
+	var sig: String = "|".join(sig_parts)
+	if sig == _last_sig:
+		return
+	_last_sig = sig
 
 	for ch in list_container.get_children():
 		ch.queue_free()
@@ -94,6 +108,9 @@ func _refresh_ui() -> void:
 		var idx: int = i
 		track_btn.pressed.connect(func():
 			dock.tracked_contract_idx = idx
+			if dock.has_method("_sync_tracked_fields"):
+				dock._sync_tracked_fields()
+			_last_sig = ""
 			_play_click()
 			_refresh_ui()
 		)
@@ -109,6 +126,7 @@ func _refresh_ui() -> void:
 		drop_btn.pressed.connect(func():
 			if dock.has_method("abandon_contract"):
 				dock.abandon_contract(idx)
+			_last_sig = ""
 			_play_click()
 			_refresh_ui()
 		)

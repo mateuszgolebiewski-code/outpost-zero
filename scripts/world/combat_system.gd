@@ -125,6 +125,23 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 						ship._set_time_warp_idx(0)
 					if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
 						ship.hud.show_alert("WRÓG WYKRYŁ OSTRZAŁ I RUSZA DO ATAKU!", 4.0)
+			if not hit and dock and "npc_traffic" in dock and dock.npc_traffic:
+				var npc_list: Array = dock.npc_traffic.npcs
+				for ni in range(npc_list.size()):
+					var npc: Dictionary = npc_list[ni]
+					var closest_n: Vector2 = Geometry2D.get_closest_point_to_segment(npc["pos"], prev_pos, next_pos)
+					if closest_n.distance_to(npc["pos"]) <= 26.0:
+						npc["hp"] = float(npc.get("hp", 90.0)) - float(p["damage"])
+						hit = true
+						if float(npc["hp"]) <= 0.0:
+							if sim:
+								sim.add_reputation(-20)
+								sim.scrap_parts += 1
+								sim.log_event("COMBAT", "Zniszczono statek cywilny %s! (-20 REP, +1 złom)" % npc["name"])
+							if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
+								ship.hud.show_alert("ZNISZCZONO STATEK CYWILNY %s! (-20 REPUTACJI)" % npc["name"], 4.5)
+							dock.npc_traffic.respawn_npc(ni)
+						break
 		else:
 			var closest_s: Vector2 = Geometry2D.get_closest_point_to_segment(ship.global_position, prev_pos, next_pos)
 			if closest_s.distance_to(ship.global_position) <= 58.0:

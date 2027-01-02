@@ -118,14 +118,22 @@ func _draw() -> void:
 		var st = map_data.stations[i]
 		var p: Vector2 = st["pos"]
 		var is_docked_here = (dock_node.docked_index == i)
-		var is_target = (dock_node.active_target_index == i)
+		var is_tracked_target = (dock_node.active_target_index == i)
+		var is_other_target: bool = false
+		if not is_tracked_target and "active_contracts" in dock_node:
+			for ac in dock_node.active_contracts:
+				if int(ac.get("target_idx", -1)) == i and (str(ac.get("type", "")) in ["FREIGHT", "FRAGILE"] or bool(ac.get("salvage_collected", false))):
+					is_other_target = true
+					break
 
 		var ring_color = Color(0.25, 0.75, 0.95, 0.8)
 		if is_docked_here:
 			ring_color = Color(0.2, 0.95, 0.3, 0.95)
-		elif is_target:
+		elif is_tracked_target:
 			var pulse = 0.65 + 0.35 * sin(dock_node.pulse_time * 5.0)
 			ring_color = Color(1.0, 0.75, 0.15, pulse)
+		elif is_other_target:
+			ring_color = Color(0.35, 0.95, 0.75, 0.85)
 
 		draw_arc(p, dock_node.dock_radius, 0.0, TAU, 48, ring_color, 2.5 * inv_zoom)
 		draw_circle(p, dock_node.dock_radius, Color(ring_color.r, ring_color.g, ring_color.b, 0.08))

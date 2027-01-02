@@ -560,29 +560,30 @@ func _update_status(s: RigidBody2D, current_zone: int, nearest_idx: int, nearest
 
 	var contract_line = ""
 	var r_range: float = sim.get_radar_range() if (sim and sim.has_method("get_radar_range")) else 0.0
+	var prefix_cnt: String = ("[%d/4] " % active_contracts.size()) if active_contracts.size() > 1 else ""
 	if active_contract_type == "COMBAT" and active_target_index == -2:
 		var in_rdr: bool = r_range > 0.0 and s.global_position.distance_to(active_target_pos) <= r_range
 		if in_rdr:
 			var c_dist = s.global_position.distance_to(active_target_pos)
-			contract_line = "KONTRAKT BOJOWY: Cel na radarze | DYST: %s (+%d CR)" % [_fmt_dist(c_dist), active_contract_payout]
+			contract_line = "%sBOJOWY: Cel na radarze | DYST: %s (+%d CR)" % [prefix_cnt, _fmt_dist(c_dist), active_contract_payout]
 		else:
 			var a_dist = s.global_position.distance_to(active_approx_pos)
-			contract_line = "KONTRAKT BOJOWY: Strefa poszukiwań | DYST: ~%s (+%d CR)" % [_fmt_dist(a_dist), active_contract_payout]
+			contract_line = "%sBOJOWY: Strefa poszukiwań | DYST: ~%s (+%d CR)" % [prefix_cnt, _fmt_dist(a_dist), active_contract_payout]
 	elif active_contract_type == "SALVAGE" and not active_salvage_collected and active_target_index != -1:
 		var in_rdr_s: bool = r_range > 0.0 and s.global_position.distance_to(active_target_pos) <= r_range
 		if in_rdr_s:
 			var s_dist = s.global_position.distance_to(active_target_pos)
-			contract_line = "RATOWNICTWO: Wrak | DYST: %s | SKAN: %d%%" % [_fmt_dist(s_dist), int(salvage_scan_progress * 100.0)]
+			contract_line = "%sRATOWNICTWO: Wrak | DYST: %s | SKAN: %d%%" % [prefix_cnt, _fmt_dist(s_dist), int(salvage_scan_progress * 100.0)]
 		else:
 			var as_dist = s.global_position.distance_to(active_approx_pos)
-			contract_line = "RATOWNICTWO: Strefa wraku | DYST: ~%s" % _fmt_dist(as_dist)
+			contract_line = "%sRATOWNICTWO: Strefa wraku | DYST: ~%s" % [prefix_cnt, _fmt_dist(as_dist)]
 	elif active_target_index == -1 or active_target_index >= map_data.stations.size():
 		contract_line = "ZLECENIE: Brak — zadokuj i otwórz [B] Terminal Stacji"
 	else:
 		var tgt_pos: Vector2 = map_data.stations[active_target_index]["pos"]
 		var tgt_dist = s.global_position.distance_to(tgt_pos)
 		var tag: String = " [DELIKATNY %d%%]" % int(fragile_integrity) if active_contract_type == "FRAGILE" else ""
-		contract_line = "CEL: %s%s | DYST: %s (+%d CR)" % [map_data.stations[active_target_index]["name"], tag, _fmt_dist(tgt_dist), active_contract_payout]
+		contract_line = "%sCEL: %s%s | DYST: %s (+%d CR)" % [prefix_cnt, map_data.stations[active_target_index]["name"], tag, _fmt_dist(tgt_dist), active_contract_payout]
 
 	var dock_line = ""
 	if map_editor.editor_mode:

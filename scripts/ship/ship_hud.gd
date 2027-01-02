@@ -62,6 +62,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_hud()
 	_build_time_panel()
+	_build_systems_shortcut_panel()
 	_build_event_log_panel()
 	_build_bottom_telemetry_bar()
 	_build_component_panels()
@@ -249,6 +250,39 @@ func _build_time_panel() -> void:
 	clock_lbl.size = Vector2(240, 20)
 	clock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_lbl.modulate = Color(0.75, 0.88, 0.85)
+
+func _build_systems_shortcut_panel() -> void:
+	var sys_shortcuts := Panel.new()
+	sys_shortcuts.anchor_left = 1.0
+	sys_shortcuts.anchor_right = 1.0
+	sys_shortcuts.anchor_top = 0.0
+	sys_shortcuts.anchor_bottom = 0.0
+	sys_shortcuts.offset_left = -268
+	sys_shortcuts.offset_right = -12
+	sys_shortcuts.offset_top = 84
+	sys_shortcuts.offset_bottom = 226
+	UiTheme.apply_panel_style(sys_shortcuts, UiTheme.BORDER_STEEL)
+	add_child(sys_shortcuts)
+
+	var hdr = _make_compact_label(sys_shortcuts, "SYSTEMY STATKU (SKRÓTY)", Vector2(10, 6), 10)
+	hdr.modulate = UiTheme.AMBER
+
+	var defs := [
+		["ELEKTRYKA", "breaker"],
+		["REAKTOR", "reactor"],
+		["CHŁODZENIE", "cooling"],
+		["SILNIK", "engine"],
+		["RCS", "rcs"],
+		["O2 / LIFE", "life_support"],
+		["RADAR", "radar"],
+		["GÓRNICTWO", "mining"]
+	]
+	for i in range(defs.size()):
+		var col: int = i % 2
+		var row: int = i / 2
+		var btn = _make_compact_button(sys_shortcuts, defs[i][0], Vector2(8 + col * 122, 26 + row * 28), Vector2(118, 24))
+		var pid: String = defs[i][1]
+		btn.pressed.connect(func(): open_component_panel(pid))
 
 func _build_event_log_panel() -> void:
 	log_panel = Panel.new()
