@@ -23,16 +23,16 @@
 		{ "name": "TRYTON",    "parent": "NEPTUN", "orbit": 2500.0, "angle": 2.3,   "radius": 145.0, "mass": 19000.0, "color": [0.76, 0.72, 0.78] }
 	],
 	"stations": [
-		{ "name": "LUNA (LOVELL CITY)", "pos": [62750.0, 600.0] },
-		{ "name": "DEIMOS / MARS DOCK", "pos": [14850.0, 89250.0] },
-		{ "name": "CERES STATION", "pos": [-112000.0, -39000.0] },
-		{ "name": "EROS STATION", "pos": [-79000.0, 81000.0] },
-		{ "name": "TYCHO STATION", "pos": [97500.0, -71000.0] },
-		{ "name": "PALLAS STATION", "pos": [119000.0, 32000.0] },
-		{ "name": "GANYMEDE STATION", "pos": [93000.0, -124500.0] },
-		{ "name": "EUROPA DOCK", "pos": [101000.0, -119000.0] },
-		{ "name": "TITAN STATION", "pos": [-202000.0, 96000.0] },
-		{ "name": "PHOEBE STATION", "pos": [-195500.0, 89000.0] }
+		{ "name": "LUNA (LOVELL CITY)", "pos": [62750.0, 600.0], "type": "HUB", "faction": "UN" },
+		{ "name": "DEIMOS / MARS DOCK", "pos": [14850.0, 89250.0], "type": "PRZEMYSŁOWA", "faction": "MCR" },
+		{ "name": "CERES STATION", "pos": [-112000.0, -39000.0], "type": "GÓRNICZA", "faction": "OPA" },
+		{ "name": "EROS STATION", "pos": [-79000.0, 81000.0], "type": "GÓRNICZA", "faction": "OPA" },
+		{ "name": "TYCHO STATION", "pos": [97500.0, -71000.0], "type": "BADAWCZA", "faction": "OPA" },
+		{ "name": "PALLAS STATION", "pos": [119000.0, 32000.0], "type": "GÓRNICZA", "faction": "OPA" },
+		{ "name": "GANYMEDE STATION", "pos": [93000.0, -124500.0], "type": "HUB", "faction": "UN" },
+		{ "name": "EUROPA DOCK", "pos": [101000.0, -119000.0], "type": "PRZEMYSŁOWA", "faction": "UN" },
+		{ "name": "TITAN STATION", "pos": [-202000.0, 96000.0], "type": "HUB", "faction": "UN" },
+		{ "name": "PHOEBE STATION", "pos": [-195500.0, 89000.0], "type": "BADAWCZA", "faction": "MCR" }
 	],
 	"asteroids": [
 		{ "pos": [114000.0, -10500.0], "radius": 240.0 },

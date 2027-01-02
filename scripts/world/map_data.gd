@@ -250,7 +250,7 @@ func save_to_json() -> bool:
 		})
 	for st in stations:
 		var p: Vector2 = st["pos"]
-		data["stations"].append({"name": st["name"], "pos": [p.x, p.y], "type": st.get("type", "HUB")})
+		data["stations"].append({"name": st["name"], "pos": [p.x, p.y], "type": st.get("type", "HUB"), "faction": st.get("faction", "UN")})
 	for a in asteroids:
 		var p: Vector2 = a["pos"]
 		data["asteroids"].append({"pos": [p.x, p.y], "radius": a["radius"]})
@@ -321,11 +321,24 @@ func load_from_json() -> bool:
 			"TITAN STATION": "HUB",
 			"PHOEBE STATION": "BADAWCZA"
 		}
+		var default_factions := {
+			"LUNA (LOVELL CITY)": "UN",
+			"DEIMOS / MARS DOCK": "MCR",
+			"CERES STATION": "OPA",
+			"EROS STATION": "OPA",
+			"TYCHO STATION": "OPA",
+			"PALLAS STATION": "OPA",
+			"GANYMEDE STATION": "UN",
+			"EUROPA DOCK": "UN",
+			"TITAN STATION": "UN",
+			"PHOEBE STATION": "MCR"
+		}
 		for st in parsed["stations"]:
 			var pa = st["pos"]
 			var s_name: String = str(st["name"])
 			var s_type: String = str(st.get("type", default_types.get(s_name, "HUB")))
-			stations.append({"name": s_name, "pos": Vector2(float(pa[0]), float(pa[1])), "type": s_type})
+			var s_fac: String = str(st.get("faction", default_factions.get(s_name, "UN")))
+			stations.append({"name": s_name, "pos": Vector2(float(pa[0]), float(pa[1])), "type": s_type, "faction": s_fac})
 	if parsed.has("asteroids"):
 		asteroids.clear()
 		for a in parsed["asteroids"]:

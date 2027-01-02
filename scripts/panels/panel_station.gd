@@ -291,10 +291,13 @@ func _refresh_ui() -> void:
 		var contract_m: float = _get_active_contract_mass()
 		var free_cap: float = maxf(0.0, cap - trade_mass - contract_m)
 		var st_type: String = "HUB"
+		var st_fac: String = "UN"
 		if dock_node and dock_node.docked_index >= 0 and dock_node.docked_index < dock_node.map_data.stations.size():
 			st_type = str(dock_node.map_data.stations[dock_node.docked_index].get("type", "HUB"))
-		contract_info_label.text = "[%s] ZLECENIA: %d/4 | WOLNE: %.1f/%.0ft | CR: %d | REP: %d" % [
-			st_type, active_cnt, free_cap, cap, sim.credits, sim.reputation
+			st_fac = str(dock_node.map_data.stations[dock_node.docked_index].get("faction", "UN"))
+		var fac_r: int = sim.get_faction_rep(st_fac) if sim.has_method("get_faction_rep") else sim.reputation
+		contract_info_label.text = "[%s | %s] ZLEC: %d/4 | WOLNE: %.1f/%.0ft | CR: %d | REP: %d" % [
+			st_fac, st_type, active_cnt, free_cap, cap, sim.credits, fac_r
 		]
 
 		var offers: Array = dock_node.contract_offers if dock_node else []

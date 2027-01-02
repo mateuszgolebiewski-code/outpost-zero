@@ -4,20 +4,29 @@ extends "res://scripts/panels/panel_base.gd"
 
 var ship: Node
 var summary_lbl: Label
+var faction_lbl: RichTextLabel
 var list_container: Control
 var _last_sig: String = ""
 
 func _build_ui() -> void:
-	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 360))
+	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 396))
+
+	faction_lbl = RichTextLabel.new()
+	faction_lbl.position = Vector2(12, 38)
+	faction_lbl.size = Vector2(406, 26)
+	faction_lbl.bbcode_enabled = true
+	faction_lbl.scroll_active = false
+	faction_lbl.add_theme_font_size_override("normal_font_size", 11)
+	add_child(faction_lbl)
 
 	summary_lbl = Label.new()
-	summary_lbl.position = Vector2(12, 40)
+	summary_lbl.position = Vector2(12, 66)
 	summary_lbl.add_theme_font_size_override("font_size", 11)
 	add_child(summary_lbl)
 
 	list_container = Control.new()
-	list_container.position = Vector2(12, 68)
-	list_container.size = Vector2(406, 280)
+	list_container.position = Vector2(12, 92)
+	list_container.size = Vector2(406, 290)
 	add_child(list_container)
 
 func _get_dock() -> Node:
@@ -33,6 +42,21 @@ func _refresh_ui() -> void:
 	var contracts: Array = dock.active_contracts
 	var tracked_idx: int = int(dock.tracked_contract_idx)
 	summary_lbl.text = "AKTYWNE ZLECENIA: %d / 4  |  UKOŃCZONE: %d" % [contracts.size(), int(dock.deliveries)]
+
+	if faction_lbl and sim and "faction_rep" in sim:
+		var parts: PackedStringArray = []
+		for fk in ["UN", "MCR", "OPA"]:
+			var rv: int = int(sim.faction_rep.get(fk, 0))
+			var col := "#a8d8ea"
+			var st_txt := "NEU"
+			if rv <= -30:
+				col = "#ff5e4d"
+				st_txt = "WROGI"
+			elif rv >= 25:
+				col = "#48e570"
+				st_txt = "SOJ."
+			parts.append("[color=%s]%s: %d (%s)[/color]" % [col, fk, rv, st_txt])
+		faction_lbl.text = "FRAKCJE:  " + "  |  ".join(parts)
 
 	var sig_parts: PackedStringArray = [str(tracked_idx), str(contracts.size())]
 	for c in contracts:

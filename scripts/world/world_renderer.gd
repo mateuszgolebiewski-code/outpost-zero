@@ -170,7 +170,8 @@ func _draw() -> void:
 			draw_line(p + Vector2(-18, 0), p + Vector2(18, 0), ring_color, 2.0)
 			draw_line(p + Vector2(0, -18), p + Vector2(0, 18), ring_color, 2.0)
 
-		draw_string(font, p + Vector2(-dock_node.dock_radius * 0.6, -dock_node.dock_radius - 14.0 * inv_zoom), "%s [%s]" % [st["name"], st.get("type", "HUB")], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, ring_color)
+		var st_fac_lbl: String = str(st.get("faction", "UN"))
+		draw_string(font, p + Vector2(-dock_node.dock_radius * 0.6, -dock_node.dock_radius - 14.0 * inv_zoom), "%s [%s | %s]" % [st["name"], st.get("type", "HUB"), st_fac_lbl], HORIZONTAL_ALIGNMENT_LEFT, -1, label_font_size, ring_color)
 
 	# 5b. Znacznik celu kontraktów SALVAGE / COMBAT (przybliżona strefa poza radarem, dokładny cel w zasięgu radaru)
 	if dock_node.active_contract_type in ["SALVAGE", "COMBAT"] and not dock_node.active_salvage_collected and dock_node.active_target_pos != Vector2.ZERO:
@@ -223,7 +224,9 @@ func _draw() -> void:
 				var np_pos: Vector2 = c["pos"]
 				var np_dir: Vector2 = c["dir"]
 				var sz: float = 10.0 * clampf(inv_zoom * 0.55, 1.0, 14.0)
-				var npc_col := Color(0.28, 0.95, 0.62, 0.92) if c["by_radar"] else Color(0.95, 0.85, 0.35, 0.92)
+				var n_fac: String = str(c.get("faction", "UN"))
+				var is_n_hostile: bool = bool(c.get("hostile_aggro", false)) or (dock_node.sim != null and dock_node.sim.has_method("is_faction_hostile") and dock_node.sim.is_faction_hostile(n_fac))
+				var npc_col := Color(1.0, 0.25, 0.22, 0.95) if is_n_hostile else (Color(0.28, 0.95, 0.62, 0.92) if c["by_radar"] else Color(0.95, 0.85, 0.35, 0.92))
 				if npc_tex and cam_zoom >= 0.08:
 					var w: float = 48.0 * clampf(inv_zoom * 0.35, 1.0, 6.0)
 					var h: float = 32.0 * clampf(inv_zoom * 0.35, 1.0, 6.0)
@@ -238,7 +241,8 @@ func _draw() -> void:
 					])
 					draw_colored_polygon(pts, npc_col)
 				var dist_str: String = UiTheme.format_distance(float(c["dist"]))
-				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s (%s)" % [c["name"], dist_str], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)
+				var f_tag: String = ("WROGI %s" % n_fac) if is_n_hostile else n_fac
+				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s [%s] (%s)" % [c["name"], f_tag, dist_str], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)
 				var n_hp: float = float(c.get("hp", 90.0))
 				var n_max: float = float(c.get("max_hp", 90.0))
 				if n_hp < n_max:

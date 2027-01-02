@@ -56,6 +56,7 @@ func reset_new_game(sim: Node) -> void:
 		return
 	sim.credits = 0
 	sim.reputation = 0
+	sim.faction_rep = {"UN": 0, "MCR": 0, "OPA": 0}
 	sim.hull_hp = 100.0
 	sim.hull_max_hp = 100.0
 	sim.spare_fuses = 2
@@ -157,6 +158,7 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 		"sim": {
 			"credits": sim.credits,
 			"reputation": sim.reputation,
+			"faction_rep": sim.faction_rep,
 			"hull_hp": sim.hull_hp,
 			"hull_max_hp": sim.hull_max_hp,
 			"spare_fuses": sim.spare_fuses,
@@ -209,6 +211,11 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	var sim_d: Dictionary = parsed.get("sim", {})
 	sim.credits = int(sim_d.get("credits", 0))
 	sim.reputation = int(sim_d.get("reputation", 0))
+	if sim_d.has("faction_rep") and typeof(sim_d["faction_rep"]) == TYPE_DICTIONARY:
+		for fk in ["UN", "MCR", "OPA"]:
+			sim.faction_rep[fk] = int(sim_d["faction_rep"].get(fk, 0))
+	else:
+		sim.faction_rep = {"UN": sim.reputation, "MCR": sim.reputation, "OPA": sim.reputation}
 	sim.hull_hp = float(sim_d.get("hull_hp", 100.0))
 	sim.hull_max_hp = float(sim_d.get("hull_max_hp", 100.0))
 	sim.spare_fuses = int(sim_d.get("spare_fuses", 2))

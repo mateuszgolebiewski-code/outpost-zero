@@ -338,9 +338,13 @@ func _on_dock_established(s: RigidBody2D, station_idx: int) -> void:
 			elif c_type == "SALVAGE":
 				rep_gain = 9
 			if sim:
+				var st_fac: String = str(map_data.stations[station_idx].get("faction", "UN"))
 				sim.add_credits(final_pay)
-				sim.add_reputation(rep_gain)
-				sim.log_event("CONTRACT", "Ukończono [%s]: +%d CR, +%d REP" % [str(c.get("name", "")), final_pay, rep_gain])
+				if sim.has_method("add_faction_rep"):
+					sim.add_faction_rep(st_fac, rep_gain)
+				else:
+					sim.add_reputation(rep_gain)
+				sim.log_event("CONTRACT", "Ukończono [%s]: +%d CR, +%d REP (%s)" % [str(c.get("name", "")), final_pay, rep_gain, st_fac])
 			else:
 				credits += final_pay
 			deliveries += 1

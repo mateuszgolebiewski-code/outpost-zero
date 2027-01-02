@@ -8,7 +8,6 @@ var master_volume: float = 0.7
 
 var _thruster_player: AudioStreamPlayer
 var _rcs_player: AudioStreamPlayer
-var _hum_player: AudioStreamPlayer
 var _mining_player: AudioStreamPlayer
 var _sfx_player: AudioStreamPlayer
 
@@ -22,7 +21,6 @@ func _ready() -> void:
 
 	_thruster_player = _make_loop_player(_load_or_synth("res://assets/audio/loops/loop_thruster_main.ogg", _synth_thruster_loop()), -40.0)
 	_rcs_player = _make_loop_player(_load_or_synth("res://assets/audio/loops/loop_rcs_hiss.ogg", _synth_rcs_loop()), -40.0)
-	_hum_player = _make_loop_player(_load_or_synth("res://assets/audio/loops/loop_cockpit_hum.ogg", _synth_hum_loop()), -40.0)
 	_mining_player = _make_loop_player(_load_or_synth("res://assets/audio/sfx/sfx_mining_drill.ogg", _synth_mining_loop()), -40.0)
 
 	_sfx_player = AudioStreamPlayer.new()
@@ -63,14 +61,13 @@ func _vol_to_db(gain: float) -> float:
 
 func update_ship_loops(thruster_on: bool, rcs_on: bool, mining_on: bool, in_game: bool) -> void:
 	if not in_game or get_tree().paused:
-		for p in [_thruster_player, _rcs_player, _hum_player, _mining_player]:
+		for p in [_thruster_player, _rcs_player, _mining_player]:
 			if p and p.playing:
 				p.stop()
 		return
 
-	_drive_loop(_hum_player, 0.14)
 	_drive_loop(_thruster_player, 0.55 if thruster_on else 0.0)
-	_drive_loop(_rcs_player, 0.24 if rcs_on else 0.0)
+	_drive_loop(_rcs_player, 0.22 if rcs_on else 0.0)
 	_drive_loop(_mining_player, 0.28 if mining_on else 0.0)
 
 func _drive_loop(player: AudioStreamPlayer, target_gain: float) -> void:

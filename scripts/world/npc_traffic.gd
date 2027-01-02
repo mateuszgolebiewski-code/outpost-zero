@@ -27,14 +27,18 @@ func initialize(data, target_count: int = 8) -> void:
 		var dir: Vector2 = (p_to - p_from).normalized()
 		var speed: float = randf_range(75.0, 145.0)
 		var npc_name: String = NPC_NAMES[i] if i < NPC_NAMES.size() else ("SHIP-%02d" % (i + 1))
+		var fac: String = str(map_data.stations[from_idx].get("faction", "UN"))
 		npcs.append({
 			"name": npc_name,
+			"faction": fac,
 			"pos": pos,
 			"dir": dir,
 			"speed": speed,
 			"to_idx": to_idx,
 			"hp": 90.0,
-			"max_hp": 90.0
+			"max_hp": 90.0,
+			"fire_cd": 2.2,
+			"hostile_aggro": false
 		})
 
 func respawn_npc(idx: int) -> void:
@@ -45,10 +49,13 @@ func respawn_npc(idx: int) -> void:
 	var p_from: Vector2 = map_data.stations[from_idx]["pos"]
 	var p_to: Vector2 = map_data.stations[to_idx]["pos"]
 	npcs[idx]["pos"] = p_from
+	npcs[idx]["faction"] = str(map_data.stations[from_idx].get("faction", "UN"))
 	npcs[idx]["dir"] = (p_to - p_from).normalized()
 	npcs[idx]["to_idx"] = to_idx
 	npcs[idx]["hp"] = 90.0
 	npcs[idx]["max_hp"] = 90.0
+	npcs[idx]["fire_cd"] = 2.2
+	npcs[idx]["hostile_aggro"] = false
 
 func _physics_process(delta: float) -> void:
 	step_traffic(delta)
@@ -79,12 +86,14 @@ func get_visible_npcs(ship_pos: Vector2, radar_range: float) -> Array[Dictionary
 		if dist <= detect_r:
 			result.append({
 				"name": npc["name"],
+				"faction": str(npc.get("faction", "UN")),
 				"pos": npc["pos"],
 				"dir": npc["dir"],
 				"dist": dist,
 				"by_radar": dist <= radar_range,
 				"hp": float(npc.get("hp", 90.0)),
-				"max_hp": float(npc.get("max_hp", 90.0))
+				"max_hp": float(npc.get("max_hp", 90.0)),
+				"hostile_aggro": bool(npc.get("hostile_aggro", false))
 			})
 	result.sort_custom(func(a, b): return a["dist"] < b["dist"])
 	return result

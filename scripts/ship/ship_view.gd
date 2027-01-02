@@ -64,6 +64,7 @@ var next_fault_timer: float = 240.0
 
 var thruster_active: bool = false
 var retro_active: bool = false
+var rcs_firing: bool = false
 var sas_mode: int = 0 # 0=OFF, 1=PROGRADE, 2=RETROGRADE
 var weapon_armed: bool = false
 var aim_world_pos: Vector2 = Vector2.ZERO
@@ -477,8 +478,7 @@ func _physics_process(delta: float) -> void:
 	renderer.queue_redraw()
 	var audio_loop = get_node_or_null("/root/AudioManager")
 	if audio_loop:
-		var rcs_active: bool = retro_active or absf(angular_velocity) > 0.08
-		audio_loop.update_ship_loops(thruster_active, rcs_active, mining_beam_active, not is_game_over)
+		audio_loop.update_ship_loops(thruster_active, rcs_firing, mining_beam_active, not is_game_over)
 
 	if sim and not is_game_over:
 		var life_n = sim.get_node_or_null("life_support_01")
@@ -601,6 +601,7 @@ func _process_mining(delta: float, dock: Node) -> void:
 func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void:
 	thruster_active = false
 	retro_active = false
+	rcs_firing = false
 
 	var forward_input: float = ui_throttle
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -673,13 +674,15 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 	if rcs_ok and fuel > 0.0:
 		if abs(turn_input) > 0.01:
 			apply_torque(turn_input * torque_force)
+			rcs_firing = true
 		elif sas_mode > 0 and linear_velocity.length() > 1.5:
 			var target_ang: float = linear_velocity.angle() if sas_mode == 1 else (-linear_velocity).angle()
 			var ang_diff: float = wrapf(target_ang - rotation, -PI, PI)
 			var cmd: float = clampf(ang_diff * 2.2 - angular_velocity * 0.9, -1.0, 1.0)
-			if absf(ang_diff) > 0.02 or absf(angular_velocity) > 0.05:
+			if absf(ang_diff) > 0.04 or absf(angular_velocity) > 0.08:
 				apply_torque(cmd * torque_force)
 				fuel = max(0.0, fuel - absf(cmd) * rcs_fuel_rate * 0.35 * delta)
+				rcs_firing = absf(cmd) > 0.08
 
 	angular_velocity = clamp(angular_velocity, -max_angular_speed, max_angular_speed)
 
@@ -688,6 +691,7 @@ func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void
 		if linear_velocity.length() > 2.0:
 			apply_central_force(-linear_velocity.normalized() * retro_force)
 			braking = true
+			rcs_firing = true
 		elif linear_velocity.length() > 0.0:
 			linear_velocity = Vector2.ZERO
 

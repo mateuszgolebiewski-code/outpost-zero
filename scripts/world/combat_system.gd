@@ -135,20 +135,23 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 					var closest_n: Vector2 = Geometry2D.get_closest_point_to_segment(npc["pos"], prev_pos, next_pos)
 					if closest_n.distance_to(npc["pos"]) <= 26.0:
 						npc["hp"] = float(npc.get("hp", 90.0)) - float(p["damage"])
+						npc["hostile_aggro"] = true
+						var n_fac: String = str(npc.get("faction", "UN"))
 						hit = true
 						if float(npc["hp"]) <= 0.0:
 							if sim:
-								sim.add_reputation(-20)
+								sim.add_faction_rep(n_fac, -25)
 								sim.scrap_parts += 1
-								sim.log_event("COMBAT", "Zniszczono statek cywilny %s! (-20 REP, +1 złom)" % npc["name"])
+								sim.log_event("COMBAT", "Zniszczono %s [%s]! (-25 REP %s, +1 złom)" % [npc["name"], n_fac, n_fac])
 							if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
-								ship.hud.show_alert("ZNISZCZONO STATEK CYWILNY %s! (-20 REPUTACJI)" % npc["name"], 4.5)
+								ship.hud.show_alert("ZNISZCZONO %s [%s]! (-25 REP %s)" % [npc["name"], n_fac, n_fac], 4.5)
 							dock.npc_traffic.respawn_npc(ni)
 						else:
 							if sim:
-								sim.log_event("COMBAT", "Ostrzelano statek cywilny %s (%d HP)" % [npc["name"], int(npc["hp"])])
+								sim.add_faction_rep(n_fac, -5)
+								sim.log_event("COMBAT", "Ostrzelano %s [%s] (%d HP, -5 REP)" % [npc["name"], n_fac, int(npc["hp"])])
 							if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
-								ship.hud.show_alert("UWAGA! OSTRZELANO STATEK CYWILNY %s!" % npc["name"], 3.0)
+								ship.hud.show_alert("UWAGA! OSTRZELANO %s [%s]!" % [npc["name"], n_fac], 3.0)
 						break
 		else:
 			var closest_s: Vector2 = Geometry2D.get_closest_point_to_segment(ship.global_position, prev_pos, next_pos)
@@ -218,6 +221,33 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 				})
 
 		e["pos"] += e["vel"] * dt
+
+	# 3. Wrogie statki NPC należące do wrogich frakcji (reputacja <= -30 lub ostrzelane)
+	if dock and "npc_traffic" in dock and dock.npc_traffic and sim:
+		for npc in dock.npc_traffic.npcs:
+			var n_fac: String = str(npc.get("faction", "UN"))
+			var is_hostile: bool = bool(npc.get("hostile_aggro", false)) or (sim.has_method("is_faction_hostile") and sim.is_faction_hostile(n_fac))
+			if not is_hostile:
+				continue
+			var n_pos: Vector2 = npc["pos"]
+			var dist_n: float = n_pos.distance_to(ship.global_position)
+			if dist_n < 6800.0 and not player_safe:
+				if "time_scale_idx" in ship and ship.time_scale_idx > 0:
+					ship._set_time_warp_idx(0)
+				npc["fire_cd"] = float(npc.get("fire_cd", 2.2)) - dt
+				if float(npc["fire_cd"]) <= 0.0:
+					npc["fire_cd"] = randf_range(1.9, 2.6)
+					var n_vel: Vector2 = npc.get("dir", Vector2.RIGHT) * float(npc.get("speed", 100.0))
+					var p_spd: float = 1550.0
+					var lead_dir: Vector2 = _compute_lead_dir(n_pos, n_vel, ship.global_position, ship.linear_velocity, p_spd)
+					lead_dir = lead_dir.rotated(randf_range(-0.045, 0.045))
+					projectiles.append({
+						"pos": n_pos + lead_dir * 32.0,
+						"vel": n_vel + lead_dir * p_spd,
+						"life": 120.0,
+						"from_player": false,
+						"damage": 12.0
+					})
 
 func _on_enemy_destroyed(idx: int, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 	var e: Dictionary = enemies[idx]

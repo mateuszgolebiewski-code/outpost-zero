@@ -53,6 +53,7 @@ const SHIP_CLASSES: Array[Dictionary] = [
 
 var credits: int = 0
 var reputation: int = 0
+var faction_rep: Dictionary = {"UN": 0, "MCR": 0, "OPA": 0}
 var hull_hp: float = 100.0
 var hull_max_hp: float = 100.0
 var spare_fuses: int = 2
@@ -560,6 +561,19 @@ func log_event(category: String, msg: String) -> void:
 
 func add_reputation(delta_rep: int) -> void:
 	reputation = clampi(reputation + delta_rep, -100, 100)
+
+func add_faction_rep(faction: String, delta_rep: int) -> void:
+	var f: String = faction.to_upper()
+	if not faction_rep.has(f):
+		f = "UN"
+	faction_rep[f] = clampi(int(faction_rep[f]) + delta_rep, -100, 100)
+	reputation = int(roundf(float(int(faction_rep["UN"]) + int(faction_rep["MCR"]) + int(faction_rep["OPA"])) / 3.0))
+
+func get_faction_rep(faction: String) -> int:
+	return int(faction_rep.get(faction.to_upper(), 0))
+
+func is_faction_hostile(faction: String) -> bool:
+	return get_faction_rep(faction) <= -30
 
 func probe_node(node_id: String) -> Dictionary:
 	var n = get_node_or_null(node_id)
