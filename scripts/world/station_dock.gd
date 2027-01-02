@@ -302,6 +302,21 @@ func _physics_process(delta: float) -> void:
 						break
 
 	if docked_index == -1 and not map_editor.editor_mode:
+		if sim and map_data and not sim.unlocked_achievements.has("jupiter_orbit"):
+			for b in map_data.bodies:
+				if str(b["name"]).to_upper() == "JOWISZ":
+					var jp: Vector2 = map_data.get_body_pos(b)
+					var d_j: float = s.global_position.distance_to(jp)
+					if d_j <= map_data.get_body_soi(b):
+						var cur_a: float = (s.global_position - jp).angle()
+						if sim._last_jupiter_angle < 100.0:
+							sim.jupiter_angle_accum += absf(wrapf(cur_a - sim._last_jupiter_angle, -PI, PI))
+							if sim.jupiter_angle_accum >= TAU * 0.96:
+								sim.unlock_achievement("jupiter_orbit")
+						sim._last_jupiter_angle = cur_a
+					else:
+						sim._last_jupiter_angle = 999.0
+					break
 		for i in range(anomalies.size() - 1, -1, -1):
 			var an: Dictionary = anomalies[i]
 			if bool(an.get("resolved", false)):
@@ -418,9 +433,15 @@ func _on_dock_established(s: RigidBody2D, station_idx: int, dock_speed: float = 
 	# Bonus za styl: Miękkie Dokowanie (< 12 jedn./s)
 	if sim and dock_speed < 12.0:
 		sim.add_credits(30)
+		sim.soft_dock_count += 1
 		sim.log_event("CONTRACT", "BONUS: Miękkie Dokowanie (%.1f jedn./s): +30 CR" % dock_speed)
+		if sim.soft_dock_count >= 3 and sim.has_method("unlock_achievement"):
+			sim.unlock_achievement("soft_docker")
 		if "hud" in s and s.hud and s.hud.has_method("show_alert"):
 			s.hud.show_alert("BONUS: MIĘKKIE DOKOWANIE! +30 CR", 3.8)
+	if sim and sim.hit_zero_fuel_no_sos and sim.has_method("unlock_achievement"):
+		sim.hit_zero_fuel_no_sos = false
+		sim.unlock_achievement("zero_fuel_survivor")
 
 	var completed_any: bool = false
 	for i in range(active_contracts.size() - 1, -1, -1):
@@ -477,6 +498,15 @@ func _on_dock_established(s: RigidBody2D, station_idx: int, dock_speed: float = 
 						sim.log_event("ALARM", "Kontrola celna %s wykryła kontrabandę! (-10 REP %s)" % [opp_fac, opp_fac])
 					else:
 						sim.log_event("TRADE", "Kontrabanda dostarczona bez wykrycia!")
+						if sim.has_method("unlock_achievement"):
+							sim.unlock_achievement("smuggler")
+				if sim.has_method("unlock_achievement"):
+					sim.unlock_achievement("first_delivery")
+					if frag_perfect:
+						sim.unlock_achievement("fragile_perfectionist")
+					if sim.delivery_streak >= 3:
+						sim.unlock_achievement("streak_master")
+					sim.check_rank_achievement()
 			else:
 				credits += final_pay
 			deliveries += 1

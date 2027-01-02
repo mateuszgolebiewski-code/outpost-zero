@@ -58,6 +58,12 @@ func reset_new_game(sim: Node) -> void:
 	sim.reputation = 0
 	sim.delivery_streak = 0
 	sim.total_deliveries = 0
+	sim.unlocked_achievements.clear()
+	sim.soft_dock_count = 0
+	sim.total_mined_tons = 0.0
+	sim.hit_zero_fuel_no_sos = false
+	sim.jupiter_angle_accum = 0.0
+	sim._last_jupiter_angle = 999.0
 	sim.faction_rep = {"UN": 0, "MCR": 0, "OPA": 0}
 	sim.hull_hp = 100.0
 	sim.hull_max_hp = 100.0
@@ -167,6 +173,11 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 			"reputation": sim.reputation,
 			"delivery_streak": sim.delivery_streak,
 			"total_deliveries": sim.total_deliveries,
+			"unlocked_achievements": sim.unlocked_achievements,
+			"soft_dock_count": sim.soft_dock_count,
+			"total_mined_tons": sim.total_mined_tons,
+			"hit_zero_fuel_no_sos": sim.hit_zero_fuel_no_sos,
+			"jupiter_angle_accum": sim.jupiter_angle_accum,
 			"faction_rep": sim.faction_rep,
 			"hull_hp": sim.hull_hp,
 			"hull_max_hp": sim.hull_max_hp,
@@ -225,6 +236,15 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	sim.reputation = int(sim_d.get("reputation", 0))
 	sim.delivery_streak = int(sim_d.get("delivery_streak", 0))
 	sim.total_deliveries = int(sim_d.get("total_deliveries", int(parsed.get("dock", {}).get("deliveries", 0))))
+	sim.unlocked_achievements.clear()
+	if sim_d.has("unlocked_achievements") and sim_d["unlocked_achievements"] is Array:
+		for aid in sim_d["unlocked_achievements"]:
+			sim.unlocked_achievements.append(str(aid))
+	sim.soft_dock_count = int(sim_d.get("soft_dock_count", 0))
+	sim.total_mined_tons = float(sim_d.get("total_mined_tons", 0.0))
+	sim.hit_zero_fuel_no_sos = bool(sim_d.get("hit_zero_fuel_no_sos", false))
+	sim.jupiter_angle_accum = float(sim_d.get("jupiter_angle_accum", 0.0))
+	sim._last_jupiter_angle = 999.0
 	if sim_d.has("faction_rep") and typeof(sim_d["faction_rep"]) == TYPE_DICTIONARY:
 		for fk in ["UN", "MCR", "OPA"]:
 			sim.faction_rep[fk] = int(sim_d["faction_rep"].get(fk, 0))

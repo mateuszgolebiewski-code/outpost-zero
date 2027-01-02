@@ -286,6 +286,13 @@ func _on_enemy_destroyed(idx: int, ship: RigidBody2D, sim: Node, dock: Node) -> 
 			pay += streak_bonus
 			sim.delivery_streak += 1
 			sim.total_deliveries += 1
+			if sim.has_method("unlock_achievement"):
+				sim.unlock_achievement("first_delivery")
+				if sim.delivery_streak >= 3:
+					sim.unlock_achievement("streak_master")
+				sim.check_rank_achievement()
+		if str(e.get("name", "")) == "CORVETTE-MK2" and sim.ship_tier == 0 and sim.has_method("unlock_achievement"):
+			sim.unlock_achievement("david_vs_goliath")
 		sim.add_credits(pay)
 		sim.add_reputation(10)
 		sim.scrap_parts += 1

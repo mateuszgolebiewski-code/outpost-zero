@@ -124,6 +124,9 @@ func _rebuild_items(contract_mass: float) -> void:
 				if cur > 0 and ship and ship.has_method("add_fuel") and ship.fuel < ship.max_fuel:
 					sim.trade_cargo["H2"] = cur - 1
 					ship.add_fuel(ship.max_fuel * 0.20)
+					if sim.hit_zero_fuel_no_sos and sim.has_method("unlock_achievement"):
+						sim.hit_zero_fuel_no_sos = false
+						sim.unlock_achievement("zero_fuel_survivor")
 					if ship.has_method("_update_mass_and_com"):
 						ship._update_mass_and_com()
 					_last_sig = ""

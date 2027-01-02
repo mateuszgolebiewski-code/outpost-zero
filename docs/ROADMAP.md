@@ -152,9 +152,9 @@
 - [x] **Losowe sygnały `SOS` / anomalie na trasie:** słabe pingi na radarze (rzadkie kontenery `ELC`/`H2`, czarne skrzynki frakcji lub zasadzka drona piratów).
 - [x] **Kontrabanda między frakcjami:** zlecenia wysokiego ryzyka (`UN <-> MCR <-> OPA`) z `2×` stawką i ryzykiem utraty reputacji / ataku patrolu.
 
-## Faza 19: Odznaczenia, Osiągnięcia i Cel Długoterminowy (ACTIVE)
-- [ ] Zakładka/panel `ODZNACZENIA` w Dzienniku `[J]` (np. *Okrążyć Jowisza*, *Przeżyć 0% paliwa bez SOS*, *Zniszczyć Korwetę w Skiffie*, *Wydobyć 100t rudy*).
-- [ ] Dalekosiężny cel progresji: odblokowanie prywatnego doku orbitalnego lub specjalnej klasy statku na dalekie ekspedycje poza Neptuna.
+## Faza 19: Odznaczenia, Osiągnięcia i Cel Długoterminowy (ACTIVE — PARTIAL)
+- [x] Zakładka/panel `ODZNACZENIA` w Dzienniku `[J]` — 10 osiągnięć (m.in. *Okrążyć Jowisza*, *Na Oparach* `0%` paliwa bez SOS, *Dawid i Goliat*, *Górnik Pasa* `100t`, *Chirurg Orbitalny*, *Szlak Przemytnika*, *Legenda Pasa*) z nagrodami `CR`, paskiem postępu, toastem i zapisem w `SaveManager`.
+- [ ] Dalekosiężny cel progresji: odblokowanie prywatnego doku orbitalnego lub specjalnej klasy statku na dalekie ekspedycje poza Neptuna (do przemyślenia).
 
 ## Faza 20: Finalne Grafiki Paneli Tactile UI, Muzyka Ambient i Wydanie 1.0
 - [ ] Docelowe sprite'y paneli Tactile UI (`assets/sprites/panels/`), brakujące elementy z `docs/ASSETS_SPEC.md` oraz `ship_behemoth_hull.png` HD.
@@ -208,3 +208,5 @@
 - `[FAZA 16]` Wdrożono `fault_tier` (1–3) i propagację kaskadową `Tier 3` (`system_node.gd`, `ship_simulation.gd`, alert w `ship_view.gd`), rozdział zasilania na `BUS A` (napęd/chłodzenie/górnictwo) i `BUS B` (O2/radar/RCS/broń), baterię awaryjną `0–100%` w `panel_breaker_box.gd`, wyświetlanie `TIER` w multimetrze (`panel_workshop.gd`) oraz zapis/odczyt w `save_system.gd`.
 - `[FAZA 17]` Wdrożono 4 taktylne minigierki naprawcze: oscyloskop CRT w `panel_radar.gd`, stabilizację termiczną w `panel_reactor.gd`, `hold & release` spawarki/łaty w `panel_cooling.gd` i `panel_life_support.gd` oraz krosownicę pinów w `panel_breaker_box.gd` z diagnostyką w multimetrze (`panel_workshop.gd`). Zaktualizowano `README.md` i `ARCHITECTURE.md`.
 - `[FAZA 18]` Wdrożono serię dostaw (`STREAK` `x1.0–x1.5`), bonusy za styl (*Miękkie Dokowanie* `< 12` jedn./s `+30 CR`, *Delikatny Ładunek 100%* `+20%`), 4 rangi pilota z celem krótkoterminowym (`ship_simulation.gd`, `panel_journal.gd`, `panel_station.gd`, `save_system.gd`), losowe sygnały `SOS` / anomalie na radarze (`station_dock.gd`, `world_renderer.gd`) oraz zlecenia kontrabandy między frakcjami (`2×` stawka, ryzyko patrolu w `combat_system.gd`).
+- `[GRAFIKI UI]` Wygenerowano, obrobiono i podpięto 13 brakujących grafik *Cassette Futurism* w `assets/sprites/panels/` i `assets/sprites/ui/` (`ui_theme.gd`, `panel_base.gd`, `panel_breaker_box.gd`, `ship_hud.gd`).
+- `[FAZA 19 (cz. 1)]` Wdrożono system 10 odznaczeń (`ship_simulation.gd`, `save_system.gd`, triggery w `station_dock.gd`, `ship_view.gd`, `combat_system.gd`, `panel_cargo.gd`, toast w `ship_hud.gd`) oraz 2-zakładkowy Dziennik Misji `[J]` (`ZLECENIA` / `ODZNACZENIA` w `panel_journal.gd` na obudowie `430×448`). Cel długoterminowy zostaje do przemyślenia.

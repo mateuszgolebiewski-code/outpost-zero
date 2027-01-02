@@ -480,6 +480,8 @@ func _physics_process(delta: float) -> void:
 
 	if sim:
 		sim.fuel_percent = (fuel / max_fuel) * 100.0 if max_fuel > 0.0 else 0.0
+		if not is_docked and fuel <= 0.01 and not sim.hit_zero_fuel_no_sos:
+			sim.hit_zero_fuel_no_sos = true
 		var engine_node = sim.get_node_or_null("engine_01")
 		if engine_node:
 			engine_node.pressure_in = engine_temp
@@ -606,8 +608,12 @@ func _process_mining(delta: float, dock: Node) -> void:
 		m_node["amount"] = int(m_node["amount"]) - 1
 		if m_node["kind"] == "scrap":
 			sim.scrap_parts += 1
+			sim.total_mined_tons += 1.0
 		else:
 			sim.trade_cargo["MET"] = int(sim.trade_cargo.get("MET", 0)) + 1
+			sim.total_mined_tons += 1.5
+		if sim.total_mined_tons >= 100.0 and sim.has_method("unlock_achievement"):
+			sim.unlock_achievement("miner_100")
 
 func _process_flight_controls(delta: float, pump_ok: bool, rcs_ok: bool) -> void:
 	thruster_active = false

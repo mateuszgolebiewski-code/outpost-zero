@@ -6,6 +6,7 @@ extends Node
 signal automation_triggered(rule_label: String, action_id: String)
 signal event_logged(timestamp: String, category: String, msg: String)
 signal fault_cascaded(src_id: String, dst_id: String)
+signal achievement_unlocked(ach_id: String, title: String, reward: int)
 
 const SystemNodeScript = preload("res://scripts/core/system_node.gd")
 
@@ -56,6 +57,25 @@ var credits: int = 0
 var reputation: int = 0
 var delivery_streak: int = 0
 var total_deliveries: int = 0
+var unlocked_achievements: Array[String] = []
+var soft_dock_count: int = 0
+var total_mined_tons: float = 0.0
+var hit_zero_fuel_no_sos: bool = false
+var jupiter_angle_accum: float = 0.0
+var _last_jupiter_angle: float = 999.0
+
+const ACHIEVEMENTS: Array[Dictionary] = [
+	{"id": "first_delivery", "title": "Pierwszy Kurs", "desc": "Ukończ pierwsze zlecenie", "reward": 50},
+	{"id": "streak_master", "title": "Niezawodny Kurier", "desc": "Osiągnij serię dostaw x1.5 (3 z rzędu)", "reward": 100},
+	{"id": "soft_docker", "title": "Chirurg Orbitalny", "desc": "3× miękkie dokowanie (< 12 jedn./s)", "reward": 100},
+	{"id": "fragile_perfectionist", "title": "Jak po Szkle", "desc": "Dostarcz delikatny ładunek na 100%", "reward": 100},
+	{"id": "smuggler", "title": "Szlak Przemytnika", "desc": "Dostarcz kontrabandę bez wykrycia", "reward": 150},
+	{"id": "miner_100", "title": "Górnik Pasa", "desc": "Wydobądź łącznie 100 t rudy / złomu", "reward": 150},
+	{"id": "jupiter_orbit", "title": "Okrążyć Jowisza", "desc": "Pełny przelot (~360°) w SOI Jowisza", "reward": 200},
+	{"id": "zero_fuel_survivor", "title": "Na Oparach", "desc": "Przeżyj 0% paliwa bez wzywania SOS", "reward": 150},
+	{"id": "david_vs_goliath", "title": "Dawid i Goliat", "desc": "Zniszcz CORVETTE-MK2 w SKIFF-1", "reward": 300},
+	{"id": "belt_legend", "title": "Legenda Pasa", "desc": "Osiągnij najwyższą rangę pilota", "reward": 300}
+]
 var faction_rep: Dictionary = {"UN": 0, "MCR": 0, "OPA": 0}
 
 const PILOT_RANKS: Array[Dictionary] = [
@@ -659,6 +679,41 @@ func log_event(category: String, msg: String) -> void:
 func add_reputation(delta_rep: int) -> void:
 	reputation = clampi(reputation + delta_rep, -100, 100)
 
+func unlock_achievement(ach_id: String) -> bool:
+	if unlocked_achievements.has(ach_id):
+		return false
+	for a in ACHIEVEMENTS:
+		if str(a["id"]) == ach_id:
+			unlocked_achievements.append(ach_id)
+			var rew: int = int(a.get("reward", 0))
+			if rew > 0:
+				add_credits(rew)
+			log_event("CONTRACT", "ODZNACZENIE: %s (+%d CR)" % [str(a["title"]), rew])
+			var a_mgr = get_node_or_null("/root/AudioManager")
+			if a_mgr:
+				a_mgr.play_sfx("dock_clamp", 0.72)
+			achievement_unlocked.emit(ach_id, str(a["title"]), rew)
+			return true
+	return false
+
+func get_achievement_progress(ach_id: String) -> String:
+	if unlocked_achievements.has(ach_id):
+		return "ODBLOKOWANE"
+	if ach_id == "soft_docker":
+		return "%d / 3" % mini(soft_dock_count, 3)
+	elif ach_id == "miner_100":
+		return "%.0f / 100 t" % minf(total_mined_tons, 100.0)
+	elif ach_id == "jupiter_orbit":
+		return "%d° / 360°" % mini(360, int(roundf(rad_to_deg(jupiter_angle_accum))))
+	elif ach_id == "streak_master":
+		return "%d / 3" % mini(delivery_streak, 3)
+	return ""
+
+func check_rank_achievement() -> void:
+	var rk := get_pilot_rank()
+	if bool(rk.get("is_max", false)):
+		unlock_achievement("belt_legend")
+
 func get_streak_multiplier() -> float:
 	if delivery_streak <= 0:
 		return 1.0
@@ -893,6 +948,7 @@ func add_credits(amount: int) -> void:
 	credits = credits + amount
 
 func charge_sos_fee(amount: int = 300) -> void:
+	hit_zero_fuel_no_sos = false
 	credits -= amount
 	add_reputation(-4)
 

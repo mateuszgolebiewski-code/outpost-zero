@@ -1,41 +1,100 @@
 extends "res://scripts/panels/panel_base.gd"
 
-# PanelJournal: Dziennik misji ([J]) pokazujący do 4 aktywnych kontraktów, postęp, śledzenie i porzucanie.
+# PanelJournal: Dziennik misji ([J]) z zakładkami ZLECENIA i ODZNACZENIA.
 
 var ship: Node
+var current_tab: int = 0
+var tab_btns: Array[Button] = []
+var contracts_root: Control
+var ach_root: Control
+
 var rank_lbl: Label
 var summary_lbl: Label
 var faction_lbl: RichTextLabel
 var list_container: Control
 var _last_sig: String = ""
 
+var ach_summary_lbl: Label
+var ach_list_vbox: VBoxContainer
+var _last_ach_sig: String = ""
+
 func _build_ui() -> void:
-	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 424))
+	_setup_frame("DZIENNIK MISJI [J]", Vector2(430, 448))
+
+	var tab_names := ["ZLECENIA", "ODZNACZENIA"]
+	for i in range(tab_names.size()):
+		var btn := Button.new()
+		btn.text = tab_names[i]
+		btn.position = Vector2(12 + i * 206, 36)
+		btn.size = Vector2(200, 24)
+		btn.add_theme_font_size_override("font_size", 11)
+		UiTheme.apply_button_style(btn)
+		var idx: int = i
+		btn.pressed.connect(func():
+			current_tab = idx
+			_last_sig = ""
+			_last_ach_sig = ""
+			_play_click()
+			_refresh_ui()
+		)
+		add_child(btn)
+		tab_btns.append(btn)
+
+	# Zakładka 0: ZLECENIA
+	contracts_root = Control.new()
+	contracts_root.position = Vector2(0, 66)
+	contracts_root.size = Vector2(430, 364)
+	add_child(contracts_root)
 
 	faction_lbl = RichTextLabel.new()
-	faction_lbl.position = Vector2(12, 38)
+	faction_lbl.position = Vector2(12, 0)
 	faction_lbl.size = Vector2(406, 22)
 	faction_lbl.bbcode_enabled = true
 	faction_lbl.scroll_active = false
 	faction_lbl.add_theme_font_size_override("normal_font_size", 11)
-	add_child(faction_lbl)
+	contracts_root.add_child(faction_lbl)
 
 	rank_lbl = Label.new()
-	rank_lbl.position = Vector2(12, 62)
+	rank_lbl.position = Vector2(12, 24)
 	rank_lbl.size = Vector2(406, 20)
 	rank_lbl.add_theme_font_size_override("font_size", 11)
 	rank_lbl.modulate = UiTheme.AMBER
-	add_child(rank_lbl)
+	contracts_root.add_child(rank_lbl)
 
 	summary_lbl = Label.new()
-	summary_lbl.position = Vector2(12, 86)
+	summary_lbl.position = Vector2(12, 46)
 	summary_lbl.add_theme_font_size_override("font_size", 11)
-	add_child(summary_lbl)
+	contracts_root.add_child(summary_lbl)
 
 	list_container = Control.new()
-	list_container.position = Vector2(12, 114)
-	list_container.size = Vector2(406, 294)
-	add_child(list_container)
+	list_container.position = Vector2(12, 72)
+	list_container.size = Vector2(406, 286)
+	contracts_root.add_child(list_container)
+
+	# Zakładka 1: ODZNACZENIA
+	ach_root = Control.new()
+	ach_root.position = Vector2(12, 66)
+	ach_root.size = Vector2(406, 360)
+	ach_root.visible = false
+	add_child(ach_root)
+
+	ach_summary_lbl = Label.new()
+	ach_summary_lbl.position = Vector2(0, 2)
+	ach_summary_lbl.size = Vector2(406, 20)
+	ach_summary_lbl.add_theme_font_size_override("font_size", 11)
+	ach_summary_lbl.modulate = UiTheme.AMBER
+	ach_root.add_child(ach_summary_lbl)
+
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(0, 26)
+	scroll.size = Vector2(406, 330)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ach_root.add_child(scroll)
+
+	ach_list_vbox = VBoxContainer.new()
+	ach_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ach_list_vbox.add_theme_constant_override("separation", 5)
+	scroll.add_child(ach_list_vbox)
 
 func _get_dock() -> Node:
 	if ship and ship.has_method("_find_dock_node"):
@@ -43,6 +102,17 @@ func _get_dock() -> Node:
 	return get_tree().root.find_child("Node2D", true, false)
 
 func _refresh_ui() -> void:
+	for i in range(tab_btns.size()):
+		tab_btns[i].modulate = Color(0.75, 1.0, 0.8) if i == current_tab else Color(0.85, 0.85, 0.85)
+	if contracts_root:
+		contracts_root.visible = (current_tab == 0)
+	if ach_root:
+		ach_root.visible = (current_tab == 1)
+
+	if current_tab == 1:
+		_refresh_achievements()
+		return
+
 	var dock = _get_dock()
 	if not dock or not ("active_contracts" in dock):
 		return
@@ -170,3 +240,44 @@ func _refresh_ui() -> void:
 			_refresh_ui()
 		)
 		list_container.add_child(drop_btn)
+
+func _refresh_achievements() -> void:
+	if not sim or not ("ACHIEVEMENTS" in sim):
+		return
+	var unlocked_cnt: int = sim.unlocked_achievements.size()
+	var total_cnt: int = sim.ACHIEVEMENTS.size()
+	ach_summary_lbl.text = "ODBLOKOWANO: %d / %d" % [unlocked_cnt, total_cnt]
+
+	var sig: String = "%d_%d_%d_%d_%d" % [
+		unlocked_cnt,
+		int(sim.soft_dock_count),
+		int(sim.total_mined_tons),
+		int(roundf(rad_to_deg(sim.jupiter_angle_accum))),
+		int(sim.delivery_streak)
+	]
+	if sig == _last_ach_sig:
+		return
+	_last_ach_sig = sig
+
+	for ch in ach_list_vbox.get_children():
+		ch.queue_free()
+
+	for a in sim.ACHIEVEMENTS:
+		var aid: String = str(a["id"])
+		var is_ok: bool = sim.unlocked_achievements.has(aid)
+		var prog: String = sim.get_achievement_progress(aid) if sim.has_method("get_achievement_progress") else ""
+
+		var row := Panel.new()
+		row.custom_minimum_size = Vector2(388, 44)
+		UiTheme.apply_panel_style(row, UiTheme.CRT_GREEN if is_ok else UiTheme.BORDER_STEEL, Color(0.11, 0.17, 0.13, 0.9) if is_ok else Color(0.08, 0.10, 0.11, 0.88))
+
+		var lbl := Label.new()
+		lbl.position = Vector2(8, 5)
+		lbl.size = Vector2(372, 34)
+		lbl.add_theme_font_size_override("font_size", 10)
+		var mark: String = "[✓]" if is_ok else "[ ]"
+		var p_txt: String = ("  •  %s" % prog) if not prog.is_empty() else ""
+		lbl.text = "%s %s (+%d CR)%s\n%s" % [mark, str(a["title"]), int(a["reward"]), p_txt, str(a["desc"])]
+		lbl.modulate = UiTheme.CRT_GREEN if is_ok else Color(0.80, 0.85, 0.86)
+		row.add_child(lbl)
+		ach_list_vbox.add_child(row)

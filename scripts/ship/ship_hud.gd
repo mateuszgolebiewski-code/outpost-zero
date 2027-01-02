@@ -336,6 +336,10 @@ func _build_event_log_panel() -> void:
 	if sim:
 		if sim.has_signal("event_logged"):
 			sim.event_logged.connect(_on_event_logged)
+		if sim.has_signal("achievement_unlocked"):
+			sim.achievement_unlocked.connect(func(_id: String, title: String, rew: int):
+				show_alert("ODZNACZENIE: %s (+%d CR)!" % [title, rew], 5.0)
+			)
 		if "event_history" in sim:
 			for ev in sim.event_history:
 				_on_event_logged(ev["ts"], ev["cat"], ev["msg"])
