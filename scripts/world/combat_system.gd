@@ -141,6 +141,11 @@ func step_combat(dt: float, ship: RigidBody2D, sim: Node, dock: Node) -> void:
 							if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
 								ship.hud.show_alert("ZNISZCZONO STATEK CYWILNY %s! (-20 REPUTACJI)" % npc["name"], 4.5)
 							dock.npc_traffic.respawn_npc(ni)
+						else:
+							if sim:
+								sim.log_event("COMBAT", "Ostrzelano statek cywilny %s (%d HP)" % [npc["name"], int(npc["hp"])])
+							if "hud" in ship and ship.hud and ship.hud.has_method("show_alert"):
+								ship.hud.show_alert("UWAGA! OSTRZELANO STATEK CYWILNY %s!" % npc["name"], 3.0)
 						break
 		else:
 			var closest_s: Vector2 = Geometry2D.get_closest_point_to_segment(ship.global_position, prev_pos, next_pos)

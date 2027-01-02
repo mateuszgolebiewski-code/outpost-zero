@@ -188,8 +188,14 @@ func _build_hud() -> void:
 
 func _build_pause_panel() -> void:
 	pause_panel = Panel.new()
-	pause_panel.position = Vector2(810, 390)
-	pause_panel.size = Vector2(300, 230)
+	pause_panel.anchor_left = 0.5
+	pause_panel.anchor_right = 0.5
+	pause_panel.anchor_top = 0.5
+	pause_panel.anchor_bottom = 0.5
+	pause_panel.offset_left = -150
+	pause_panel.offset_right = 150
+	pause_panel.offset_top = -115
+	pause_panel.offset_bottom = 115
 	pause_panel.visible = false
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.10, 0.12, 0.13, 0.97)
@@ -350,8 +356,14 @@ func _process(delta: float) -> void:
 
 func _build_toast_banner() -> void:
 	toast_panel = Panel.new()
-	toast_panel.position = Vector2(610, 14)
-	toast_panel.size = Vector2(700, 42)
+	toast_panel.anchor_left = 0.5
+	toast_panel.anchor_right = 0.5
+	toast_panel.anchor_top = 0.0
+	toast_panel.anchor_bottom = 0.0
+	toast_panel.offset_left = -350
+	toast_panel.offset_right = 350
+	toast_panel.offset_top = 14
+	toast_panel.offset_bottom = 56
 	toast_panel.visible = false
 	UiTheme.apply_panel_style(toast_panel, UiTheme.ALERT_RED, Color(0.20, 0.05, 0.05, 0.94))
 	add_child(toast_panel)
@@ -371,8 +383,14 @@ func show_alert(msg: String, duration: float = 4.5) -> void:
 
 func _build_help_panel() -> void:
 	help_panel = Panel.new()
-	help_panel.position = Vector2(620, 160)
-	help_panel.size = Vector2(680, 560)
+	help_panel.anchor_left = 0.5
+	help_panel.anchor_right = 0.5
+	help_panel.anchor_top = 0.5
+	help_panel.anchor_bottom = 0.5
+	help_panel.offset_left = -340
+	help_panel.offset_right = 340
+	help_panel.offset_top = -280
+	help_panel.offset_bottom = 280
 	help_panel.visible = false
 	UiTheme.apply_panel_style(help_panel, UiTheme.AMBER, Color(0.08, 0.10, 0.12, 0.97))
 	add_child(help_panel)
@@ -419,8 +437,14 @@ func _build_help_panel() -> void:
 
 func _build_game_over_panel() -> void:
 	game_over_panel = Panel.new()
-	game_over_panel.position = Vector2(710, 320)
-	game_over_panel.size = Vector2(500, 320)
+	game_over_panel.anchor_left = 0.5
+	game_over_panel.anchor_right = 0.5
+	game_over_panel.anchor_top = 0.5
+	game_over_panel.anchor_bottom = 0.5
+	game_over_panel.offset_left = -250
+	game_over_panel.offset_right = 250
+	game_over_panel.offset_top = -160
+	game_over_panel.offset_bottom = 160
 	game_over_panel.visible = false
 	UiTheme.apply_panel_style(game_over_panel, UiTheme.ALERT_RED, Color(0.10, 0.05, 0.05, 0.98))
 	add_child(game_over_panel)

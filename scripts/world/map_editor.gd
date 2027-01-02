@@ -106,8 +106,14 @@ func _build_editor_ui() -> void:
 
 func _build_inspector_ui() -> void:
 	inspector_panel = Panel.new()
-	inspector_panel.position = Vector2(1500, 84)
-	inspector_panel.size = Vector2(396, 360)
+	inspector_panel.anchor_left = 1.0
+	inspector_panel.anchor_right = 1.0
+	inspector_panel.anchor_top = 0.0
+	inspector_panel.anchor_bottom = 0.0
+	inspector_panel.offset_left = -412
+	inspector_panel.offset_right = -16
+	inspector_panel.offset_top = 84
+	inspector_panel.offset_bottom = 444
 	inspector_panel.visible = false
 	UiTheme.apply_panel_style(inspector_panel, UiTheme.AMBER)
 	ui_layer.add_child(inspector_panel)
@@ -338,6 +344,11 @@ func set_editor_mode(enabled: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		var focus_ctrl = get_viewport().gui_get_focus_owner()
+		if focus_ctrl is LineEdit or focus_ctrl is TextEdit:
+			if event.keycode == KEY_F2:
+				set_editor_mode(not editor_mode)
+			return
 		if event.keycode == KEY_F2:
 			set_editor_mode(not editor_mode)
 			return

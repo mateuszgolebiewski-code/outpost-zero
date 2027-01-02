@@ -14,8 +14,6 @@ var fault_label: Label
 var fault_slider: HSlider
 
 func _ready() -> void:
-	DisplayServer.window_set_size(Vector2i(1920, 1080))
-	DisplayServer.window_set_position(Vector2i(0, 0))
 	RenderingServer.set_default_clear_color(Color(0.015, 0.018, 0.025))
 	_build_ui()
 	_build_options_panel()
@@ -33,8 +31,14 @@ func _build_ui() -> void:
 			add_child(bg)
 
 	var card := Panel.new()
-	card.position = Vector2(730, 280)
-	card.size = Vector2(460, 480)
+	card.anchor_left = 0.5
+	card.anchor_right = 0.5
+	card.anchor_top = 0.5
+	card.anchor_bottom = 0.5
+	card.offset_left = -230
+	card.offset_right = 230
+	card.offset_top = -240
+	card.offset_bottom = 240
 	UiTheme.apply_panel_style(card, UiTheme.BORDER_STEEL, UiTheme.BG_DARK)
 	add_child(card)
 
@@ -89,8 +93,14 @@ func _build_ui() -> void:
 
 func _build_options_panel() -> void:
 	options_panel = Panel.new()
-	options_panel.position = Vector2(750, 340)
-	options_panel.size = Vector2(420, 310)
+	options_panel.anchor_left = 0.5
+	options_panel.anchor_right = 0.5
+	options_panel.anchor_top = 0.5
+	options_panel.anchor_bottom = 0.5
+	options_panel.offset_left = -210
+	options_panel.offset_right = 210
+	options_panel.offset_top = -155
+	options_panel.offset_bottom = 155
 	options_panel.visible = false
 	UiTheme.apply_panel_style(options_panel, UiTheme.AMBER, Color(0.09, 0.11, 0.12, 0.98))
 	add_child(options_panel)

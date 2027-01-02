@@ -103,9 +103,6 @@ var hotspots: Array[Dictionary] = [
 var hovered_hotspot_id: String = ""
 
 func _ready() -> void:
-	DisplayServer.window_set_size(Vector2i(1920, 1080))
-	DisplayServer.window_set_position(Vector2i(0, 0))
-
 	sim = get_node_or_null("/root/ShipSimulation")
 	var save_mgr = get_node_or_null("/root/SaveManager")
 	if save_mgr:
@@ -180,9 +177,15 @@ func _on_automation_triggered(_rule_label: String, action_id: String) -> void:
 func get_camera_zoom() -> float:
 	return cam.target_zoom if cam else 0.45
 
+func _is_editor_active(dock: Node = null) -> bool:
+	var d = dock if dock else _find_dock_node()
+	return d != null and "map_editor" in d and d.map_editor != null and d.map_editor.editor_mode
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if cam.handle_mouse_button(event):
+			return
+		if _is_editor_active():
 			return
 		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			if cam.is_interior_view():
@@ -201,6 +204,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		cam.handle_mouse_motion(event)
 
 	elif event is InputEventKey and event.pressed and not event.echo:
+		if _is_editor_active():
+			return
+		var focus_ctrl = get_viewport().gui_get_focus_owner()
+		if focus_ctrl is LineEdit or focus_ctrl is TextEdit:
+			return
 		if event.keycode == KEY_F:
 			cam.lock_to_ship(global_position)
 		elif event.keycode == KEY_E:
@@ -351,6 +359,13 @@ func is_rcs_powered() -> bool:
 func _physics_process(delta: float) -> void:
 	if is_game_over:
 		return
+	var dock = _find_dock_node()
+	if _is_editor_active(dock):
+		linear_velocity = Vector2.ZERO
+		angular_velocity = 0.0
+		cam.update_follow(global_position)
+		renderer.queue_redraw()
+		return
 	if weapon_cooldown > 0.0:
 		weapon_cooldown = maxf(0.0, weapon_cooldown - delta)
 	if planet_hit_cooldown > 0.0:
@@ -402,7 +417,6 @@ func _physics_process(delta: float) -> void:
 	prev_pump_ok = pump_ok
 	prev_rcs_ok = rcs_ok
 
-	var dock = _find_dock_node()
 	if dock:
 		var g_info: Dictionary = dock.get_gravity_at(global_position)
 		grav_accel = g_info["accel"]
@@ -417,8 +431,11 @@ func _physics_process(delta: float) -> void:
 		linear_velocity = Vector2.ZERO
 		angular_velocity = 0.0
 	elif warp_factor > 1.0:
+		# BUG-04: integruj dokładnie extra_dt = delta * (warp_factor - 1.0), bo RigidBody2D całkuje bazowe 1.0 * delta
+		var extra_dt: float = delta * (warp_factor - 1.0)
 		var steps: int = clampi(int(ceil(warp_factor * 0.2)), 8, 32)
-		var sub_dt: float = sim_dt / float(steps)
+		var sub_dt: float = extra_dt / float(steps)
+		var actual_extra_dt: float = 0.0
 		for _i in range(steps):
 			if dock:
 				var g_step: Dictionary = dock.get_gravity_at(global_position)
@@ -426,13 +443,22 @@ func _physics_process(delta: float) -> void:
 				grav_body_name = g_step["dominant"]
 			linear_velocity += grav_accel * sub_dt
 			global_position += linear_velocity * sub_dt
-		var extra_dt: float = delta * (warp_factor - 1.0)
-		if sim and sim.has_method("step_warp"):
-			sim.step_warp(extra_dt)
-		if dock and dock.has_method("step_world_warp"):
-			dock.step_world_warp(extra_dt)
+			actual_extra_dt += sub_dt
+			# BUG-03: kontrola kolizji i bliskości w każdym podkroku warp (brak tunnelingu!)
+			if dock and "map_data" in dock and dock.map_data:
+				_check_celestial_proximity_and_collision(dock.map_data, dock)
+				if is_game_over or time_scale_idx == 0:
+					break
+		apply_central_force(grav_accel * mass)
+		if actual_extra_dt > 0.0:
+			if sim and sim.has_method("step_warp"):
+				sim.step_warp(actual_extra_dt)
+			if dock and dock.has_method("step_world_warp"):
+				dock.step_world_warp(actual_extra_dt)
 	else:
 		apply_central_force(grav_accel * mass)
+		if dock and "map_data" in dock and dock.map_data:
+			_check_celestial_proximity_and_collision(dock.map_data, dock)
 
 	if sim:
 		sim.fuel_percent = (fuel / max_fuel) * 100.0 if max_fuel > 0.0 else 0.0
@@ -443,9 +469,6 @@ func _physics_process(delta: float) -> void:
 	hud.update_hud(self, cam)
 	hud.update_telemetry(pump_ok, rcs_ok, sim, engine_temp)
 	renderer.queue_redraw()
-
-	if dock and "map_data" in dock and dock.map_data and not is_docked:
-		_check_celestial_proximity_and_collision(dock.map_data, dock)
 
 	if sim and not is_game_over:
 		var life_n = sim.get_node_or_null("life_support_01")

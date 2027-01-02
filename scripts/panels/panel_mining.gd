@@ -85,10 +85,11 @@ func _refresh_ui() -> void:
 		progress_bar.value = clampf(ship.mining_progress * 100.0, 0.0, 100.0)
 		target_label.text = ship.mining_target_desc
 
-	if node.fault_state != 0:
-		status_label.text = "STAN: AWARIA SOCZEWKI LASERA!"
-		status_label.modulate = Color(1.0, 0.35, 0.3)
-		repair_mod_btn.disabled = false
+	if node.fault_state != 0 or node.health < 50.0:
+		var req: Dictionary = sim.get_repair_requirement("mining_01")
+		status_label.text = "AWARIA! " + str(req["hint"])
+		status_label.modulate = Color(1.0, 0.35, 0.3) if not bool(req["can_repair"]) else Color(1.0, 0.78, 0.25)
+		repair_mod_btn.disabled = not bool(req["can_repair"])
 	elif node.voltage_in <= 0.0:
 		status_label.text = "STAN: BRAK ZASILANIA"
 		status_label.modulate = Color(1.0, 0.78, 0.25)
@@ -114,7 +115,7 @@ func _on_toggle_pressed() -> void:
 		_refresh_ui()
 
 func _on_repair_mod() -> void:
-	if sim and sim.repair_system("mining_01"):
+	if sim and sim.repair_system_stepped("mining_01"):
 		_play_click()
 		_refresh_ui()
 

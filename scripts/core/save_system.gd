@@ -92,9 +92,54 @@ func reset_new_game(sim: Node) -> void:
 	sim.refuel_ship_systems()
 	sim.propagate_voltage()
 
+func _serialize_contracts(contracts: Array) -> Array:
+	var out: Array = []
+	for c in contracts:
+		var item: Dictionary = c.duplicate()
+		if item.has("target_pos") and item["target_pos"] is Vector2:
+			var v: Vector2 = item["target_pos"]
+			item["target_pos"] = [v.x, v.y]
+		if item.has("approx_pos") and item["approx_pos"] is Vector2:
+			var v2: Vector2 = item["approx_pos"]
+			item["approx_pos"] = [v2.x, v2.y]
+		out.append(item)
+	return out
+
+func _parse_vec2(val) -> Vector2:
+	if val is Vector2:
+		return val
+	if val is Array and val.size() >= 2:
+		return Vector2(float(val[0]), float(val[1]))
+	if val is String:
+		var parsed = str_to_var("Vector2" + val)
+		if parsed is Vector2:
+			return parsed
+	return Vector2.ZERO
+
 func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 	if not ship or not dock or not sim:
 		return false
+
+	var nodes_data: Dictionary = {}
+	for nid in ["battery_01", "breaker_01", "fuse_01", "pump_01", "reactor_01", "cooling_01", "rcs_01", "life_support_01", "engine_01", "radar_01", "mining_01", "weapon_01"]:
+		var n = sim.get_node_or_null(nid)
+		if n:
+			nodes_data[nid] = {
+				"health": n.health,
+				"is_enabled": n.is_enabled,
+				"pressure_in": n.pressure_in,
+				"fault_state": n.fault_state
+			}
+
+	var enemies_data: Array = []
+	if "combat_system" in dock and dock.combat_system:
+		for e in dock.combat_system.enemies:
+			var ec: Dictionary = e.duplicate()
+			var ep: Vector2 = ec.get("pos", Vector2.ZERO)
+			var ev: Vector2 = ec.get("vel", Vector2.ZERO)
+			ec["pos"] = [ep.x, ep.y]
+			ec["vel"] = [ev.x, ev.y]
+			enemies_data.append(ec)
 
 	var data: Dictionary = {
 		"ship": {
@@ -126,14 +171,16 @@ func save_game(ship: Node, dock: Node, sim: Node) -> bool:
 			"reactor_rods": sim.reactor_rods,
 			"cooling_valve": sim.cooling_valve,
 			"radar_gain": sim.radar_gain,
-			"sim_time_seconds": sim.sim_time_seconds
+			"sim_time_seconds": sim.sim_time_seconds,
+			"nodes": nodes_data
 		},
 		"dock": {
 			"active_target_index": dock.active_target_index,
 			"active_contract_payout": dock.active_contract_payout,
 			"deliveries": dock.deliveries,
-			"active_contracts": dock.active_contracts,
-			"tracked_contract_idx": dock.tracked_contract_idx
+			"active_contracts": _serialize_contracts(dock.active_contracts),
+			"tracked_contract_idx": dock.tracked_contract_idx,
+			"enemies": enemies_data
 		}
 	}
 
@@ -184,6 +231,20 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	sim.cooling_valve = float(sim_d.get("cooling_valve", 1.0))
 	sim.radar_gain = float(sim_d.get("radar_gain", 1.0))
 	sim.sim_time_seconds = float(sim_d.get("sim_time_seconds", 28800.0))
+	if sim_d.has("nodes") and typeof(sim_d["nodes"]) == TYPE_DICTIONARY:
+		var nd: Dictionary = sim_d["nodes"]
+		for nid in nd.keys():
+			var n = sim.get_node_or_null(str(nid))
+			if n and typeof(nd[nid]) == TYPE_DICTIONARY:
+				n.health = float(nd[nid].get("health", 100.0))
+				n.is_enabled = bool(nd[nid].get("is_enabled", true))
+				n.pressure_in = float(nd[nid].get("pressure_in", 100.0))
+				n.fault_state = int(nd[nid].get("fault_state", 0))
+	else:
+		# Starszy zapis bez sekcji nodes — upewnij się, że bezpiecznik nie został spalony z TestCircuit
+		var fu = sim.get_node_or_null("fuse_01")
+		if fu and fu.health <= 0.0 and not sim.fuse_jumper_active:
+			fu.repair()
 	sim.propagate_voltage()
 
 	var ship_d: Dictionary = parsed.get("ship", {})
@@ -192,6 +253,8 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	ship.global_position = Vector2(float(pos_a[0]), float(pos_a[1]))
 	ship.rotation = float(ship_d.get("rot", 0.0))
 	ship.linear_velocity = Vector2(float(vel_a[0]), float(vel_a[1]))
+	if "is_game_over" in ship:
+		ship.is_game_over = false
 	ship.sync_ship_stats()
 	ship.fuel = float(ship_d.get("fuel", ship.max_fuel))
 	ship.engine_temp = float(ship_d.get("engine_temp", 22.0))
@@ -201,18 +264,47 @@ func load_game(ship: Node, dock: Node, sim: Node) -> bool:
 	dock.active_target_index = int(dock_d.get("active_target_index", -1))
 	dock.active_contract_payout = int(dock_d.get("active_contract_payout", 500))
 	dock.deliveries = int(dock_d.get("deliveries", 0))
-	if "active_contracts" in dock and dock_d.has("active_contracts"):
+	if "combat_system" in dock and dock.combat_system:
+		dock.combat_system.projectiles.clear()
+		dock.combat_system.enemies.clear()
+		if dock_d.has("enemies") and dock_d["enemies"] is Array:
+			for raw_e in dock_d["enemies"]:
+				var e_copy: Dictionary = raw_e.duplicate()
+				e_copy["pos"] = _parse_vec2(e_copy.get("pos", Vector2.ZERO))
+				e_copy["vel"] = _parse_vec2(e_copy.get("vel", Vector2.ZERO))
+				dock.combat_system.enemies.append(e_copy)
+
+	if "active_contracts" in dock:
 		dock.active_contracts.clear()
-		for ac in dock_d["active_contracts"]:
-			var item: Dictionary = ac.duplicate()
-			if item.has("target_pos") and typeof(item["target_pos"]) == TYPE_STRING:
-				var v = str_to_var("Vector2" + str(item["target_pos"]))
-				item["target_pos"] = v if typeof(v) == TYPE_VECTOR2 else Vector2.ZERO
-			if item.has("approx_pos") and typeof(item["approx_pos"]) == TYPE_STRING:
-				var v2 = str_to_var("Vector2" + str(item["approx_pos"]))
-				item["approx_pos"] = v2 if typeof(v2) == TYPE_VECTOR2 else Vector2.ZERO
-			dock.active_contracts.append(item)
+		if dock_d.has("active_contracts") and dock_d["active_contracts"] is Array:
+			for ac in dock_d["active_contracts"]:
+				var item: Dictionary = ac.duplicate()
+				item["target_pos"] = _parse_vec2(item.get("target_pos", Vector2.ZERO))
+				item["approx_pos"] = _parse_vec2(item.get("approx_pos", item["target_pos"]))
+				dock.active_contracts.append(item)
+		elif dock.active_target_index >= 0 and dock.active_target_index < dock.map_data.stations.size():
+			# Migracja starszego zapisu sprzed Fazy 13.5 (BUG-14)
+			var st: Dictionary = dock.map_data.stations[dock.active_target_index]
+			dock.active_contracts.append({
+				"uid": 1, "type": "FREIGHT", "target_idx": dock.active_target_index,
+				"target_pos": st["pos"], "approx_pos": st["pos"], "origin_idx": 0,
+				"name": st["name"], "mass": float(ship.cargo_mass),
+				"payout": dock.active_contract_payout,
+				"salvage_collected": false, "salvage_scan": 0.0, "fragile_integrity": 100.0
+			})
 		dock.tracked_contract_idx = int(dock_d.get("tracked_contract_idx", 0))
 		if dock.has_method("_sync_tracked_fields"):
 			dock._sync_tracked_fields()
+		# Jeśli kontrakt COMBAT istnieje, a brakuje wroga (stary zapis), odtwórz go
+		if "combat_system" in dock and dock.combat_system:
+			for c in dock.active_contracts:
+				if str(c.get("type", "")) == "COMBAT":
+					var uid: int = int(c.get("uid", -1))
+					var found: bool = false
+					for e in dock.combat_system.enemies:
+						if int(e.get("contract_uid", -2)) == uid:
+							found = true
+							break
+					if not found:
+						dock.combat_system.spawn_bounty_enemy(c["target_pos"], int(c["payout"]), 1, uid)
 	return true

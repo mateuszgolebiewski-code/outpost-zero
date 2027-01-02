@@ -91,7 +91,7 @@ func _ready() -> void:
 
 	map_editor = MapEditorScript.new()
 	map_editor.map_data = map_data
-	map_editor.map_changed.connect(func(): world_renderer.queue_redraw())
+	map_editor.map_changed.connect(_on_editor_map_changed)
 	map_editor.remove_requested.connect(_on_editor_remove_requested)
 	add_child(map_editor)
 
@@ -170,9 +170,19 @@ func _toggle_station_terminal() -> void:
 	if station_panel.visible:
 		station_panel.move_to_front()
 
+func _on_editor_map_changed() -> void:
+	if market_system and map_data:
+		market_system.initialize(map_data.stations.size(), map_data.stations)
+	for i in range(active_contracts.size() - 1, -1, -1):
+		var t_idx: int = int(active_contracts[i].get("target_idx", -1))
+		if t_idx >= map_data.stations.size():
+			active_contracts.remove_at(i)
+	_sync_tracked_fields()
+	world_renderer.queue_redraw()
+
 func _on_editor_remove_requested(world_pos: Vector2) -> void:
 	active_target_index = map_data.remove_object_near(world_pos, active_target_index)
-	world_renderer.queue_redraw()
+	_on_editor_map_changed()
 
 func _find_ship() -> RigidBody2D:
 	if ship and is_instance_valid(ship):

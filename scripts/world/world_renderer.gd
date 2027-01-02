@@ -215,6 +215,11 @@ func _draw() -> void:
 					draw_colored_polygon(pts, npc_col)
 				var dist_str: String = UiTheme.format_distance(float(c["dist"]))
 				draw_string(font, np_pos + Vector2(sz * 1.4, 4.0 * inv_zoom), "%s (%s)" % [c["name"], dist_str], HORIZONTAL_ALIGNMENT_LEFT, -1, int(label_font_size * 0.8), npc_col)
+				var n_hp: float = float(c.get("hp", 90.0))
+				var n_max: float = float(c.get("max_hp", 90.0))
+				if n_hp < n_max:
+					var bw_n: float = 34.0 * inv_zoom
+					draw_rect(Rect2(np_pos.x - bw_n * 0.5, np_pos.y - 16.0 * inv_zoom, bw_n * clampf(n_hp / maxf(1.0, n_max), 0.0, 1.0), 3.0 * inv_zoom), Color(1.0, 0.55, 0.25), true)
 
 		# 7. Walka kinetyczna: przewidywana trajektoria balistyczna z grawitacją, wrogowie i pociski
 		if "weapon_armed" in s and s.weapon_armed and not (s.cam and s.cam.is_interior_view()):

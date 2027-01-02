@@ -63,3 +63,7 @@ func _ready() -> void:
 	fuse.apply_damage(100.0)
 	sim.propagate_voltage()
 	print("After fuse failure: ", pump.is_enabled)
+
+	# Przywrócenie sprawnego stanu po teście startowym (BUG-01)
+	fuse.repair()
+	sim.propagate_voltage()

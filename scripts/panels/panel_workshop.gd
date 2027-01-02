@@ -21,11 +21,15 @@ var probe_defs: Array[Array] = [
 	["REACTOR", "reactor_01"],
 	["COOLING", "cooling_01"],
 	["RCS", "rcs_01"],
-	["O2", "life_support_01"]
+	["O2", "life_support_01"],
+	["ENGINE", "engine_01"],
+	["RADAR", "radar_01"],
+	["MINING", "mining_01"],
+	["WEAPON", "weapon_01"]
 ]
 
 func _build_ui() -> void:
-	_setup_frame("MULTIMETR I WARSZTAT AWARYJNY", Vector2(360, 404))
+	_setup_frame("MULTIMETR I WARSZTAT AWARYJNY", Vector2(360, 434))
 
 	mode_btn = Button.new()
 	mode_btn.text = "TRYB: NAPIĘCIE [VDC]"
@@ -53,12 +57,12 @@ func _build_ui() -> void:
 
 	var lcd_bg = ColorRect.new()
 	lcd_bg.color = Color(0.07, 0.13, 0.08, 1.0)
-	lcd_bg.position = Vector2(12, 142)
+	lcd_bg.position = Vector2(12, 172)
 	lcd_bg.size = Vector2(336, 48)
 	add_child(lcd_bg)
 
 	lcd_label = Label.new()
-	lcd_label.position = Vector2(20, 148)
+	lcd_label.position = Vector2(20, 178)
 	lcd_label.add_theme_font_size_override("font_size", 12)
 	lcd_label.text = "SONDA: --"
 	lcd_label.modulate = Color(0.55, 1.0, 0.6)
@@ -66,13 +70,13 @@ func _build_ui() -> void:
 
 	scrap_label = Label.new()
 	scrap_label.text = "ZŁOM: 0 | PROW: 0 | ZWR: 0 | ŁAT: 0"
-	scrap_label.position = Vector2(12, 202)
+	scrap_label.position = Vector2(12, 232)
 	scrap_label.add_theme_font_size_override("font_size", 12)
 	add_child(scrap_label)
 
 	craft_fuse_btn = Button.new()
 	craft_fuse_btn.text = "BEZPIECZNIK PROWIZORYCZNY (-2 ZŁOM)"
-	craft_fuse_btn.position = Vector2(12, 230)
+	craft_fuse_btn.position = Vector2(12, 260)
 	craft_fuse_btn.size = Vector2(336, 28)
 	craft_fuse_btn.add_theme_font_size_override("font_size", 11)
 	craft_fuse_btn.pressed.connect(_on_craft_fuse)
@@ -80,7 +84,7 @@ func _build_ui() -> void:
 
 	craft_jumper_btn = Button.new()
 	craft_jumper_btn.text = "ZWORKA MOSTKUJĄCA (-1 ZŁOM)"
-	craft_jumper_btn.position = Vector2(12, 264)
+	craft_jumper_btn.position = Vector2(12, 294)
 	craft_jumper_btn.size = Vector2(336, 28)
 	craft_jumper_btn.add_theme_font_size_override("font_size", 11)
 	craft_jumper_btn.pressed.connect(_on_craft_jumper)
@@ -88,7 +92,7 @@ func _build_ui() -> void:
 
 	craft_patch_btn = Button.new()
 	craft_patch_btn.text = "ŁATA USZCZELNIAJĄCA (-1 ZŁOM)"
-	craft_patch_btn.position = Vector2(12, 298)
+	craft_patch_btn.position = Vector2(12, 328)
 	craft_patch_btn.size = Vector2(336, 28)
 	craft_patch_btn.add_theme_font_size_override("font_size", 11)
 	craft_patch_btn.pressed.connect(_on_craft_patch)
@@ -96,7 +100,7 @@ func _build_ui() -> void:
 
 	craft_ammo_btn = Button.new()
 	craft_ammo_btn.text = "AMUNICJA KINETYCZNA +8 (-1 ZŁOM)"
-	craft_ammo_btn.position = Vector2(12, 332)
+	craft_ammo_btn.position = Vector2(12, 362)
 	craft_ammo_btn.size = Vector2(336, 28)
 	craft_ammo_btn.add_theme_font_size_override("font_size", 11)
 	craft_ammo_btn.pressed.connect(_on_craft_ammo)

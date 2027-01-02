@@ -82,7 +82,9 @@ func get_visible_npcs(ship_pos: Vector2, radar_range: float) -> Array[Dictionary
 				"pos": npc["pos"],
 				"dir": npc["dir"],
 				"dist": dist,
-				"by_radar": dist <= radar_range
+				"by_radar": dist <= radar_range,
+				"hp": float(npc.get("hp", 90.0)),
+				"max_hp": float(npc.get("max_hp", 90.0))
 			})
 	result.sort_custom(func(a, b): return a["dist"] < b["dist"])
 	return result

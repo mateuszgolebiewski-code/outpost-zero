@@ -3,6 +3,7 @@ extends RefCounted
 # MapData: Model danych układu planetarnego, masy i grawitacja SOI oraz zapis/odczyt system_map.json.
 
 const MAP_FILE_PATH: String = "res://data/system_map.json"
+const USER_MAP_PATH: String = "user://system_map.json"
 const GRAV_CONST: float = 1.0
 
 var star_pos: Vector2 = Vector2.ZERO
@@ -220,21 +221,30 @@ func save_to_json() -> bool:
 		var p: Vector2 = a["pos"]
 		data["asteroids"].append({"pos": [p.x, p.y], "radius": a["radius"]})
 
-	var dir = DirAccess.open("res://")
-	if dir and not dir.dir_exists("data"):
-		dir.make_dir("data")
+	var json_str: String = JSON.stringify(data, "\t")
+	var saved_ok: bool = false
+	var uf = FileAccess.open(USER_MAP_PATH, FileAccess.WRITE)
+	if uf:
+		uf.store_string(json_str)
+		uf.close()
+		saved_ok = true
 
-	var f = FileAccess.open(MAP_FILE_PATH, FileAccess.WRITE)
-	if not f:
-		return false
-	f.store_string(JSON.stringify(data, "\t"))
-	f.close()
-	return true
+	if OS.has_feature("editor"):
+		var dir = DirAccess.open("res://")
+		if dir and not dir.dir_exists("data"):
+			dir.make_dir("data")
+		var f = FileAccess.open(MAP_FILE_PATH, FileAccess.WRITE)
+		if f:
+			f.store_string(json_str)
+			f.close()
+			saved_ok = true
+	return saved_ok
 
 func load_from_json() -> bool:
-	if not FileAccess.file_exists(MAP_FILE_PATH):
+	var path: String = USER_MAP_PATH if FileAccess.file_exists(USER_MAP_PATH) else MAP_FILE_PATH
+	if not FileAccess.file_exists(path):
 		return false
-	var f = FileAccess.open(MAP_FILE_PATH, FileAccess.READ)
+	var f = FileAccess.open(path, FileAccess.READ)
 	if not f:
 		return false
 	var parsed = JSON.parse_string(f.get_as_text())

@@ -276,10 +276,25 @@ func repair_hull_with_scrap() -> bool:
 	return true
 
 func repair_hull_full_paid() -> bool:
-	if hull_hp >= hull_max_hp or credits < 80:
+	var any_mod_dmg: bool = false
+	for nid in ["cooling_01", "reactor_01", "rcs_01", "radar_01", "mining_01", "life_support_01", "engine_01", "weapon_01"]:
+		var n = get_node_or_null(nid)
+		if n and (n.health < 99.0 or n.fault_state != SystemNodeScript.FaultState.OK):
+			any_mod_dmg = true
+			break
+	if (hull_hp >= hull_max_hp and not any_mod_dmg) or credits < 80:
 		return false
 	credits -= 80
 	hull_hp = hull_max_hp
+	for nid in ["cooling_01", "reactor_01", "rcs_01", "radar_01", "mining_01", "life_support_01", "engine_01", "weapon_01"]:
+		var n = get_node_or_null(nid)
+		if n:
+			n.repair()
+	var m_node = get_node_or_null("mining_01")
+	if m_node:
+		m_node.is_enabled = false
+	propagate_voltage()
+	log_event("SYSTEM", "Pełny serwis kadłuba i modułów na stacji (-80 CR)")
 	return true
 
 func get_radar_range() -> float:
@@ -635,6 +650,21 @@ func get_repair_requirement(node_id: String) -> Dictionary:
 			return {"can_repair": false, "hint": "KROK 1/2: Wyłącz zasilanie radaru [OFF] przed kalibracją!"}
 		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — skalibruj antenę radaru"}
 
+	elif node_id == "engine_01":
+		var br = get_node_or_null("breaker_01")
+		if (br and br.is_enabled) or n.pressure_in > 50.0:
+			return {"can_repair": false, "hint": "KROK 1/2: Ostudź silnik <= 50°C i wyłącz Breaker!"}
+		if scrap_parts < 1:
+			return {"can_repair": false, "hint": "KROK 2/2: Potrzeba 1 szt. złomu do remontu silnika!"}
+		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — wyremontuj silnik (-1 złom)"}
+
+	elif node_id == "mining_01":
+		if n.is_enabled:
+			return {"can_repair": false, "hint": "KROK 1/2: Wyłącz laser [OFF] przed serwisem soczewki!"}
+		if scrap_parts < 1:
+			return {"can_repair": false, "hint": "KROK 2/2: Potrzeba 1 szt. złomu do naprawy lasera!"}
+		return {"can_repair": true, "hint": "KROK 2/2: Gotowe — napraw laser (-1 złom)"}
+
 	return {"can_repair": true, "hint": "Gotowe do naprawy."}
 
 func repair_system_stepped(node_id: String) -> bool:
@@ -648,7 +678,7 @@ func repair_system_stepped(node_id: String) -> bool:
 			scrap_parts -= 1
 		else:
 			return false
-	elif node_id == "reactor_01":
+	elif node_id in ["reactor_01", "engine_01", "mining_01"]:
 		if scrap_parts > 0:
 			scrap_parts -= 1
 		else:

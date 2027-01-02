@@ -8,6 +8,7 @@ var cap_label: Label
 var com_label: Label
 var slot_btn: Button
 var items_container: Control
+var _last_sig: String = ""
 
 func _build_ui() -> void:
 	_setup_frame("ŁADOWNIA STATKU (CARGO BAY)", Vector2(380, 360))
@@ -67,6 +68,16 @@ func _refresh_ui() -> void:
 	_rebuild_items(c_mass)
 
 func _rebuild_items(contract_mass: float) -> void:
+	var sig_parts: PackedStringArray = [str(int(roundf(contract_mass * 10.0)))]
+	for k in ["MET", "H2", "ELC", "PRT"]:
+		sig_parts.append(str(int(sim.trade_cargo.get(k, 0))))
+	if ship:
+		sig_parts.append(str(int(ship.fuel < ship.max_fuel)))
+	var sig: String = "|".join(sig_parts)
+	if sig == _last_sig:
+		return
+	_last_sig = sig
+
 	for ch in items_container.get_children():
 		ch.queue_free()
 
@@ -115,6 +126,7 @@ func _rebuild_items(contract_mass: float) -> void:
 					ship.add_fuel(ship.max_fuel * 0.20)
 					if ship.has_method("_update_mass_and_com"):
 						ship._update_mass_and_com()
+					_last_sig = ""
 					_play_click()
 					_refresh_ui()
 			)

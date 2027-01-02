@@ -10,7 +10,6 @@ var breaker_btn: Button
 var fuse_status_label: Label
 var spare_fuses_label: Label
 var fuse_replace_btn: Button
-var fuse_blow_btn: Button
 var jumper_btn: Button
 var pump_led: ColorRect
 var pump_voltage_label: Label
@@ -52,17 +51,10 @@ func _build_ui() -> void:
 	fuse_replace_btn.pressed.connect(_on_replace_fuse_pressed)
 	add_child(fuse_replace_btn)
 
-	fuse_blow_btn = Button.new()
-	fuse_blow_btn.text = "SYMULUJ SPALENIE"
-	fuse_blow_btn.position = Vector2(16, 164)
-	fuse_blow_btn.size = Vector2(158, 32)
-	fuse_blow_btn.pressed.connect(_on_blow_fuse_pressed)
-	add_child(fuse_blow_btn)
-
 	jumper_btn = Button.new()
-	jumper_btn.text = "ZAŁÓŻ ZWORKĘ"
-	jumper_btn.position = Vector2(186, 164)
-	jumper_btn.size = Vector2(158, 32)
+	jumper_btn.text = "ZAŁÓŻ ZWORKĘ MOSTKUJĄCĄ"
+	jumper_btn.position = Vector2(16, 164)
+	jumper_btn.size = Vector2(328, 32)
 	jumper_btn.pressed.connect(_on_jumper_pressed)
 	add_child(jumper_btn)
 
@@ -143,12 +135,6 @@ func _on_breaker_pressed() -> void:
 
 func _on_replace_fuse_pressed() -> void:
 	if sim and sim.replace_fuse("fuse_01"):
-		_play_click()
-	_refresh_ui()
-
-func _on_blow_fuse_pressed() -> void:
-	if sim:
-		sim.blow_fuse("fuse_01")
 		_play_click()
 	_refresh_ui()
 
