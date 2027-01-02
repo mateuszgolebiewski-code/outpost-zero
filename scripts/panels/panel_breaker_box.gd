@@ -8,11 +8,15 @@ var pump_node: Node
 
 var breaker_btn: Button
 var bus_b_btn: Button
+var breaker_sw_icon: TextureRect
+var bus_b_sw_icon: TextureRect
 var fuse_status_label: Label
+var fuse_sprite: TextureRect
 var spare_fuses_label: Label
 var fuse_replace_btn: Button
 var jumper_btn: Button
-var pump_led: ColorRect
+var jumper_sprite: TextureRect
+var pump_led: TextureRect
 var pump_voltage_label: Label
 var batt_bar: ProgressBar
 var batt_label: Label
@@ -28,6 +32,14 @@ func _build_ui() -> void:
 	breaker_label.add_theme_font_size_override("font_size", 11)
 	add_child(breaker_label)
 
+	breaker_sw_icon = TextureRect.new()
+	breaker_sw_icon.position = Vector2(184, 42)
+	breaker_sw_icon.size = Vector2(30, 30)
+	breaker_sw_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	breaker_sw_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	breaker_sw_icon.texture = UiTheme.get_tex("res://assets/sprites/panels/switch_toggle_on.png")
+	add_child(breaker_sw_icon)
+
 	breaker_btn = Button.new()
 	breaker_btn.text = "ON"
 	breaker_btn.position = Vector2(220, 42)
@@ -40,6 +52,14 @@ func _build_ui() -> void:
 	bus_b_label.position = Vector2(16, 86)
 	bus_b_label.add_theme_font_size_override("font_size", 11)
 	add_child(bus_b_label)
+
+	bus_b_sw_icon = TextureRect.new()
+	bus_b_sw_icon.position = Vector2(184, 80)
+	bus_b_sw_icon.size = Vector2(30, 30)
+	bus_b_sw_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bus_b_sw_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bus_b_sw_icon.texture = UiTheme.get_tex("res://assets/sprites/panels/switch_toggle_on.png")
+	add_child(bus_b_sw_icon)
 
 	bus_b_btn = Button.new()
 	bus_b_btn.text = "ON"
@@ -64,6 +84,14 @@ func _build_ui() -> void:
 	spare_fuses_label.add_theme_font_size_override("font_size", 11)
 	add_child(spare_fuses_label)
 
+	fuse_sprite = TextureRect.new()
+	fuse_sprite.position = Vector2(276, 154)
+	fuse_sprite.size = Vector2(64, 28)
+	fuse_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fuse_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fuse_sprite.texture = UiTheme.get_tex("res://assets/sprites/panels/fuse_ok.png")
+	add_child(fuse_sprite)
+
 	fuse_replace_btn = Button.new()
 	fuse_replace_btn.text = "WYMIEŃ BEZPIECZNIK"
 	fuse_replace_btn.position = Vector2(160, 122)
@@ -83,11 +111,22 @@ func _build_ui() -> void:
 	pump_title.position = Vector2(16, 236)
 	add_child(pump_title)
 
-	pump_led = ColorRect.new()
-	pump_led.color = Color(0.2, 0.9, 0.2, 1.0)
+	pump_led = TextureRect.new()
 	pump_led.position = Vector2(104, 234)
 	pump_led.size = Vector2(24, 24)
+	pump_led.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pump_led.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pump_led.texture = UiTheme.get_tex("res://assets/sprites/panels/led_on.png")
 	add_child(pump_led)
+
+	jumper_sprite = TextureRect.new()
+	jumper_sprite.position = Vector2(16, 262)
+	jumper_sprite.size = Vector2(96, 24)
+	jumper_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	jumper_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	jumper_sprite.texture = UiTheme.get_tex("res://assets/sprites/panels/jumper_wire.png")
+	jumper_sprite.modulate = Color(1, 1, 1, 0.25)
+	add_child(jumper_sprite)
 
 	pump_voltage_label = Label.new()
 	pump_voltage_label.text = "VOLTAGE: 0.00 V"
@@ -149,8 +188,12 @@ func _refresh_ui() -> void:
 		return
 
 	breaker_btn.text = "ON" if breaker_node.is_enabled else "OFF"
+	if breaker_sw_icon:
+		breaker_sw_icon.texture = UiTheme.get_tex("res://assets/sprites/panels/switch_toggle_on.png" if breaker_node.is_enabled else "res://assets/sprites/panels/switch_toggle_off.png")
 	if bus_b_btn:
 		bus_b_btn.text = "ON" if sim.bus_b_enabled else "OFF"
+	if bus_b_sw_icon:
+		bus_b_sw_icon.texture = UiTheme.get_tex("res://assets/sprites/panels/switch_toggle_on.png" if sim.bus_b_enabled else "res://assets/sprites/panels/switch_toggle_off.png")
 
 	var spares: int = sim.spare_fuses
 	var improv: int = sim.improvised_fuses
@@ -161,14 +204,20 @@ func _refresh_ui() -> void:
 		if sim.fuse_is_improvised:
 			fuse_status_label.text = "PROWIZ."
 			fuse_status_label.modulate = Color(1.0, 0.78, 0.25)
+			if fuse_sprite:
+				fuse_sprite.texture = UiTheme.get_tex("res://assets/sprites/panels/fuse_improvised.png")
 		else:
 			fuse_status_label.text = "OK"
 			fuse_status_label.modulate = Color(0.3, 1.0, 0.3)
+			if fuse_sprite:
+				fuse_sprite.texture = UiTheme.get_tex("res://assets/sprites/panels/fuse_ok.png")
 		fuse_replace_btn.text = "WYMIEŃ BEZPIECZNIK"
 		fuse_replace_btn.disabled = true
 	else:
 		fuse_status_label.text = "SPALONY!"
 		fuse_status_label.modulate = Color(1.0, 0.3, 0.3)
+		if fuse_sprite:
+			fuse_sprite.texture = UiTheme.get_tex("res://assets/sprites/panels/fuse_blown.png")
 		if not sim.bus_short_pair.is_empty():
 			fuse_replace_btn.text = "NAJPIERW USUŃ ZWARCIE!"
 			fuse_replace_btn.disabled = true
@@ -194,7 +243,11 @@ func _refresh_ui() -> void:
 		jumper_btn.modulate = Color(1.0, 1.0, 1.0)
 		jumper_btn.disabled = jumpers <= 0
 
-	pump_led.color = Color(0.2, 0.95, 0.2) if (pump_node.is_enabled and pump_node.voltage_in > 0.0) else Color(0.95, 0.2, 0.2)
+	if jumper_sprite:
+		jumper_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0) if sim.fuse_jumper_active else Color(1.0, 1.0, 1.0, 0.22)
+	var pump_on: bool = pump_node.is_enabled and pump_node.voltage_in > 0.0
+	pump_led.texture = UiTheme.get_tex("res://assets/sprites/panels/led_on.png" if pump_on else "res://assets/sprites/panels/led_off.png")
+	pump_led.modulate = Color.WHITE if pump_on else Color(1.0, 0.55, 0.5)
 	pump_voltage_label.text = "VOLTAGE: %.2f V" % pump_node.voltage_in
 
 	if batt_bar and batt_label:

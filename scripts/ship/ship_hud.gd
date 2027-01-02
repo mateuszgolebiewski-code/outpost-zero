@@ -274,19 +274,23 @@ func _build_systems_shortcut_panel() -> void:
 	hdr.modulate = UiTheme.AMBER
 
 	var defs := [
-		["ELEKTRYKA", "breaker"],
-		["REAKTOR", "reactor"],
-		["CHŁODZENIE", "cooling"],
-		["SILNIK", "engine"],
-		["RCS", "rcs"],
-		["O2 / LIFE", "life_support"],
-		["RADAR", "radar"],
-		["GÓRNICTWO", "mining"]
+		["ELEKTRYKA", "breaker", 0],
+		["REAKTOR", "reactor", 4],
+		["CHŁODZENIE", "cooling", 3],
+		["SILNIK", "engine", 1],
+		["RCS", "rcs", 2],
+		["O2 / LIFE", "life_support", 5],
+		["RADAR", "radar", 6],
+		["GÓRNICTWO", "mining", 7]
 	]
 	for i in range(defs.size()):
 		var col: int = i % 2
 		var row: int = i / 2
 		var btn = _make_compact_button(sys_shortcuts, defs[i][0], Vector2(8 + col * 122, 26 + row * 28), Vector2(118, 24))
+		btn.icon = UiTheme.get_system_icon(int(defs[i][2]))
+		btn.expand_icon = true
+		btn.add_theme_constant_override("icon_max_width", 18)
+		btn.add_theme_font_size_override("font_size", 10)
 		var pid: String = defs[i][1]
 		btn.pressed.connect(func(): open_component_panel(pid))
 
@@ -367,6 +371,7 @@ func _build_toast_banner() -> void:
 	toast_panel.visible = false
 	UiTheme.apply_panel_style(toast_panel, UiTheme.ALERT_RED, Color(0.20, 0.05, 0.05, 0.94))
 	add_child(toast_panel)
+	toast_panel.add_child(UiTheme.make_hazard_strip(Vector2(1, 1), Vector2(698, 6)))
 
 	toast_label = _make_compact_label(toast_panel, "", Vector2(12, 11), 13)
 	toast_label.size = Vector2(676, 22)
@@ -448,6 +453,7 @@ func _build_game_over_panel() -> void:
 	game_over_panel.visible = false
 	UiTheme.apply_panel_style(game_over_panel, UiTheme.ALERT_RED, Color(0.10, 0.05, 0.05, 0.98))
 	add_child(game_over_panel)
+	game_over_panel.add_child(UiTheme.make_hazard_strip(Vector2(1, 1), Vector2(498, 8)))
 
 	var title := _make_compact_label(game_over_panel, "KATASTROFA — GAME OVER", Vector2(20, 18), 18)
 	title.size = Vector2(460, 28)
@@ -567,14 +573,16 @@ func _build_bottom_telemetry_bar() -> void:
 	]
 	var x_pos = 18
 	for pair in keys:
-		var led = ColorRect.new()
-		led.position = Vector2(x_pos, 14)
-		led.size = Vector2(8, 22)
-		led.color = UiTheme.CRT_GREEN
+		var led = TextureRect.new()
+		led.position = Vector2(x_pos, 13)
+		led.size = Vector2(22, 22)
+		led.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		led.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		led.texture = UiTheme.get_tex("res://assets/sprites/panels/led_on.png")
 		sys_bar.add_child(led)
 		sys_leds[pair[0]] = led
 
-		var lbl = _make_compact_label(sys_bar, pair[1] + "\n--", Vector2(x_pos + 14, 8), 11)
+		var lbl = _make_compact_label(sys_bar, pair[1] + "\n--", Vector2(x_pos + 26, 8), 11)
 		sys_indicators[pair[0]] = lbl
 		x_pos += 165
 
@@ -680,9 +688,11 @@ func _set_indicator(key: String, title: String, value_str: String, color: Color)
 	if lbl:
 		lbl.text = title + "\n" + value_str
 		lbl.modulate = color
-	var led: ColorRect = sys_leds.get(key)
+	var led: TextureRect = sys_leds.get(key)
 	if led:
-		led.color = color
+		var is_bad: bool = color.r > 0.8 and color.g < 0.45
+		led.texture = UiTheme.get_tex("res://assets/sprites/panels/led_off.png" if is_bad else "res://assets/sprites/panels/led_on.png")
+		led.modulate = Color(1.0, 0.35, 0.3) if is_bad else (Color(1.0, 0.85, 0.3) if color.r > 0.8 else Color.WHITE)
 
 func update_telemetry(pump_ok: bool, rcs_ok: bool, sim: Node, engine_temp: float) -> void:
 	var c_ok = Color(0.35, 0.95, 0.45)

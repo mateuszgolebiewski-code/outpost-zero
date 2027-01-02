@@ -67,16 +67,16 @@
 
 | Plik | Wymiary (px) | Cechy wizualne i warianty | Status |
 | :--- | :--- | :--- | :--- |
-| `panel_bg_360x340.png` | `360×340` | Blacha stalowa ze śrubami w rogach, lekko przetarte krawędzie, wycięty pasek nagłówka `30 px` | `[ ]` (placeholder `StyleBoxFlat`) |
-| `panel_bg_430x448.png` | `430×448` | Większa obudowa terminala stacji (kratki wentylacyjne, nity, ramka CRT) | `[ ]` (placeholder `StyleBoxFlat`) |
-| `switch_toggle_off.png` | `48×48` | Metalowy przełącznik hebelkowy w pozycji `OFF` (dół) z cieniem | `[ ]` (placeholder `Button`) |
-| `switch_toggle_on.png` | `48×48` | Metalowy przełącznik hebelkowy w pozycji `ON` (góra) | `[ ]` (placeholder `Button`) |
-| `fuse_ok.png` | `64×28` | Szklany/ceramiczny bezpiecznik topikowy (cały drucik) | `[ ]` (placeholder `Label`) |
-| `fuse_blown.png` | `64×28` | Bezpiecznik spalony (okopcone szkło, przerwany drucik) | `[ ]` (placeholder `Label`) |
-| `fuse_improvised.png` | `64×28` | Prowizoryczny bezpiecznik owinięty drutem ze złomu | `[ ]` (placeholder `Label`) |
-| `jumper_wire.png` | `96×32` | Krokodylek/zworka mostkująca (gruby czerwono-czarny przewód) | `[ ]` (placeholder `Button`) |
-| `led_on.png` / `led_off.png` | `24×24` | Wypukła kontrolka LED (obudowa metalowa + świecąca/zgaszona soczewka) | `[ ]` (placeholder `ColorRect`) |
-| `slider_knob.png` | `20×28` | Przemysłowy uchwyt suwaka (przepustnica, pręty reaktora, zawór) | `[ ]` (domyślny `HSlider`) |
+| `panel_bg_360x340.png` | `360×340` | Blacha stalowa ze śrubami w rogach, lekko przetarte krawędzie, wycięty pasek nagłówka `30 px` | `[x]` (wgrane i podpięte) |
+| `panel_bg_430x448.png` | `430×448` | Większa obudowa terminala stacji (kratki wentylacyjne, nity, ramka CRT) | `[x]` (wgrane i podpięte) |
+| `switch_toggle_off.png` | `48×48` | Metalowy przełącznik hebelkowy w pozycji `OFF` (dół) z cieniem | `[x]` (wgrane i podpięte) |
+| `switch_toggle_on.png` | `48×48` | Metalowy przełącznik hebelkowy w pozycji `ON` (góra) | `[x]` (wgrane i podpięte) |
+| `fuse_ok.png` | `64×28` | Szklany/ceramiczny bezpiecznik topikowy (cały drucik) | `[x]` (wgrane i podpięte) |
+| `fuse_blown.png` | `64×28` | Bezpiecznik spalony (okopcone szkło, przerwany drucik) | `[x]` (wgrane i podpięte) |
+| `fuse_improvised.png` | `64×28` | Prowizoryczny bezpiecznik owinięty drutem ze złomu | `[x]` (wgrane i podpięte) |
+| `jumper_wire.png` | `96×32` | Krokodylek/zworka mostkująca (gruby czerwono-czarny przewód) | `[x]` (wgrane i podpięte) |
+| `led_on.png` / `led_off.png` | `24×24` | Wypukła kontrolka LED (obudowa metalowa + świecąca/zgaszona soczewka) | `[x]` (wgrane i podpięte) |
+| `slider_knob.png` | `20×28` | Przemysłowy uchwyt suwaka (przepustnica, pręty reaktora, zawór) | `[x]` (wgrane i podpięte) |
 
 ---
 
@@ -85,8 +85,8 @@
 | Plik | Wymiary (px) | Cechy wizualne i warianty | Status |
 | :--- | :--- | :--- | :--- |
 | `menu_bg.png` | `1920×1080` | Tło Menu Głównego (ciemny kosmos + zarys hangaru/stacji w stylu *Cassette Futurism*) | `[x]` (wgrane i podpięte) |
-| `hazard_stripe_tile.png` | `64×16` | Powtarzalny pasek ostrzegawczy żółto-czarny do ramek alarmowych | `[ ]` (brak) |
-| `icon_systems_atlas.png` | `256×64` | Zestaw 8 ikon `32×32` (elektryka, silnik, RCS, chłodzenie, reaktor, O2, radar, warsztat) | `[ ]` (brak) |
+| `hazard_stripe_tile.png` | `64×16` | Powtarzalny pasek ostrzegawczy żółto-czarny do ramek alarmowych | `[x]` (wgrane i podpięte) |
+| `icon_systems_atlas.png` | `256×64` | Zestaw 8 ikon `32×32` (elektryka, silnik, RCS, chłodzenie, reaktor, O2, radar, warsztat) | `[x]` (wgrane i podpięte) |
 
 ---
 

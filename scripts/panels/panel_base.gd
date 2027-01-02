@@ -36,10 +36,10 @@ func _ready() -> void:
 func _setup_frame(title_text: String, panel_size: Vector2 = Vector2(360, 300)) -> void:
 	custom_minimum_size = panel_size
 	size = panel_size
-	UiTheme.apply_panel_style(self, UiTheme.BORDER_STEEL, UiTheme.BG_DARK)
+	UiTheme.apply_panel_textured(self, panel_size.x >= 420.0)
 
 	_header_bar = ColorRect.new()
-	_header_bar.color = UiTheme.BG_HEADER
+	_header_bar.color = Color(0.05, 0.06, 0.07, 0.38)
 	_header_bar.position = Vector2(1, 1)
 	_header_bar.size = Vector2(panel_size.x - 2, 28)
 	_header_bar.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -93,6 +93,8 @@ func _clear_focus_recursive(node: Node) -> void:
 	if node is Control:
 		if node is Button or node is HSlider:
 			node.focus_mode = Control.FOCUS_NONE
+		if node is HSlider:
+			UiTheme.apply_slider_style(node)
 	for child in node.get_children():
 		_clear_focus_recursive(child)
 

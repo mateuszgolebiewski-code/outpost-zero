@@ -9,6 +9,67 @@ const AMBER: Color = Color(0.92, 0.68, 0.16, 1.0)
 const CRT_GREEN: Color = Color(0.28, 0.88, 0.45, 1.0)
 const ALERT_RED: Color = Color(0.95, 0.28, 0.22, 1.0)
 const KM_PER_UNIT: float = 100.0
+static var _tex_cache: Dictionary = {}
+
+static func get_tex(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path]
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	_tex_cache[path] = tex
+	return tex
+
+static func get_system_icon(idx: int) -> AtlasTexture:
+	var atlas := get_tex("res://assets/sprites/ui/icon_systems_atlas.png")
+	if not atlas:
+		return null
+	var at := AtlasTexture.new()
+	at.atlas = atlas
+	at.region = Rect2(clampi(idx, 0, 7) * 32, 16, 32, 32)
+	return at
+
+static func apply_panel_textured(panel: Panel, wide: bool = false) -> void:
+	if not panel:
+		return
+	var tex_path := "res://assets/sprites/panels/panel_bg_430x448.png" if wide else "res://assets/sprites/panels/panel_bg_360x340.png"
+	var tex := get_tex(tex_path)
+	if not tex:
+		apply_panel_style(panel, BORDER_STEEL, BG_DARK)
+		return
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex
+	sb.set_content_margin_all(0)
+	panel.add_theme_stylebox_override("panel", sb)
+
+static func apply_slider_style(slider: HSlider) -> void:
+	if not slider:
+		return
+	var knob := get_tex("res://assets/sprites/panels/slider_knob.png")
+	if knob:
+		slider.add_theme_icon_override("grabber", knob)
+		slider.add_theme_icon_override("grabber_highlight", knob)
+		slider.add_theme_icon_override("grabber_disabled", knob)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.05, 0.06, 0.07, 1.0)
+	track.border_color = Color(0.28, 0.34, 0.36, 0.9)
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(2)
+	track.content_margin_top = 4
+	track.content_margin_bottom = 4
+	var grab_area := StyleBoxFlat.new()
+	grab_area.bg_color = Color(0.76, 0.56, 0.16, 0.85)
+	grab_area.set_corner_radius_all(1)
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", grab_area)
+	slider.add_theme_stylebox_override("grabber_area_highlight", grab_area)
+
+static func make_hazard_strip(pos: Vector2, sz: Vector2) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.position = pos
+	tr.size = sz
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.texture = get_tex("res://assets/sprites/ui/hazard_stripe_tile.png")
+	tr.stretch_mode = TextureRect.STRETCH_TILE
+	return tr
 
 static func format_distance(dist_units: float) -> String:
 	var d_km: float = dist_units * KM_PER_UNIT
